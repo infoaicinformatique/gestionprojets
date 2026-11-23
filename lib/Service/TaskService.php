@@ -50,6 +50,7 @@ class TaskService {
 		private EventService $events,
 		private NotificationService $notifications,
 		private ICommentsManager $commentsManager,
+		private \OCA\GestionProjets\Db\MemberMapper $memberMapper,
 		private ITimeFactory $time,
 		private IDBConnection $db,
 	) {
@@ -740,6 +741,44 @@ class TaskService {
 		}
 	}
 
+	/**
+	 * Crée une tâche à partir d'une réponse à un formulaire (canal autorisé par le gestionnaire du projet,
+	 * sans contrôle du rôle de la personne qui a répondu).
+	 */
+	public function createFromSubmission(Project $project, string $submitter, array $input, string $formTitle): Task {
+		$projectId = (int)$project->getId();
+		$known = $submitter !== '' && $this->principals->userExists($submitter);
+		$author = $known ? $submitter : (string)$project->getOwnerId();
+		$task = new Task();
+		$task->setProjectId($projectId);
+		$task->setType('task');
+		$task->setStatus('todo');
+		$task->setPriority(1);
+		$task->setProgress(0);
+		$task->setCreatedBy($author);
+		$now = $this->time->getTime();
+		$task->setCreatedAt($now);
+		$task->setUpdatedAt($now);
+		$task->setSortOrder($this->taskMapper->maxSortOrder($projectId) + 10);
+		if (!empty($input['endDate'])) {
+			$input['startDate'] = $this->time->getDateTime()->format('Y-m-d') <= $input['endDate']
+				? $this->time->getDateTime()->format('Y-m-d')
+				: $input['endDate'];
+		}
+		$this->applyInput($task, array_intersect_key($input, array_flip(['title', 'description', 'priority', 'startDate', 'endDate'])), $projectId);
+		$task = $this->taskMapper->insert($task);
+		$this->events->log($project, $task, $author, 'form_submission', ['formTitle' => $formTitle]);
+		$managers = [];
+		foreach ($this->memberMapper->findByProject($projectId) as $m) {
+			if ($m->getRole() === PermissionService::ROLE_MANAGER) {
+				$managers[] = $m;
+			}
+		}
+		$this->notifications->notify($this->principals->expandMembers($managers), 'form_submission', $project, $task, $author,
+			['formTitle' => $formTitle]);
+		return $task;
+	}
+
 	// --- Import et liaison Deck ---------------------------------------------
 
 	/**
@@ -855,6 +894,22 @@ class TaskService {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Enregistre la correspondance tâche → ligne de la table de suivi (application Tables).
+	 *
+	 * @param array<int|string, int|null> $rows taskId => rowId
+	 */
+	public function setTableRows(int $projectId, string $userId, array $rows): void {
+		$this->permissions->requireRole($projectId, $userId, PermissionService::ROLE_MEMBER);
+		foreach ($this->taskMapper->findByProject($projectId) as $t) {
+			$key = (string)$t->getId();
+			if (array_key_exists($key, $rows)) {
+				$t->setTableRowId($rows[$key] ? (int)$rows[$key] : null);
+				$this->taskMapper->update($t);
+			}
+		}
 	}
 
 	/**

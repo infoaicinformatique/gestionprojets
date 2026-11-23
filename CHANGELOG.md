@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.5.0 — 2026-11-23
+
+- **Formulaires** : formulaire de demandes par projet (créé et partagé avec l'équipe, ou formulaire existant) ;
+  chaque réponse crée une tâche (titre, description, priorité, échéance) et notifie les gestionnaires
+- **Tables** : table de suivi du projet (une ligne par tâche, 15 colonnes) partagée en lecture avec l'équipe,
+  synchronisation répétable
+
 ## 1.4.0 — 2026-11-23
 
 - **Talk** : participants de la conversation synchronisés avec l'équipe du projet (utilisateurs et groupes),

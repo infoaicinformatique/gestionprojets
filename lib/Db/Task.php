@@ -44,6 +44,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setUpdatedAt(int|null $updatedAt)
  * @method int|null getCompletedAt()
  * @method void setCompletedAt(int|null $completedAt)
+ * @method int|null getTableRowId()
+ * @method void setTableRowId(int|null $tableRowId)
  * @method int|null getDeckCardId()
  * @method void setDeckCardId(int|null $deckCardId)
  * @method int|null getRemindedAt()
@@ -69,6 +71,7 @@ class Task extends Entity implements JsonSerializable {
 	protected $completedAt = null;
 	protected $remindedAt = null;
 	protected $deckCardId = null;
+	protected $tableRowId = null;
 
 	public function __construct() {
 		$this->addType('projectId', 'integer');
@@ -90,6 +93,7 @@ class Task extends Entity implements JsonSerializable {
 		$this->addType('completedAt', 'integer');
 		$this->addType('remindedAt', 'integer');
 		$this->addType('deckCardId', 'integer');
+		$this->addType('tableRowId', 'integer');
 	}
 
 	public function jsonSerialize(): array {
@@ -113,6 +117,7 @@ class Task extends Entity implements JsonSerializable {
 			'updatedAt' => $this->updatedAt,
 			'completedAt' => $this->completedAt,
 			'deckCardId' => $this->deckCardId,
+			'tableRowId' => $this->tableRowId,
 		];
 	}
 }

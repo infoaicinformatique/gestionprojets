@@ -6,6 +6,7 @@ namespace OCA\GestionProjets\AppInfo;
 
 use OCA\GestionProjets\Dashboard\MyTasksWidget;
 use OCA\GestionProjets\Listener\CommentsEntityListener;
+use OCA\GestionProjets\Listener\FormSubmittedListener;
 use OCA\GestionProjets\Listener\GroupDeletedListener;
 use OCA\GestionProjets\Listener\UserDeletedListener;
 use OCA\GestionProjets\Notification\Notifier;
@@ -40,6 +41,8 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(CommentsEntityEvent::class, CommentsEntityListener::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
 		$context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
+		// Application Formulaires (facultative) : référence par nom de classe, sans dépendance
+		$context->registerEventListener(FormSubmittedListener::EVENT, FormSubmittedListener::class);
 	}
 
 	public function boot(IBootContext $context): void {

@@ -49,6 +49,8 @@ class PageController extends Controller {
 			'collectivesEnabled' => $settings['collectives_integration'] && $this->appManager->isEnabledForUser('collectives')
 				&& $this->appManager->isEnabledForUser('circles'),
 			'collectivesPages' => $settings['collectives_pages'],
+			'formsEnabled' => $settings['forms_integration'] && $this->appManager->isEnabledForUser('forms'),
+			'tablesEnabled' => $settings['tables_integration'] && $this->appManager->isEnabledForUser('tables'),
 			'calendarAppEnabled' => $this->appManager->isEnabledForUser('calendar'),
 		]);
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');

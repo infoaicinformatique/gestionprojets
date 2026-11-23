@@ -32,7 +32,7 @@ class MatrixService {
 	/** Événements pouvant être publiés dans le salon */
 	public const EVENTS = [
 		'project_status', 'member_added', 'task_created', 'task_status', 'task_rescheduled', 'task_assigned',
-		'task_deleted', 'comment_added', 'attachment_added', 'time_logged', 'task_overdue', 'task_due',
+		'task_deleted', 'form_submission', 'comment_added', 'attachment_added', 'time_logged', 'task_overdue', 'task_due',
 	];
 
 	public function __construct(
@@ -294,6 +294,7 @@ class MatrixService {
 			'member_added' => ['👤', "$who a ajouté {$details['memberName']} à l'équipe",
 				$e($who) . ' a ajouté <b>' . $e($details['memberName'] ?? '') . '</b> à l\'équipe'],
 			'task_created' => ['➕', "$who a créé la tâche $t", $e($who) . " a créé la tâche $h"],
+			'form_submission' => ['📝', "Nouvelle demande de $who via le formulaire : $t", 'Nouvelle demande de ' . $e($who) . " via le formulaire : $h"],
 			'task_status' => [($details['to'] ?? '') === 'done' ? '✅' : '🔄',
 				"$who a passé $t à « {$status($details['to'] ?? '')} »",
 				$e($who) . " a passé $h à <b>" . $e($status($details['to'] ?? '')) . '</b>'],

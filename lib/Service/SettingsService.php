@@ -26,9 +26,11 @@ class SettingsService {
 		'calendar_integration' => true,
 		'deck_integration' => true,
 		'collectives_integration' => true,
+		'forms_integration' => true,
+		'tables_integration' => true,
 		'collectives_pages' => ['Cahier des charges', 'Comptes rendus de réunion', 'Décisions', 'Livrables'],
 		'talk_bot' => true,
-		'talk_events' => ['task_created', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+		'talk_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
 			'member_added', 'task_overdue', 'project_status'],
 		// Intégration Element / Matrix
 		'matrix_enabled' => false,
@@ -36,7 +38,7 @@ class SettingsService {
 		'matrix_user_template' => '@{uid}:example.com',
 		'matrix_element_url' => '',
 		'matrix_widget' => true,
-		'matrix_events' => ['task_created', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+		'matrix_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
 			'member_added', 'task_overdue', 'project_status'],
 	];
 

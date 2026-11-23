@@ -64,6 +64,12 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.deck_integration">
 				{{ t('gestionprojets', 'Deck : import de tableaux et synchronisation des projets vers Deck') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.forms_integration">
+				{{ t('gestionprojets', 'Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.tables_integration">
+				{{ t('gestionprojets', 'Tables : table de suivi des tâches synchronisée pour le reporting') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.collectives_integration">
 				{{ t('gestionprojets', 'Collectives : espace de documentation par projet, partagé avec l\'équipe') }}
 			</NcCheckboxRadioSwitch>
@@ -153,6 +159,7 @@ export default {
 			matrixToken: '',
 			matrixEvents: [
 				{ id: 'task_created', label: 'Tâche créée' },
+				{ id: 'form_submission', label: 'Demande reçue (formulaire)' },
 				{ id: 'task_status', label: 'Changement de statut' },
 				{ id: 'task_rescheduled', label: 'Replanification' },
 				{ id: 'task_assigned', label: 'Affectation' },

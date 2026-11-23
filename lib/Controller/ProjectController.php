@@ -104,6 +104,16 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function form(int $id, ?int $formId = null, ?string $hash = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setForm($id, $this->uid(), $formId, $hash));
+	}
+
+	#[NoAdminRequired]
+	public function table(int $id, ?int $tableId = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setTable($id, $this->uid(), $tableId));
+	}
+
+	#[NoAdminRequired]
 	public function unlinkMatrix(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->unlinkMatrixRoom($id, $this->uid()));
 	}

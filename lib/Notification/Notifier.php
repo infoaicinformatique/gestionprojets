@@ -72,6 +72,10 @@ class Notifier implements INotifier {
 			case 'member_added':
 				$subject = $l->t('{user} vous a ajouté au projet {project}');
 				break;
+			case 'form_submission':
+				$subject = $l->t('Nouvelle demande via le formulaire : {task} ({project})');
+				unset($params['user']);
+				break;
 			case 'task_due':
 				$subject = $l->t('La tâche {task} ({project}) arrive à échéance le %s', [$endDate]);
 				unset($params['user']);

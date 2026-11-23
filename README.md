@@ -73,10 +73,36 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
 | Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
+| Formulaires | Formulaire de demandes par projet : chaque réponse crée une tâche |
+| Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
 | Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
+
+## Intégration Formulaires
+
+- **Créer un formulaire de demandes** (menu ⋯ du projet) : un formulaire « Demandes – <projet> » est créé avec les
+  questions Objet de la demande, Description, Priorité et Échéance souhaitée, et partagé (droit de répondre) avec
+  l'équipe du projet. Les membres ajoutés ensuite y ont aussi accès. On peut aussi **associer un formulaire existant**.
+- **Chaque réponse crée automatiquement une tâche** dans le projet, quel que soit l'endroit où le formulaire est
+  rempli (application Formulaires, lien, mobile) :
+  - le titre vient de la question « Objet / Titre / Sujet » (ou de la première réponse texte) ;
+  - la description reprend toutes les réponses ;
+  - la priorité et l'échéance sont reconnues ;
+  - la personne qui a répondu est l'auteur de la tâche.
+- Les gestionnaires du projet sont notifiés, la demande apparaît dans l'historique, l'activité, et dans les
+  conversations Talk et Element si elles sont configurées.
+- Boutons **Formulaire** (répondre) et **Réponses au formulaire** (gestionnaires).
+
+## Intégration Tables
+
+- **Créer / synchroniser la table de suivi** (menu ⋯ du projet) : une table « Projet : <nom> » contenant une ligne par
+  tâche (N°, WBS, tâche, phase, type, statut, priorité, début, fin, avancement, charge estimée, temps passé, affectés,
+  étiquettes, lien) est créée dans l'application Tables et partagée en lecture avec l'équipe.
+- Idéal pour trier, filtrer, créer des vues et partager un reporting. La synchronisation est **répétable** : les
+  lignes sont mises à jour, ajoutées ou supprimées pour refléter le projet (sens unique projet → Tables).
+- Le bouton **Tables** de l'en-tête ouvre la table.
 
 ## Intégration Talk
 

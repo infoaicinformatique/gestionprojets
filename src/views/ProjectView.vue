@@ -29,6 +29,18 @@
 					</div>
 				</div>
 				<div class="gp-project__actions">
+					<NcButton v-if="project.formUrl && store.config.formsEnabled" type="secondary" :href="project.formUrl" target="_blank">
+						<template #icon>
+							<FormSelectIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Formulaire') }}
+					</NcButton>
+					<NcButton v-if="project.tableUrl && store.config.tablesEnabled" type="secondary" :href="project.tableUrl" target="_blank">
+						<template #icon>
+							<TableLargeIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Tables') }}
+					</NcButton>
 					<NcButton v-if="project.collectiveUrl && store.config.collectivesEnabled" type="secondary" :href="project.collectiveUrl" target="_blank">
 						<template #icon>
 							<BookOpenPageVariantIcon :size="20" />
@@ -83,6 +95,36 @@
 								<AccountSyncIcon :size="20" />
 							</template>
 							{{ t('gestionprojets', 'Synchroniser la conversation Talk (participants et bot)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.formsEnabled && !project.formId" :close-after-click="true" @click="createForm">
+							<template #icon>
+								<FormSelectIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer un formulaire de demandes (Formulaires)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.formsEnabled && !project.formId" :close-after-click="true" @click="showFormPicker = true">
+							<template #icon>
+								<LinkVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Associer un formulaire existant…') }}
+						</NcActionButton>
+						<NcActionLink v-if="project.formResultsUrl" :href="project.formResultsUrl" target="_blank">
+							<template #icon>
+								<FormSelectIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Réponses au formulaire') }}
+						</NcActionLink>
+						<NcActionButton v-if="canManage && project.formId" :close-after-click="true" @click="unlinkForm">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier le formulaire') }}
+						</NcActionButton>
+						<NcActionButton v-if="canEdit && store.config.tablesEnabled" :close-after-click="true" :disabled="tableSyncing" @click="syncTable">
+							<template #icon>
+								<TableLargeIcon :size="20" />
+							</template>
+							{{ project.tableId ? t('gestionprojets', 'Synchroniser la table de suivi (Tables)') : t('gestionprojets', 'Créer la table de suivi (Tables)') }}
 						</NcActionButton>
 						<NcActionButton v-if="canManage && store.config.collectivesEnabled && !project.collectiveId" :close-after-click="true" @click="createCollective">
 							<template #icon>
@@ -201,6 +243,23 @@
 			</div>
 		</template>
 
+		<NcDialog v-if="showFormPicker" :name="t('gestionprojets', 'Associer un formulaire')" @closing="showFormPicker = false">
+			<div class="gp-modal">
+				<p class="gp-muted">
+					{{ t('gestionprojets', 'Chaque nouvelle réponse au formulaire créera une tâche dans ce projet.') }}
+				</p>
+				<NcSelect v-model="pickedForm"
+					:options="forms"
+					label="title"
+					:loading="formsLoading"
+					:input-label="t('gestionprojets', 'Formulaire')" />
+				<div class="gp-modal__actions">
+					<NcButton type="primary" :disabled="!pickedForm" @click="linkForm">
+						{{ t('gestionprojets', 'Associer') }}
+					</NcButton>
+				</div>
+			</div>
+		</NcDialog>
 		<NcDialog v-if="showCollectivePicker" :name="t('gestionprojets', 'Associer un collectif')" @closing="showCollectivePicker = false">
 			<div class="gp-modal">
 				<NcSelect v-model="pickedCollective"
@@ -221,7 +280,7 @@
 </template>
 
 <script>
-import { NcActionButton, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
@@ -260,6 +319,10 @@ import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import DatabaseImportIcon from 'vue-material-design-icons/DatabaseImport.vue'
 import { syncProject } from '../services/deck.js'
 import { enableBot, syncParticipants } from '../services/talk.js'
+import { createRequestForm, listForms } from '../services/forms.js'
+import { syncProjectToTable } from '../services/tables.js'
+import FormSelectIcon from 'vue-material-design-icons/FormSelect.vue'
+import TableLargeIcon from 'vue-material-design-icons/TableLarge.vue'
 import { createForProject, listCollectives, collectivePath } from '../services/collectives.js'
 import BookOpenPageVariantIcon from 'vue-material-design-icons/BookOpenPageVariant.vue'
 import AccountSyncIcon from 'vue-material-design-icons/AccountSync.vue'
@@ -284,7 +347,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -294,7 +357,7 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null }
+		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false }
 	},
 	computed: {
 		project() {
@@ -339,6 +402,12 @@ export default {
 		},
 	},
 	watch: {
+		showFormPicker(v) {
+			if (!v) return
+			this.formsLoading = true
+			listForms().then((list) => { this.forms = list }).catch(() => showError(this.t('gestionprojets', 'Impossible de lire les formulaires')))
+				.finally(() => { this.formsLoading = false })
+		},
 		showCollectivePicker(v) {
 			if (v) listCollectives().then((list) => { this.collectives = list }).catch(() => showError(this.t('gestionprojets', 'Impossible de lire les collectifs')))
 		},
@@ -395,6 +464,39 @@ export default {
 				showSuccess(this.t('gestionprojets', 'Conversation Talk synchronisée'))
 			} catch (e) {
 				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation Talk impossible')))
+			}
+		},
+		async createForm() {
+			try {
+				const form = await createRequestForm(store.project)
+				store.project = await api.setForm(store.project.id, form.id, form.hash)
+				showSuccess(this.t('gestionprojets', 'Formulaire de demandes créé et partagé avec l\'équipe'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Création du formulaire impossible')))
+			}
+		},
+		async linkForm() {
+			const f = this.pickedForm
+			this.showFormPicker = false
+			store.project = await api.setForm(store.project.id, f.id, f.hash)
+			this.pickedForm = null
+		},
+		async unlinkForm() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier le formulaire ? Les nouvelles réponses ne créeront plus de tâches.'))) return
+			store.project = await api.setForm(store.project.id, null, null)
+		},
+		async syncTable() {
+			this.tableSyncing = true
+			try {
+				const { count } = await syncProjectToTable(store.project, getters.tree())
+				await actions.refreshProject()
+				await actions.loadTasks(store.project.id)
+				showSuccess(this.n('gestionprojets', '{n} ligne synchronisée dans Tables', '{n} lignes synchronisées dans Tables', count, { n: count }))
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation avec Tables impossible')))
+			} finally {
+				this.tableSyncing = false
 			}
 		},
 		async createCollective() {

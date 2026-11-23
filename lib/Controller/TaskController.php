@@ -77,6 +77,14 @@ class TaskController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function tableRows(int $id, array $rows = []): JSONResponse {
+		return $this->handle(function () use ($id, $rows) {
+			$this->tasks->setTableRows($id, $this->uid(), $rows);
+			return ['status' => 'ok'];
+		});
+	}
+
+	#[NoAdminRequired]
 	public function createDependency(int $id, int $predecessorId, int $successorId, string $type = 'FS', int $lagDays = 0): JSONResponse {
 		return $this->handle(fn () => $this->tasks->addDependency($id, $this->uid(), $predecessorId, $successorId, $type, $lagDays), Http::STATUS_CREATED);
 	}
