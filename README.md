@@ -66,18 +66,18 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Fonction Nextcloud | Intégration |
 |---|---|
 | Utilisateurs / groupes / LDAP | Membres, ressources, recherche dans l'annuaire |
-| Files + partage | Dossier de projet partagé, pièces jointes, liaison de fichiers |
+| Files + partage | Dossier de projet partagé dont les fichiers deviennent des pièces jointes, bandeau du projet dans Fichiers, liaison de fichiers |
 | Activité | Flux « Projets » avec filtre dédié et réglages de notification par e-mail |
 | Notifications | Affectation, ajout à un projet, commentaire / mention, échéance proche ou dépassée |
 | Commentaires | Commentaires des tâches |
 | Tableau de bord | Widget « Mes tâches de projet » |
 | Recherche unifiée | Projets et tâches |
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
-| Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
+| Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet, commandes (!tâche, !fait, !échéances, !réunion…), point du matin |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
 | Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
 | Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact ; carnet d'adresses CardDAV par projet |
-| Mail / Webmail | Rapport d'avancement par e-mail, écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
+| Mail / Webmail | Rapport d'avancement par e-mail (depuis votre compte Mail ou le serveur Nextcloud), écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
@@ -92,7 +92,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
 | Passwords | Accès du projet rangés dans Passwords et partagés avec l'équipe, copie en un clic, sans que le secret transite par l'application |
 | Cospend | Dépenses du projet ajoutées au coût et au budget, saisies depuis les tâches ; équipe synchronisée |
-| Photos | Album collaboratif du projet alimenté par les images jointes, partagé avec l'équipe |
+| Photos | Album collaboratif du projet, alimenté automatiquement par les images du dossier, collaborateurs = équipe |
 | Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
 | Agenda (réunions) | Réunions planifiées depuis le projet dans l'agenda de l'organisateur, invitations envoyées par Nextcloud, prochaines réunions dans la synthèse |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
@@ -134,6 +134,12 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
   et les parties prenantes, ajoutez un message. Le rapport (avancement réel/prévu, retards, échéances, jalons, tâches
   terminées, lien vers le projet) est envoyé par le serveur de messagerie de Nextcloud, destinataires en copie cachée ;
   les réponses reviennent à l'expéditeur.
+- **Depuis votre compte Mail** : si vous avez un compte dans l'application **Mail** de Nextcloud (Nextcloud 30 ou
+  plus), le rapport peut partir de **votre propre adresse**, par votre serveur de messagerie. Une copie est rangée
+  dans vos éléments envoyés, et les destinataires restent en copie cachée. Le compte est choisi dans la fenêtre
+  d'envoi ; l'envoi par le serveur de Nextcloud reste possible.
+
+  ![Choix de l'expéditeur du rapport](docs/screenshots/report-mail.png)
 - **Écrire à l'équipe** et **Écrire** à une partie prenante : ouvre un nouveau message pré-rempli (destinataires,
   objet « [CODE] Projet », lien) dans le **webmail Exchange** (application `webmail`) s'il est installé, sinon dans
   l'application **Mail** de Nextcloud, sinon dans votre client de messagerie.
@@ -188,8 +194,15 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
   |---|---|
   | `!tâche Envoyer le devis @bob 05/12` | crée la tâche, affectée aux personnes mentionnées de l'équipe, avec l'échéance (date sans année : la prochaine) |
   | `!statut` | avancement réel et prévu, tâches terminées, en retard, bloquées, prochaines échéances |
-  | `!mes-tâches` | vos tâches ouvertes dans ce projet, retards signalés |
+  | `!mes-tâches` | vos tâches ouvertes dans ce projet avec leur numéro, retards signalés |
+  | `!fait 12` · `!fait maquettes` | termine la tâche n° 12, ou celle dont le titre contient le texte (sans tenir compte des accents ; s'il y en a plusieurs, le bot les liste) |
+  | `!échéances` | tâches en retard et échéances des 14 prochains jours, avec les personnes affectées |
+  | `!réunion Point d'avancement 05/12 14h30 45min` | planifie une réunion dans la conversation (date ou « demain », heure, durée facultative) : elle est enregistrée dans votre agenda et l'équipe reçoit les invitations |
   | `!aide` | la liste des commandes |
+
+- **Point du matin** (jours ouvrés, 8 h par défaut) : le bot publie dans la conversation les tâches en retard et les
+  échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler, ni pour un projet en pause,
+  terminé ou archivé. L'administrateur règle l'heure ou désactive le point du matin.
 
 - **Créer une tâche de projet** dans le menu « ⋯ » de n'importe quel message Talk : titre repris du message,
   description avec la citation, l'auteur et le lien vers le message ; le projet relié à la conversation est proposé.
@@ -199,6 +212,20 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
 ## Intégration Files
 
 En plus du dossier de projet partagé et des pièces jointes :
+
+- **Le dossier du projet est relié au projet** : tout fichier qui y est déposé, quel que soit le moyen (application
+  Fichiers, client de synchronisation de bureau, application mobile, WebDAV, numérisation…), devient une
+  **pièce jointe du projet**. Dans le sous-dossier « #n° Titre » d'une tâche, il est joint à **cette tâche**.
+  L'ajout apparaît dans l'historique et l'activité du projet, et dans les conversations Talk et Element.
+  - Un fichier renommé garde sa pièce jointe ; déplacé vers le dossier d'une autre tâche, il change de tâche ;
+    sorti du dossier du projet ou supprimé, il n'est plus joint.
+  - Les fichiers temporaires et cachés (verrous de bureautique, `.part`…) sont ignorés.
+  - Réglage d'administration « Joindre automatiquement… » (activé par défaut).
+- **Bandeau du projet dans Fichiers** : en tête du dossier d'un projet (ou du dossier d'une de ses tâches), un bandeau
+  rappelle le projet et son avancement (tâches ouvertes, retards). Il donne accès au projet, à la tâche et à la
+  discussion Talk.
+
+  ![Bandeau du projet dans Fichiers](docs/screenshots/files-header.png)
 
 - **Joindre à un projet…** dans le menu d'un fichier de l'application Fichiers : joint le fichier à un projet ou à
   une de ses tâches (projets où vous êtes membre ou gestionnaire).
@@ -400,6 +427,10 @@ Onglet **Liens et accès** du projet.
 - **Album du projet** (menu ⋯ du projet, réservé au propriétaire du dossier de projet) : crée l'album collaboratif
   « Projet - <nom> » dans Photos, le partage avec les membres et groupes du projet et y ajoute les images jointes.
   L'action se relance pour ajouter les nouvelles images et mettre à jour le partage (les images déjà présentes sont ignorées).
+- **L'album se tient à jour tout seul** :
+  - les images et vidéos déposées dans le dossier du projet, ou dans le dossier d'une tâche, y sont ajoutées ;
+  - ses collaborateurs suivent l'équipe : un membre ajouté au projet voit l'album, un membre retiré ne le voit plus ;
+  - un lien public créé dans Photos est conservé.
 - L'album est accessible depuis le menu **Applications** du projet (« Albums collaboratifs » pour l'équipe).
 - Onglet Fichiers : bascule **liste / galerie** ; un clic ouvre l'image dans la visionneuse Nextcloud.
 

@@ -107,4 +107,20 @@ class ProjectMapper extends BaseMapper {
 			->setMaxResults(1);
 		return $this->findEntity($qb);
 	}
+
+	/**
+	 * Projets dont le dossier est l'un des dossiers donnés.
+	 *
+	 * @param int[] $folderIds
+	 * @return Project[]
+	 */
+	public function findByFolderIds(array $folderIds): array {
+		if ($folderIds === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->in('folder_id', $qb->createNamedParameter(array_values(array_map('intval', $folderIds)), IQueryBuilder::PARAM_INT_ARRAY)));
+		return $this->findEntities($qb);
+	}
 }

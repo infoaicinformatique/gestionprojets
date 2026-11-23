@@ -30,6 +30,8 @@ class SettingsService {
 		'tasks_integration' => true,
 		'notes_integration' => true,
 		'photos_integration' => true,
+		'photos_auto_album' => true,
+		'files_auto_attach' => true,
 		'text_integration' => true,
 		'cospend_integration' => true,
 		'bookmarks_integration' => true,
@@ -48,6 +50,9 @@ class SettingsService {
 		'tables_integration' => true,
 		'collectives_pages' => ['Cahier des charges', 'Comptes rendus de réunion', 'Décisions', 'Livrables'],
 		'talk_bot' => true,
+		'talk_digest' => true,
+		'talk_digest_hour' => 8,
+		'mail_account_reports' => true,
 		'talk_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
 			'member_added', 'task_overdue', 'project_status'],
 		// Intégration Element / Matrix

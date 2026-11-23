@@ -192,6 +192,15 @@ class AttachmentService {
 	}
 
 	private function record(Project $project, ?Task $task, string $userId, \OCP\Files\Node $node, string $owner, string $mode): array {
+		// Déjà enregistré (par exemple par le dépôt dans le dossier du projet, voir FileSyncService)
+		$existing = $this->findInProject((int)$project->getId(), (int)$node->getId());
+		if ($existing !== null) {
+			if ($task !== null && !$existing->getTaskId()) {
+				$existing->setTaskId($task->getId());
+				$existing = $this->attachmentMapper->update($existing);
+			}
+			return $this->serialize($existing, $userId);
+		}
 		$a = new Attachment();
 		$a->setProjectId((int)$project->getId());
 		$a->setTaskId($task?->getId());
@@ -206,6 +215,114 @@ class AttachmentService {
 		$a = $this->attachmentMapper->insert($a);
 		$this->events->log($project, $task, $userId, 'attachment_added', ['fileName' => $node->getName()]);
 		return $this->serialize($a, $userId);
+	}
+
+	/**
+	 * Résumé du projet d'un dossier de Fichiers (bandeau affiché en tête de la liste des fichiers).
+	 */
+	public function projectOfFolder(int $fileId, string $userId): ?array {
+		$node = $this->folders->getNodeForUser($userId, $fileId);
+		if ($node === null) {
+			return null;
+		}
+		$found = \OCP\Server::get(FileSyncService::class)->locateFolder($node);
+		if ($found === null) {
+			return null;
+		}
+		[$project, $task] = $found;
+		$role = $this->permissions->getRoles($userId)[(int)$project->getId()] ?? null;
+		if ($role === null) {
+			return null;
+		}
+		$open = 0;
+		$overdue = 0;
+		$done = 0;
+		$total = 0;
+		$today = date('Y-m-d', $this->time->getTime());
+		foreach ($this->taskMapper->findByProject((int)$project->getId()) as $t) {
+			if ($t->getType() === 'phase' || $t->getStatus() === 'cancelled') {
+				continue;
+			}
+			$total++;
+			if ($t->getStatus() === 'done') {
+				$done++;
+				continue;
+			}
+			$open++;
+			if ($t->getEndDate() && $t->getEndDate() < $today) {
+				$overdue++;
+			}
+		}
+		$pid = (int)$project->getId();
+		return [
+			'id' => $pid,
+			'name' => $project->getName(),
+			'code' => $project->getCode(),
+			'color' => $project->getColor(),
+			'archived' => (bool)$project->getArchived(),
+			'progress' => $total > 0 ? (int)round($done / $total * 100) : 0,
+			'open' => $open,
+			'overdue' => $overdue,
+			'url' => $this->urlGenerator->linkToRoute('gestionprojets.page.project', ['id' => $pid]),
+			'filesUrl' => $this->urlGenerator->linkToRoute('gestionprojets.page.projectView', ['id' => $pid, 'view' => 'files']),
+			'talkToken' => $project->getTalkToken() ?: null,
+			'autoAttach' => (bool)\OCP\Server::get(SettingsService::class)->get('files_auto_attach'),
+			'task' => $task === null ? null : [
+				'id' => (int)$task->getId(),
+				'title' => $task->getTitle(),
+				'status' => $task->getStatus(),
+				'endDate' => $task->getEndDate(),
+				'url' => $this->urlGenerator->linkToRoute('gestionprojets.page.task', ['id' => $pid, 'taskId' => $task->getId()]),
+			],
+		];
+	}
+
+	public function findInProject(int $projectId, int $fileId): ?Attachment {
+		foreach ($this->attachmentMapper->findBy('file_id', $fileId) as $a) {
+			if ((int)$a->getProjectId() === $projectId) {
+				return $a;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Pièce jointe créée automatiquement pour un fichier déposé dans le dossier du projet (Fichiers,
+	 * client de synchronisation, WebDAV…). Pas de vérification de droits : le dépôt a déjà été autorisé
+	 * par le partage du dossier.
+	 */
+	public function recordDropped(Project $project, ?Task $task, string $userId, \OCP\Files\Node $node, string $owner): void {
+		if ($this->findInProject((int)$project->getId(), (int)$node->getId()) === null) {
+			$this->record($project, $task, $userId, $node, $owner, 'upload');
+		}
+	}
+
+	public function retarget(int $projectId, int $fileId, ?int $taskId): void {
+		$a = $this->findInProject($projectId, $fileId);
+		if ($a !== null && ($a->getTaskId() ? (int)$a->getTaskId() : null) !== $taskId) {
+			$a->setTaskId($taskId);
+			$this->attachmentMapper->update($a);
+		}
+	}
+
+	public function renamed(int $fileId, string $name): void {
+		foreach ($this->attachmentMapper->findBy('file_id', $fileId) as $a) {
+			if ($a->getFileName() !== $name) {
+				$a->setFileName($name);
+				$this->attachmentMapper->update($a);
+			}
+		}
+	}
+
+	/**
+	 * Fichier supprimé ou sorti du dossier du projet : ses pièces jointes (dans ce projet, ou partout) disparaissent.
+	 */
+	public function forgetFile(int $fileId, ?int $projectId = null): void {
+		foreach ($this->attachmentMapper->findBy('file_id', $fileId) as $a) {
+			if ($projectId === null || (int)$a->getProjectId() === $projectId) {
+				$this->attachmentMapper->delete($a);
+			}
+		}
 	}
 
 	public function get(int $id): Attachment {
