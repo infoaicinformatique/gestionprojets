@@ -86,6 +86,14 @@ class AttachmentController extends BaseController {
 		return $this->handle(fn () => $this->attachments->listByFile($fileId, $this->uid()));
 	}
 
+	/**
+	 * Projet d'un dossier de Fichiers (bandeau en tête de liste), ou null.
+	 */
+	#[NoAdminRequired]
+	public function folderProject(int $fileId): JSONResponse {
+		return $this->handle(fn () => ['project' => $this->attachments->projectOfFolder($fileId, $this->uid())]);
+	}
+
 	#[NoAdminRequired]
 	public function destroy(int $id, bool $deleteFile = false): JSONResponse {
 		return $this->handle(function () use ($id, $deleteFile) {

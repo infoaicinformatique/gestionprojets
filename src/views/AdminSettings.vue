@@ -21,6 +21,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.share_folder" :disabled="!settings.create_folder">
 				{{ t('gestionprojets', 'Partager automatiquement le dossier avec les membres du projet') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.files_auto_attach" :disabled="!settings.create_folder">
+				{{ t('gestionprojets', 'Joindre automatiquement au projet les fichiers déposés dans son dossier (à la tâche dans le sous-dossier « #n° … » d\'une tâche)') }}
+			</NcCheckboxRadioSwitch>
 			<NcTextField :value.sync="settings.folder_root"
 				:label="t('gestionprojets', 'Dossier racine des projets (dans l\'espace du créateur)')"
 				:disabled="!settings.create_folder" />
@@ -108,6 +111,9 @@
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.photos_integration">
 				{{ t('gestionprojets', 'Photos : album collaboratif du projet partagé avec l\'équipe') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.photos_auto_album" :disabled="!settings.photos_integration">
+				{{ t('gestionprojets', 'Tenir l\'album à jour : nouvelles images et vidéos du dossier, collaborateurs suivant l\'équipe') }}
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.notes_integration">
 				{{ t('gestionprojets', 'Notes : onglet Notes du projet et conversion des actions en tâches') }}

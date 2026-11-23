@@ -1,4 +1,4 @@
-import { FileAction, FileType, registerFileAction } from '@nextcloud/files'
+import { FileAction, FileType, Header, registerFileAction, registerFileListHeaders } from '@nextcloud/files'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import axios from '@nextcloud/axios'
@@ -6,7 +6,8 @@ import axios from '@nextcloud/axios'
 /**
  * Intégration Files :
  * - action « Joindre à un projet… » sur un fichier ;
- * - onglet « Projets » de la barre latérale : projets et tâches auxquels le fichier est joint.
+ * - onglet « Projets » de la barre latérale : projets et tâches auxquels le fichier est joint ;
+ * - bandeau en tête de la liste des fichiers dans le dossier d'un projet (ou d'une de ses tâches).
  */
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M10,17L6,13L7.41,11.58L10,14.17L16.59,7.58L18,9" /></svg>'
 
@@ -81,3 +82,71 @@ window.addEventListener('DOMContentLoaded', () => {
 		enabled(fileInfo) { return fileInfo && fileInfo.type !== 'dir' },
 	}))
 })
+
+// --- Bandeau « projet » en tête du dossier d'un projet ---
+function folderProject(fileId) {
+	return axios.get(generateUrl('/apps/gestionprojets/api/v1/files/{id}/project', { id: fileId }))
+		.then((r) => r.data.project)
+		.catch(() => null)
+}
+
+const link = (href, label) => '<a href="' + esc(href) + '" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:var(--border-radius-pill,20px);'
+	+ 'background:var(--color-primary-element-light);color:var(--color-primary-element-light-text);font-weight:600">' + esc(label) + '</a>'
+
+async function renderHeader(el, folder) {
+	const fileId = folder?.fileid
+	el.innerHTML = ''
+	if (!fileId) return
+	const p = await folderProject(fileId)
+	// Le dossier a pu changer pendant la requête
+	if (!p || el.dataset.folder !== String(fileId)) return
+	const stats = [
+		t('gestionprojets', '{progress} % terminé', { progress: p.progress }),
+		n('{open} tâche ouverte', '{open} tâches ouvertes', p.open),
+	]
+	if (p.overdue) stats.push('⚠ ' + n('{overdue} en retard', '{overdue} en retard', p.overdue))
+	const title = p.task
+		? t('gestionprojets', 'Dossier de la tâche « {task} »', { task: p.task.title })
+		: t('gestionprojets', 'Dossier du projet')
+	const hint = p.autoAttach
+		? (p.task
+			? t('gestionprojets', 'Les fichiers déposés ici sont joints à la tâche.')
+			: t('gestionprojets', 'Les fichiers déposés ici sont joints au projet ; dans le dossier « #n° … » d\'une tâche, à cette tâche.'))
+		: ''
+	el.innerHTML = '<div class="gp-files-header" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:8px 0;padding:10px 14px;'
+		+ 'border-radius:var(--border-radius-large,10px);border:1px solid var(--color-border);border-left:6px solid ' + esc(p.color || '#0082c9') + '">'
+		+ '<div style="flex:1;min-width:220px">'
+		+ '<div style="color:var(--color-text-maxcontrast);font-size:12px">' + esc(title) + '</div>'
+		+ '<strong style="font-size:16px">' + esc((p.code ? p.code + ' · ' : '') + p.name) + '</strong>'
+		+ (p.archived ? ' <span style="color:var(--color-text-maxcontrast)">(' + esc(t('gestionprojets', 'archivé')) + ')</span>' : '')
+		+ '<div style="color:var(--color-text-maxcontrast)">' + esc(stats.join(' · ')) + (hint ? '<br>' + esc(hint) : '') + '</div>'
+		+ '</div>'
+		+ '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+		+ (p.task ? link(p.task.url, t('gestionprojets', 'Ouvrir la tâche')) : '')
+		+ link(p.url, t('gestionprojets', 'Ouvrir le projet'))
+		+ (p.talkToken ? link(generateUrl('/call/{token}', { token: p.talkToken }), t('gestionprojets', 'Discussion')) : '')
+		+ '</div></div>'
+}
+
+function n(singular, plural, count) {
+	return (count === 1 ? t('gestionprojets', singular, { open: count, overdue: count }) : t('gestionprojets', plural, { open: count, overdue: count }))
+}
+
+if (typeof registerFileListHeaders === 'function') {
+	registerFileListHeaders(new Header({
+		id: 'gestionprojets-project',
+		order: 5,
+		enabled: (folder) => !!folder?.fileid,
+		render(el, folder) {
+			el.dataset.folder = String(folder?.fileid || '')
+			renderHeader(el, folder)
+		},
+		updated(folder) {
+			const el = document.querySelector('.files-list__header-gestionprojets-project')
+			if (el) {
+				el.dataset.folder = String(folder?.fileid || '')
+				renderHeader(el, folder)
+			}
+		},
+	}))
+}

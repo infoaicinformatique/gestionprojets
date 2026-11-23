@@ -90,6 +90,7 @@ return [
 		['name' => 'attachment#upload', 'url' => '/api/v1/projects/{id}/attachments/upload', 'verb' => 'POST'],
 		['name' => 'attachment#link', 'url' => '/api/v1/projects/{id}/attachments/link', 'verb' => 'POST'],
 		['name' => 'attachment#byFile', 'url' => '/api/v1/files/{fileId}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#folderProject', 'url' => '/api/v1/files/{fileId}/project', 'verb' => 'GET'],
 		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],

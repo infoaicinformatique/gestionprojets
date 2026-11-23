@@ -30,6 +30,8 @@ class SettingsService {
 		'tasks_integration' => true,
 		'notes_integration' => true,
 		'photos_integration' => true,
+		'photos_auto_album' => true,
+		'files_auto_attach' => true,
 		'text_integration' => true,
 		'cospend_integration' => true,
 		'bookmarks_integration' => true,

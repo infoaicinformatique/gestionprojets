@@ -66,7 +66,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Fonction Nextcloud | Intégration |
 |---|---|
 | Utilisateurs / groupes / LDAP | Membres, ressources, recherche dans l'annuaire |
-| Files + partage | Dossier de projet partagé, pièces jointes, liaison de fichiers |
+| Files + partage | Dossier de projet partagé dont les fichiers deviennent des pièces jointes, bandeau du projet dans Fichiers, liaison de fichiers |
 | Activité | Flux « Projets » avec filtre dédié et réglages de notification par e-mail |
 | Notifications | Affectation, ajout à un projet, commentaire / mention, échéance proche ou dépassée |
 | Commentaires | Commentaires des tâches |
@@ -92,7 +92,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
 | Passwords | Accès du projet rangés dans Passwords et partagés avec l'équipe, copie en un clic, sans que le secret transite par l'application |
 | Cospend | Dépenses du projet ajoutées au coût et au budget, saisies depuis les tâches ; équipe synchronisée |
-| Photos | Album collaboratif du projet alimenté par les images jointes, partagé avec l'équipe |
+| Photos | Album collaboratif du projet, alimenté automatiquement par les images du dossier, collaborateurs = équipe |
 | Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
 | Agenda (réunions) | Réunions planifiées depuis le projet dans l'agenda de l'organisateur, invitations envoyées par Nextcloud, prochaines réunions dans la synthèse |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
@@ -212,6 +212,20 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
 ## Intégration Files
 
 En plus du dossier de projet partagé et des pièces jointes :
+
+- **Le dossier du projet est relié au projet** : tout fichier qui y est déposé, quel que soit le moyen (application
+  Fichiers, client de synchronisation de bureau, application mobile, WebDAV, numérisation…), devient une
+  **pièce jointe du projet**. Dans le sous-dossier « #n° Titre » d'une tâche, il est joint à **cette tâche**.
+  L'ajout apparaît dans l'historique et l'activité du projet, et dans les conversations Talk et Element.
+  - Un fichier renommé garde sa pièce jointe ; déplacé vers le dossier d'une autre tâche, il change de tâche ;
+    sorti du dossier du projet ou supprimé, il n'est plus joint.
+  - Les fichiers temporaires et cachés (verrous de bureautique, `.part`…) sont ignorés.
+  - Réglage d'administration « Joindre automatiquement… » (activé par défaut).
+- **Bandeau du projet dans Fichiers** : en tête du dossier d'un projet (ou du dossier d'une de ses tâches), un bandeau
+  rappelle le projet et son avancement (tâches ouvertes, retards). Il donne accès au projet, à la tâche et à la
+  discussion Talk.
+
+  ![Bandeau du projet dans Fichiers](docs/screenshots/files-header.png)
 
 - **Joindre à un projet…** dans le menu d'un fichier de l'application Fichiers : joint le fichier à un projet ou à
   une de ses tâches (projets où vous êtes membre ou gestionnaire).
@@ -413,6 +427,10 @@ Onglet **Liens et accès** du projet.
 - **Album du projet** (menu ⋯ du projet, réservé au propriétaire du dossier de projet) : crée l'album collaboratif
   « Projet - <nom> » dans Photos, le partage avec les membres et groupes du projet et y ajoute les images jointes.
   L'action se relance pour ajouter les nouvelles images et mettre à jour le partage (les images déjà présentes sont ignorées).
+- **L'album se tient à jour tout seul** :
+  - les images et vidéos déposées dans le dossier du projet, ou dans le dossier d'une tâche, y sont ajoutées ;
+  - ses collaborateurs suivent l'équipe : un membre ajouté au projet voit l'album, un membre retiré ne le voit plus ;
+  - un lien public créé dans Photos est conservé.
 - L'album est accessible depuis le menu **Applications** du projet (« Albums collaboratifs » pour l'équipe).
 - Onglet Fichiers : bascule **liste / galerie** ; un clic ouvre l'image dans la visionneuse Nextcloud.
 

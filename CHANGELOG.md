@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 1.19.0 — 2026-11-24
+
+- **Files** :
+  - les fichiers déposés dans le dossier du projet, par n'importe quel moyen, deviennent des pièces jointes du
+    projet, ou de la tâche s'ils sont dans le sous-dossier « #n° » de la tâche ;
+  - renommage, déplacement et suppression sont suivis ;
+  - un bandeau du projet s'affiche en tête de son dossier dans Fichiers.
+- **Photos** : l'album du projet se tient à jour tout seul. Les nouvelles images et vidéos du dossier y sont
+  ajoutées, et les collaborateurs suivent l'équipe.
+
 ## 1.18.0 — 2026-11-24
 
 - **Talk** : nouvelles commandes `!fait` (terminer une tâche par numéro ou titre), `!échéances` et `!réunion`

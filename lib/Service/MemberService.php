@@ -32,6 +32,7 @@ class MemberService {
 		private NotificationService $notifications,
 		private ITimeFactory $time,
 		private MatrixService $matrix,
+		private PhotosService $photos,
 	) {
 	}
 
@@ -71,6 +72,7 @@ class MemberService {
 		$recipients = $type === 'user' ? [$principal] : $this->principals->expandMembers([$member]);
 		$this->notifications->notify($recipients, 'member_added', $project, null, $userId, ['role' => $role]);
 		$this->matrix->syncMembers($project, $recipients);
+		$this->photos->syncCollaborators($project);
 		return $data;
 	}
 
@@ -101,6 +103,7 @@ class MemberService {
 		$this->folders->unshare($member);
 		$this->memberMapper->delete($member);
 		$this->permissions->clearCache();
+		$this->photos->syncCollaborators($project);
 		$this->events->log($project, null, $userId, 'member_removed', [
 			'memberName' => $this->principals->serializeMember($member)['displayName'],
 		]);

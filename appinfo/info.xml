@@ -18,13 +18,13 @@
 - Agenda : un agenda CalDAV par projet (applications Agenda et clients CalDAV), modifiable
 - Talk : conversation par projet avec bot de publication des événements
 - Text : éditeur riche des descriptions et documents de projet à partir de modèles
-- Photos : galerie et album collaboratif du projet
+- Photos : galerie et album collaboratif du projet, tenu à jour automatiquement
 - Analytics : source de données « Gestion de projets » (portefeuille, tâches, temps, dépenses) pour tableaux de bord et graphiques
 - Recognize : étiquettes détectées sur les images du projet, filtre par étiquette dans la galerie
 - News : veille du projet (flux RSS suivis par l'équipe dans News), articles transformés en tâches
 - Agenda : réunions du projet avec invitations ; Contacts : carnet d'adresses CardDAV par projet
 - Talk : commandes du bot (!tâche, !fait, !statut, !échéances, !réunion, !mes-tâches), point du matin, tâche à partir d'un message
-- Files : « Joindre à un projet… » et onglet « Projets » de la barre latérale
+- Files : fichiers du dossier de projet joints automatiquement, bandeau du projet, « Joindre à un projet… » et onglet « Projets »
 - Whiteboard : tableaux blancs collaboratifs du projet (brainstorming, rétrospective, Kanban et frise générés à partir des tâches)
 - Maps : carte du projet partagée avec l'équipe, lieux du projet
 - Polls : sondages du projet (dates de réunion, décisions) partagés avec l'équipe, résultats et planification
@@ -41,7 +41,7 @@
 - Deck : import d'un tableau et synchronisation dans les deux sens avec un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.18.0</version>
+	<version>1.19.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>
