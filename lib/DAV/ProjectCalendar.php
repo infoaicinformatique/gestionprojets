@@ -72,6 +72,8 @@ class ProjectCalendar extends ExternalCalendar {
 		];
 		if ($this->canEdit()) {
 			$acl[] = ['privilege' => '{DAV:}write-content', 'principal' => $this->principalUri, 'protected' => true];
+			// Création d'événements (= tâches) depuis Agenda ou Mail
+			$acl[] = ['privilege' => '{DAV:}bind', 'principal' => $this->principalUri, 'protected' => true];
 		}
 		return $acl;
 	}
@@ -131,8 +133,27 @@ class ProjectCalendar extends ExternalCalendar {
 		return $result;
 	}
 
+	/**
+	 * Création d'un événement depuis un client d'agenda (application Agenda, « Créer un événement »
+	 * depuis un e-mail dans Mail…) : une tâche est créée dans le projet.
+	 */
 	public function createFile($name, $data = null) {
-		throw new Forbidden('Créez les tâches depuis l\'application Gestion de projets');
+		if (!$this->canEdit()) {
+			throw new Forbidden('Vous ne pouvez pas créer de tâche dans ce projet');
+		}
+		if (is_resource($data)) {
+			$data = stream_get_contents($data);
+		}
+		try {
+			$this->backend->createFromCalendar($this->project, $this->uid, (string)$data);
+		} catch (\OCA\GestionProjets\Exception\ForbiddenException $e) {
+			throw new Forbidden($e->getMessage());
+		} catch (\Throwable $e) {
+			throw new \Sabre\DAV\Exception\BadRequest($e->getMessage());
+		}
+		$this->tasks = null;
+		// Pas d'ETag : le nom de l'objet change (task-<id>.ics), le client resynchronise l'agenda
+		return null;
 	}
 
 	public function delete() {

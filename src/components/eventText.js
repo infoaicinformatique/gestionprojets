@@ -23,6 +23,8 @@ export function eventText(e) {
 	case 'member_removed': return `a retiré ${d.memberName} de l'équipe`
 	case 'member_role': return `a modifié le rôle de ${d.memberName}`
 	case 'owner_changed': return `a transféré la propriété à ${d.ownerName}`
+	case 'report_sent': return `a envoyé un rapport d'avancement par e-mail à ${d.count} destinataire(s)`
+	case 'stakeholder_added': return `a ajouté la partie prenante ${d.name}` + (d.organization ? ` (${d.organization})` : '')
 	case 'form_linked': return `a associé un formulaire de demandes au projet`
 	case 'form_submission': return `a soumis la demande ${task} via le formulaire`
 	case 'collective_linked': return `a associé un espace de documentation Collectives`
@@ -49,7 +51,7 @@ export function eventText(e) {
 
 export const EVENT_ICONS = {
 	project_created: '🚀', project_updated: '✏️', project_status: '🏷️', project_archived: '📦', project_restored: '📤',
-	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', form_submission: '📝', deck_synced: '🗂️',
+	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', form_submission: '📝', deck_synced: '🗂️',
 	task_created: '➕', task_updated: '✏️', task_status: '🔄', task_rescheduled: '📅', task_deleted: '🗑️',
 	task_assigned: '🎯', comment_added: '💬', attachment_added: '📎', attachment_removed: '📎', time_logged: '⏱️',
 	checklist_done: '☑️', dependency_added: '🔗',

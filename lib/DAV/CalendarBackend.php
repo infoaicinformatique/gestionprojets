@@ -147,6 +147,34 @@ class CalendarBackend {
 		}
 	}
 
+	/**
+	 * Crée une tâche à partir d'un événement (titre, dates, description).
+	 */
+	public function createFromCalendar(Project $project, string $uid, string $data): void {
+		$vcal = \Sabre\VObject\Reader::read($data);
+		$event = $vcal->VEVENT ?? null;
+		if ($event === null) {
+			throw new \InvalidArgumentException('Événement attendu');
+		}
+		$start = isset($event->DTSTART) ? $event->DTSTART->getDateTime()->format('Y-m-d') : null;
+		$end = $start;
+		if (isset($event->DTEND)) {
+			$end = $event->DTEND->getDateTime()->modify($event->DTEND->hasTime() ? '+0 day' : '-1 day')->format('Y-m-d');
+		}
+		if ($start !== null && ($end === null || $end < $start)) {
+			$end = $start;
+		}
+		$title = trim((string)($event->SUMMARY ?? ''));
+		$description = trim((string)($event->DESCRIPTION ?? ''));
+		$vcal->destroy();
+		$this->tasks->create((int)$project->getId(), $uid, [
+			'title' => $title !== '' ? mb_substr($title, 0, 255) : 'Nouvelle tâche',
+			'description' => $description !== '' ? $description : null,
+			'startDate' => $start,
+			'endDate' => $end,
+		]);
+	}
+
 	public function reloadTask(int $id): ?Task {
 		try {
 			return $this->taskMapper->find($id);

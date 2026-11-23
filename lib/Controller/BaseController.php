@@ -61,7 +61,7 @@ abstract class BaseController extends Controller {
 	protected function input(): array {
 		$params = $this->request->getParams();
 		unset($params['_route'], $params['id'], $params['taskId'], $params['projectId'], $params['memberId'],
-			$params['labelId'], $params['itemId'], $params['depId'], $params['commentId']);
+			$params['labelId'], $params['itemId'], $params['stakeholderId'], $params['depId'], $params['commentId']);
 		return $params;
 	}
 }

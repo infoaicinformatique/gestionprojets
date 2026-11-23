@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.6.0 — 2026-11-23
+
+- **Contacts** : parties prenantes du projet (clients, fournisseurs, partenaires…) issues des carnets d'adresses,
+  avec rôle, e-mail, téléphone et lien vers Contacts ; projets en commun dans le menu contact de Nextcloud
+- **Mail** : rapport d'avancement envoyé par e-mail à l'équipe et aux parties prenantes ; « Écrire à l'équipe »
+  et « Écrire » via l'éditeur de l'application Mail ; création de tâches depuis un e-mail (« Créer un événement »)
+- **Agenda** : la création d'un événement dans l'agenda d'un projet crée une tâche
+- En-tête du projet : les applications associées sont regroupées dans un menu « Applications »
+
 ## 1.5.0 — 2026-11-23
 
 - **Formulaires** : formulaire de demandes par projet (créé et partagé avec l'équipe, ou formulaire existant) ;

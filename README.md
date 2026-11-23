@@ -74,11 +74,33 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
 | Formulaires | Formulaire de demandes par projet : chaque réponse crée une tâche |
+| Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact |
+| Mail | Rapport d'avancement par e-mail, écriture à l'équipe via Mail, création de tâches depuis un e-mail |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
 | Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
+
+## Intégration Mail et Contacts
+
+### Contacts
+- **Parties prenantes** (onglet Équipe) : ajoutez au projet des clients, fournisseurs, partenaires, commanditaires…
+  en les recherchant dans vos carnets d'adresses Nextcloud. Chacun a un rôle, et on peut lui écrire, l'appeler
+  ou ouvrir sa fiche dans l'application Contacts.
+- **Menu contact** de Nextcloud (clic sur l'avatar d'une personne, partout dans Nextcloud) : les projets que vous avez
+  en commun avec elle apparaissent et s'ouvrent directement.
+
+### Mail
+- **Rapport d'avancement par e-mail** (menu ⋯ du projet, gestionnaires) : choisissez les destinataires parmi l'équipe
+  et les parties prenantes, ajoutez un message. Le rapport (avancement réel/prévu, retards, échéances, jalons, tâches
+  terminées, lien vers le projet) est envoyé par le serveur de messagerie de Nextcloud, destinataires en copie cachée ;
+  les réponses reviennent à l'expéditeur.
+- **Écrire à l'équipe** et **Écrire** à une partie prenante : ouvre l'éditeur de l'application **Mail** de Nextcloud
+  pré-rempli (destinataires, objet « [CODE] Projet », lien), ou votre client de messagerie si Mail n'est pas installé.
+- **Créer une tâche depuis un e-mail** : dans Mail, l'action « Créer un événement » permet de choisir l'agenda
+  « Projet : … » ; l'événement devient une tâche du projet (titre, dates, contenu de l'e-mail en description).
+  La création d'événements dans l'application Agenda crée de même une tâche.
 
 ## Intégration Formulaires
 
@@ -132,7 +154,7 @@ iOS/macOS, Outlook avec un connecteur CalDAV…). Il n'y a rien à configurer.
 
 - Chaque tâche datée est un événement sur toute sa durée ; les jalons sont marqués ◆ et les tâches terminées ✔.
   L'événement contient un lien vers la tâche.
-- **Modifiable** pour les gestionnaires et membres : déplacer ou redimensionner un événement dans l'agenda
+- **Modifiable** pour les gestionnaires et membres : créer un événement crée une tâche ; déplacer ou redimensionner un événement dans l'agenda
   replanifie la tâche (avec propagation des dépendances et cumul des phases) ; renommer l'événement renomme la tâche.
   Les lecteurs ont un agenda en lecture seule.
 - Les projets archivés n'apparaissent pas. Chaque utilisateur peut masquer un agenda de projet dans l'application Agenda.

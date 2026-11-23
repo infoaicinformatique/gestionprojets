@@ -81,6 +81,8 @@ class Provider implements IProvider {
 			'collective_linked' => $l->t($you . ' associé un espace Collectives au projet {project}'),
 			'form_linked' => $l->t($you . ' associé un formulaire de demandes au projet {project}'),
 			'form_submission' => $l->t('{user} a soumis la demande {task} via le formulaire du projet {project}'),
+			'report_sent' => $l->t($you . ' envoyé un rapport d\'avancement du projet {project} par e-mail'),
+			'stakeholder_added' => $l->t($you . ' ajouté la partie prenante %s au projet {project}', [(string)($p['name'] ?? '')]),
 			'talk_created' => $l->t($you . ' créé une conversation Talk pour {project}'),
 			'task_created' => $l->t($you . ' créé la tâche {task} dans {project}'),
 			'task_updated' => $l->t($you . ' modifié la tâche {task} dans {project}'),
