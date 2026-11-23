@@ -32,6 +32,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFolderId(int|null $folderId)
  * @method string|null getFolderOwner()
  * @method void setFolderOwner(string|null $folderOwner)
+ * @method string|null getWidgetToken()
+ * @method void setWidgetToken(string|null $widgetToken)
  * @method string|null getMatrixRoomId()
  * @method void setMatrixRoomId(string|null $matrixRoomId)
  * @method string|null getTalkToken()
@@ -59,6 +61,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $folderOwner = null;
 	protected $talkToken = null;
 	protected $matrixRoomId = null;
+	protected $widgetToken = null;
 	protected $calendarToken = null;
 	protected $archived = null;
 	protected $createdAt = null;
@@ -78,6 +81,7 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('folderOwner', 'string');
 		$this->addType('talkToken', 'string');
 		$this->addType('matrixRoomId', 'string');
+		$this->addType('widgetToken', 'string');
 		$this->addType('calendarToken', 'string');
 		$this->addType('archived', 'boolean');
 		$this->addType('createdAt', 'integer');

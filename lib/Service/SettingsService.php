@@ -28,6 +28,7 @@ class SettingsService {
 		'matrix_homeserver' => '',
 		'matrix_user_template' => '@{uid}:example.com',
 		'matrix_element_url' => '',
+		'matrix_widget' => true,
 		'matrix_events' => ['task_created', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
 			'member_added', 'task_overdue', 'project_status'],
 	];

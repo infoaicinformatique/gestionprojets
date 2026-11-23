@@ -56,6 +56,16 @@ class ProjectMapper extends BaseMapper {
 	/**
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException
 	 */
+	public function findByWidgetToken(string $token): Project {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('widget_token', $qb->createNamedParameter($token)));
+		return $this->findEntity($qb);
+	}
+
+	/**
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException
+	 */
 	public function findByCalendarToken(string $token): Project {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())

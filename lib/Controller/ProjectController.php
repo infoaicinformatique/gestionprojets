@@ -84,6 +84,16 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function matrixWidget(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->addMatrixWidget($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function regenerateWidget(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->regenerateWidgetToken($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
 	public function unlinkMatrix(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->unlinkMatrixRoom($id, $this->uid()));
 	}

@@ -34,7 +34,7 @@
 					<tr v-for="m in project.members" :key="m.id">
 						<td>
 							<div class="gp-members__who">
-								<NcAvatar v-if="m.type === 'user'" :user="m.principal" :size="32" />
+								<NcAvatar v-if="m.type === 'user'" :user="m.principal" :size="32" :show-user-status="false" />
 								<span v-else class="gp-members__group"><AccountMultipleIcon :size="20" /></span>
 								<div>
 									<strong>{{ m.displayName }}</strong>

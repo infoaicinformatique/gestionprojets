@@ -90,6 +90,21 @@ L'application peut associer à chaque projet un **salon Matrix**, consultable da
 - Le bouton **Element** de l'en-tête du projet ouvre directement le salon dans l'app Element de Nextcloud si elle
   est installée, sinon dans l'Element configuré, sinon via matrix.to.
 
+### Widget de projet dans les salons
+Lors de la création ou de l'association du salon, le bot **épingle en haut du salon un widget de synthèse** du projet :
+avancement réel et prévu, tâches terminées, retards, tâches bloquées, jalons, échéances à 14 jours, tâches terminées
+dans la semaine, avec des boutons « Ouvrir le projet » et « Planning (Gantt) ». Il se rafraîchit toutes les 5 minutes
+et suit le thème clair ou sombre.
+
+- Le widget est en **lecture seule** et n'affiche ni description, ni commentaire, ni fichier.
+- Il est servi par un **lien secret propre au projet** et non par la session Nextcloud : dans une iframe Element,
+  les navigateurs n'envoient pas les cookies de Nextcloud, et un widget authentifié n'afficherait qu'une page de
+  connexion. Il fonctionne ainsi dans l'app Element de Nextcloud comme dans un Element sur un autre domaine.
+- Menu ⋯ du projet : **Épingler le widget** (salons existants), **Copier la commande `/addwidget`** pour l'ajouter
+  à d'autres salons ou discussions, **Révoquer et régénérer le lien** (l'ancien lien cesse aussitôt de fonctionner).
+- Element demande à chaque utilisateur, la première fois, l'autorisation de charger le widget.
+- Les widgets ne sont pas pris en charge par toutes les applications mobiles (Element X notamment).
+
 ### Configuration
 1. Sur le serveur Matrix (Synapse…), créer un compte dédié, par exemple `@projets:exemple.fr`, et récupérer son
    jeton d'accès (Element → Paramètres → Aide et à propos → Avancé → *Jeton d'accès*, ou via l'API de connexion).

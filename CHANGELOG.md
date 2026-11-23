@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.2.0 — 2026-11-23
+
+- Widget de synthèse du projet épinglé automatiquement dans le salon Element / Matrix (avancement, jalons,
+  échéances, retards, tâches terminées, liens vers le projet et le Gantt), accessible par un lien secret révocable
+- Commande `/addwidget` prête à copier pour ajouter le widget à d'autres salons ou discussions
+- Option d'administration pour activer ou désactiver les widgets
+
 ## 1.1.0 — 2026-11-23
 
 - Intégration **Element / Matrix** : création ou association d'un salon par projet, invitation automatique

@@ -100,7 +100,11 @@ class ProjectService {
 		$data['folderId'] = $project->getFolderId();
 		if ($data['role'] === PermissionService::ROLE_MANAGER) {
 			$data['calendarUrl'] = $this->getCalendarUrl($project);
+			if ($this->settings->get('matrix_widget')) {
+				$data['widgetUrl'] = $this->getWidgetUrl($project);
+			}
 		}
+		$data['widgetEnabled'] = (bool)$this->settings->get('matrix_widget');
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
 		$data['matrixAvailable'] = $this->matrix->isConfigured();
 		return $data;
@@ -437,6 +441,42 @@ class ProjectService {
 			$this->matrix->createRoom($project);
 		}
 		$this->events->log($project, null, $userId, 'matrix_linked', ['roomId' => $project->getMatrixRoomId()], false);
+		if ($this->settings->get('matrix_widget')) {
+			try {
+				$this->matrix->addWidget($project, $this->getWidgetUrl($project));
+			} catch (\Throwable $e) {
+				// Salon associé dont le bot n'est pas administrateur : le widget pourra être ajouté à la main
+				$this->logger->warning('Ajout du widget Matrix impossible : ' . $e->getMessage());
+			}
+		}
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Ajoute ou actualise le widget du projet dans son salon Element.
+	 */
+	public function addMatrixWidget(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if (!$this->settings->get('matrix_widget')) {
+			throw new ValidationException('Les widgets de projet sont désactivés par l\'administrateur');
+		}
+		$this->matrix->addWidget($project, $this->getWidgetUrl($project));
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Révoque le lien du widget (nouveau jeton) et met à jour le salon si besoin.
+	 */
+	public function regenerateWidgetToken(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$url = $this->getWidgetUrl($project, true);
+		if ($project->getMatrixRoomId() && $this->matrix->isConfigured() && $this->settings->get('matrix_widget')) {
+			try {
+				$this->matrix->addWidget($project, $url);
+			} catch (\Throwable $e) {
+				$this->logger->warning('Mise à jour du widget Matrix impossible : ' . $e->getMessage());
+			}
+		}
 		return $this->getDetail($id, $userId);
 	}
 
@@ -444,6 +484,81 @@ class ProjectService {
 		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
 		$this->matrix->unlinkRoom($project);
 		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * URL publique (jeton secret) du widget de synthèse du projet.
+	 */
+	public function getWidgetUrl(Project $project, bool $regenerate = false): string {
+		if ($regenerate || !$project->getWidgetToken()) {
+			$project->setWidgetToken($this->random->generate(40, ISecureRandom::CHAR_ALPHANUMERIC));
+			$this->projectMapper->update($project);
+		}
+		return $this->urlGenerator->linkToRouteAbsolute('gestionprojets.widget.show', ['token' => $project->getWidgetToken()]);
+	}
+
+	/**
+	 * Données en lecture seule affichées par le widget (aucune description, commentaire ni fichier).
+	 */
+	public function widgetData(Project $project): array {
+		$tasks = $this->taskMapper->findByProject((int)$project->getId());
+		$today = $this->time->getDateTime()->format('Y-m-d');
+		$in14 = (new \DateTimeImmutable($today))->modify('+14 days')->format('Y-m-d');
+		$weekAgo = $this->time->getTime() - 7 * 86400;
+		$parents = [];
+		foreach ($tasks as $t) {
+			if ($t->getParentId()) {
+				$parents[(int)$t->getParentId()] = true;
+			}
+		}
+		$milestones = [];
+		$upcoming = [];
+		$overdue = [];
+		$recent = [];
+		foreach ($tasks as $t) {
+			$row = ['title' => (string)$t->getTitle(), 'endDate' => $t->getEndDate(), 'status' => (string)$t->getStatus(),
+				'progress' => (int)$t->getProgress()];
+			if ($t->getType() === 'milestone') {
+				$milestones[] = $row;
+				continue;
+			}
+			if (isset($parents[(int)$t->getId()]) || $t->getStatus() === 'cancelled') {
+				continue;
+			}
+			if ($t->getStatus() === 'done') {
+				if ((int)$t->getCompletedAt() >= $weekAgo) {
+					$recent[] = $row + ['completedAt' => (int)$t->getCompletedAt()];
+				}
+			} elseif ($t->getEndDate() && $t->getEndDate() < $today) {
+				$overdue[] = $row;
+			} elseif ($t->getEndDate() && $t->getEndDate() <= $in14) {
+				$upcoming[] = $row;
+			}
+		}
+		$byDate = static fn ($a, $b) => strcmp((string)$a['endDate'], (string)$b['endDate']);
+		usort($milestones, $byDate);
+		usort($upcoming, $byDate);
+		usort($overdue, $byDate);
+		usort($recent, static fn ($a, $b) => $b['completedAt'] <=> $a['completedAt']);
+		$planned = null;
+		if ($project->getStartDate() && $project->getEndDate()) {
+			$s = SchedulingService::toDay($project->getStartDate());
+			$e = SchedulingService::toDay($project->getEndDate());
+			$n = SchedulingService::toDay($today);
+			$planned = $e > $s ? (int)max(0, min(100, round(($n - $s) / ($e - $s) * 100))) : 100;
+		}
+		return [
+			'project' => $project,
+			'stats' => $this->computeTaskStats($tasks, $today),
+			'plannedProgress' => $planned,
+			'milestones' => $milestones,
+			'upcoming' => array_slice($upcoming, 0, 8),
+			'overdue' => array_slice($overdue, 0, 8),
+			'recent' => array_slice($recent, 0, 5),
+			'today' => $today,
+			'projectUrl' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.project', ['id' => $project->getId()]),
+			'ganttUrl' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $project->getId(), 'view' => 'gantt']),
+		];
 	}
 
 	public function getCalendarUrl(Project $project): string {
