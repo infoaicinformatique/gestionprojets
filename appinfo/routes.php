@@ -41,6 +41,15 @@ return [
 		['name' => 'member#updateLabel', 'url' => '/api/v1/labels/{labelId}', 'verb' => 'PUT'],
 		['name' => 'member#destroyLabel', 'url' => '/api/v1/labels/{labelId}', 'verb' => 'DELETE'],
 
+		// Contacts (parties prenantes) et rapport par e-mail
+		['name' => 'contact#search', 'url' => '/api/v1/contacts', 'verb' => 'GET'],
+		['name' => 'contact#index', 'url' => '/api/v1/projects/{id}/stakeholders', 'verb' => 'GET'],
+		['name' => 'contact#create', 'url' => '/api/v1/projects/{id}/stakeholders', 'verb' => 'POST'],
+		['name' => 'contact#update', 'url' => '/api/v1/stakeholders/{stakeholderId}', 'verb' => 'PUT'],
+		['name' => 'contact#destroy', 'url' => '/api/v1/stakeholders/{stakeholderId}', 'verb' => 'DELETE'],
+		['name' => 'contact#reportRecipients', 'url' => '/api/v1/projects/{id}/report/recipients', 'verb' => 'GET'],
+		['name' => 'contact#sendReport', 'url' => '/api/v1/projects/{id}/report', 'verb' => 'POST'],
+
 		// Tâches
 		['name' => 'task#mine', 'url' => '/api/v1/my-tasks', 'verb' => 'GET'],
 		['name' => 'task#index', 'url' => '/api/v1/projects/{id}/tasks', 'verb' => 'GET'],

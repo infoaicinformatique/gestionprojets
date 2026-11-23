@@ -27,10 +27,14 @@ class CalendarPlugin implements ICalendarProvider {
 		if ($uid === null || !$this->backend->isEnabled()) {
 			return [];
 		}
-		return array_map(
-			fn ($project) => new ProjectCalendar($principalUri, 'project-' . $project->getId(), $project, $uid, $this->backend),
-			$this->backend->getProjects($uid),
-		);
+		$calendars = [];
+		foreach ($this->backend->getProjects($uid) as $project) {
+			$calendars[] = new ProjectCalendar($principalUri, 'project-' . $project->getId(), $project, $uid, $this->backend, 'VEVENT');
+			if ($this->backend->tasksEnabled()) {
+				$calendars[] = new ProjectCalendar($principalUri, 'tasks-' . $project->getId(), $project, $uid, $this->backend, 'VTODO');
+			}
+		}
+		return $calendars;
 	}
 
 	public function hasCalendarInCalendarHome(string $principalUri, string $calendarUri): bool {
@@ -39,12 +43,15 @@ class CalendarPlugin implements ICalendarProvider {
 
 	public function getCalendarInCalendarHome(string $principalUri, string $calendarUri): ?ExternalCalendar {
 		$uid = $this->backend->uidFromPrincipal($principalUri);
-		if ($uid === null || !$this->backend->isEnabled() || !preg_match('/^project-(\d+)$/', $calendarUri, $m)) {
+		if ($uid === null || !$this->backend->isEnabled() || !preg_match('/^(project|tasks)-(\d+)$/', $calendarUri, $m)) {
+			return null;
+		}
+		if ($m[1] === 'tasks' && !$this->backend->tasksEnabled()) {
 			return null;
 		}
 		foreach ($this->backend->getProjects($uid) as $project) {
-			if ((int)$project->getId() === (int)$m[1]) {
-				return new ProjectCalendar($principalUri, $calendarUri, $project, $uid, $this->backend);
+			if ((int)$project->getId() === (int)$m[2]) {
+				return new ProjectCalendar($principalUri, $calendarUri, $project, $uid, $this->backend, $m[1] === 'tasks' ? 'VTODO' : 'VEVENT');
 			}
 		}
 		return null;

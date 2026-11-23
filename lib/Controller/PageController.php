@@ -49,6 +49,11 @@ class PageController extends Controller {
 			'collectivesEnabled' => $settings['collectives_integration'] && $this->appManager->isEnabledForUser('collectives')
 				&& $this->appManager->isEnabledForUser('circles'),
 			'collectivesPages' => $settings['collectives_pages'],
+			'tasksEnabled' => $settings['calendar_integration'] && $settings['tasks_integration'],
+			'tasksAppEnabled' => $this->appManager->isEnabledForUser('tasks'),
+			'notesEnabled' => $settings['notes_integration'] && $this->appManager->isEnabledForUser('notes'),
+			'mailEnabled' => $this->appManager->isEnabledForUser('mail'),
+			'contactsEnabled' => $this->appManager->isEnabledForUser('contacts'),
 			'formsEnabled' => $settings['forms_integration'] && $this->appManager->isEnabledForUser('forms'),
 			'tablesEnabled' => $settings['tables_integration'] && $this->appManager->isEnabledForUser('tables'),
 			'calendarAppEnabled' => $this->appManager->isEnabledForUser('calendar'),

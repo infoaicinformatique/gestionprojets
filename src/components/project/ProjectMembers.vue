@@ -84,6 +84,8 @@
 			</details>
 		</section>
 
+		<ProjectStakeholders />
+
 		<section class="gp-card">
 			<h3>{{ t('gestionprojets', 'Étiquettes') }}</h3>
 			<div class="gp-labels-edit">
@@ -126,6 +128,7 @@ import AccountMultipleIcon from 'vue-material-design-icons/AccountMultiple.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import CrownIcon from 'vue-material-design-icons/Crown.vue'
 import PrincipalPicker from '../PrincipalPicker.vue'
+import ProjectStakeholders from './ProjectStakeholders.vue'
 import { api, errorMessage } from '../../services/api.js'
 import { store, getters, actions } from '../../store/index.js'
 import { ROLES, COLORS } from '../../utils/constants.js'
@@ -135,7 +138,7 @@ import { listCollectives, addMembers } from '../../services/collectives.js'
 
 export default {
 	name: 'ProjectMembers',
-	components: { NcActionButton, NcActions, NcAvatar, NcButton, NcColorPicker, NcSelect, PrincipalPicker, AccountMultipleIcon, DeleteIcon, CrownIcon },
+	components: { NcActionButton, NcActions, NcAvatar, NcButton, NcColorPicker, NcSelect, PrincipalPicker, ProjectStakeholders, AccountMultipleIcon, DeleteIcon, CrownIcon },
 	data() {
 		return {
 			roles: ROLES,

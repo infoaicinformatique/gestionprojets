@@ -29,42 +29,6 @@
 					</div>
 				</div>
 				<div class="gp-project__actions">
-					<NcButton v-if="project.formUrl && store.config.formsEnabled" type="secondary" :href="project.formUrl" target="_blank">
-						<template #icon>
-							<FormSelectIcon :size="20" />
-						</template>
-						{{ t('gestionprojets', 'Formulaire') }}
-					</NcButton>
-					<NcButton v-if="project.tableUrl && store.config.tablesEnabled" type="secondary" :href="project.tableUrl" target="_blank">
-						<template #icon>
-							<TableLargeIcon :size="20" />
-						</template>
-						{{ t('gestionprojets', 'Tables') }}
-					</NcButton>
-					<NcButton v-if="project.collectiveUrl && store.config.collectivesEnabled" type="secondary" :href="project.collectiveUrl" target="_blank">
-						<template #icon>
-							<BookOpenPageVariantIcon :size="20" />
-						</template>
-						{{ t('gestionprojets', 'Documentation') }}
-					</NcButton>
-					<NcButton v-if="project.deckUrl && store.config.deckEnabled" type="secondary" :href="project.deckUrl" target="_blank">
-						<template #icon>
-							<CardsIcon :size="20" />
-						</template>
-						{{ t('gestionprojets', 'Deck') }}
-					</NcButton>
-					<NcButton v-if="store.config.calendarEnabled && store.config.calendarAppEnabled" type="secondary" :href="calendarAppUrl" target="_blank">
-						<template #icon>
-							<CalendarMonthIcon :size="20" />
-						</template>
-						{{ t('gestionprojets', 'Agenda') }}
-					</NcButton>
-					<NcButton v-if="project.matrixUrl" type="secondary" :href="project.matrixUrl" target="_blank">
-						<template #icon>
-							<MatrixIcon :size="20" />
-						</template>
-						{{ t('gestionprojets', 'Element') }}
-					</NcButton>
 					<NcButton v-if="project.talkUrl" type="secondary" :href="project.talkUrl" target="_blank">
 						<template #icon>
 							<ChatIcon :size="20" />
@@ -77,6 +41,23 @@
 						</template>
 						{{ t('gestionprojets', 'Dossier') }}
 					</NcButton>
+					<NcActions v-if="appLinks.length"
+						:force-name="true"
+						:menu-name="t('gestionprojets', 'Applications')"
+						type="secondary">
+						<template #icon>
+							<AppsIcon :size="20" />
+						</template>
+						<NcActionLink v-for="l in appLinks"
+							:key="l.id"
+							:href="l.href"
+							target="_blank">
+							<template #icon>
+								<component :is="l.icon" :size="20" />
+							</template>
+							{{ l.label }}
+						</NcActionLink>
+					</NcActions>
 					<NcActions :force-menu="true">
 						<NcActionButton v-if="canManage" :close-after-click="true" @click="showEdit = true">
 							<template #icon>
@@ -89,6 +70,18 @@
 								<ChatPlusIcon :size="20" />
 							</template>
 							{{ t('gestionprojets', 'Créer une conversation Talk') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage" :close-after-click="true" @click="showReport = true">
+							<template #icon>
+								<EmailFastIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Envoyer un rapport d\'avancement par e-mail…') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage" :close-after-click="true" @click="writeTeam">
+							<template #icon>
+								<EmailIcon :size="20" />
+							</template>
+							{{ store.config.mailEnabled ? t('gestionprojets', 'Écrire à l\'équipe (Mail)') : t('gestionprojets', 'Écrire à l\'équipe') }}
 						</NcActionButton>
 						<NcActionButton v-if="canManage && project.talkUrl" :close-after-click="true" @click="syncTalk">
 							<template #icon>
@@ -243,6 +236,7 @@
 			</div>
 		</template>
 
+		<ReportModal v-if="showReport" @close="showReport = false" />
 		<NcDialog v-if="showFormPicker" :name="t('gestionprojets', 'Associer un formulaire')" @closing="showFormPicker = false">
 			<div class="gp-modal">
 				<p class="gp-muted">
@@ -311,10 +305,17 @@ import TimelineClockIcon from 'vue-material-design-icons/TimelineClock.vue'
 import TimerIcon from 'vue-material-design-icons/Timer.vue'
 import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
 import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
+import NoteMultipleIcon from 'vue-material-design-icons/NoteMultiple.vue'
 
 import StatusBadge from '../components/StatusBadge.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
 import DeckImportModal from '../components/DeckImportModal.vue'
+import ReportModal from '../components/ReportModal.vue'
+import EmailIcon from 'vue-material-design-icons/Email.vue'
+import AppsIcon from 'vue-material-design-icons/Apps.vue'
+import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
+import EmailFastIcon from 'vue-material-design-icons/EmailFast.vue'
+import { composeUrl, projectSubject } from '../services/mail.js'
 import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import DatabaseImportIcon from 'vue-material-design-icons/DatabaseImport.vue'
 import { syncProject } from '../services/deck.js'
@@ -338,6 +339,7 @@ const VIEWS = {
 	gantt: () => import('../components/project/GanttChart.vue'),
 	calendar: () => import('../components/project/ProjectCalendar.vue'),
 	files: () => import('../components/project/ProjectFiles.vue'),
+	notes: () => import('../components/project/ProjectNotes.vue'),
 	activity: () => import('../components/project/ActivityTimeline.vue'),
 	time: () => import('../components/project/TimeSheet.vue'),
 	workload: () => import('../components/project/ProjectWorkload.vue'),
@@ -347,7 +349,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -357,7 +359,7 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false }
+		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false }
 	},
 	computed: {
 		project() {
@@ -374,6 +376,20 @@ export default {
 		},
 		canEdit() {
 			return getters.canEdit()
+		},
+		/** Liens vers les applications Nextcloud associées au projet */
+		appLinks() {
+			const p = this.project
+			const c = store.config
+			return [
+				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
+				p.collectiveUrl && c.collectivesEnabled && { id: 'collectives', label: this.t('gestionprojets', 'Documentation (Collectives)'), href: p.collectiveUrl, icon: BookOpenPageVariantIcon },
+				p.deckUrl && c.deckEnabled && { id: 'deck', label: this.t('gestionprojets', 'Tableau Deck'), href: p.deckUrl, icon: CardsIcon },
+				c.tasksEnabled && c.tasksAppEnabled && { id: 'tasks', label: this.t('gestionprojets', 'Liste dans Tâches'), href: generateUrl('/apps/tasks/'), icon: CheckboxMarkedCircleOutlineIcon },
+				c.calendarEnabled && c.calendarAppEnabled && { id: 'calendar', label: this.t('gestionprojets', 'Agenda'), href: this.calendarAppUrl, icon: CalendarMonthIcon },
+				p.formUrl && c.formsEnabled && { id: 'form', label: this.t('gestionprojets', 'Formulaire de demandes'), href: p.formUrl, icon: FormSelectIcon },
+				p.tableUrl && c.tablesEnabled && { id: 'tables', label: this.t('gestionprojets', 'Table de suivi (Tables)'), href: p.tableUrl, icon: TableLargeIcon },
+			].filter(Boolean)
 		},
 		calendarAppUrl() {
 			const p = this.project
@@ -394,11 +410,12 @@ export default {
 				{ id: 'gantt', label: this.t('gestionprojets', 'Gantt'), icon: ChartGanttIcon },
 				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },
 				{ id: 'files', label: this.t('gestionprojets', 'Fichiers'), icon: PaperclipIcon },
+				store.config.notesEnabled && { id: 'notes', label: this.t('gestionprojets', 'Notes'), icon: NoteMultipleIcon },
 				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
-			]
+			].filter(Boolean)
 		},
 	},
 	watch: {
@@ -464,6 +481,16 @@ export default {
 				showSuccess(this.t('gestionprojets', 'Conversation Talk synchronisée'))
 			} catch (e) {
 				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation Talk impossible')))
+			}
+		},
+		async writeTeam() {
+			try {
+				const recipients = await api.reportRecipients(store.project.id)
+				const emails = recipients.filter((r) => r.kind === 'member').map((r) => r.email)
+				const link = window.location.origin + generateUrl('/apps/gestionprojets/projects/{id}', { id: store.project.id })
+				window.open(composeUrl(emails, projectSubject(store.project), '\n\n—\n' + link), '_blank')
+			} catch (e) {
+				showError(errorMessage(e))
 			}
 		},
 		async createForm() {

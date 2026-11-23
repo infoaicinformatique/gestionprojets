@@ -25,6 +25,8 @@ class SettingsService {
 		'reminder_days' => 1,
 		'calendar_integration' => true,
 		'deck_integration' => true,
+		'tasks_integration' => true,
+		'notes_integration' => true,
 		'collectives_integration' => true,
 		'forms_integration' => true,
 		'tables_integration' => true,

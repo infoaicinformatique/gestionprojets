@@ -59,6 +59,7 @@ class ProjectService {
 		private LoggerInterface $logger,
 		private MatrixService $matrix,
 		private TalkService $talk,
+		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
 	) {
 	}
 
@@ -273,6 +274,7 @@ class ProjectService {
 			$this->timeEntryMapper->deleteBy('project_id', $id);
 			$this->eventMapper->deleteBy('project_id', $id);
 			$this->labelMapper->deleteBy('project_id', $id);
+			$this->stakeholderMapper->deleteBy('project_id', $id);
 			$this->taskMapper->deleteByProject($id);
 			$this->memberMapper->deleteByProject($id);
 			$this->projectMapper->delete($project);
