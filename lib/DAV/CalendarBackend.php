@@ -121,17 +121,18 @@ class CalendarBackend {
 		};
 	}
 
-	public function toVCalendar(Project $project, Task $task, string $component = 'VEVENT'): VCalendar {
+	public function toVCalendar(Project $project, Task $task, string $component = 'VEVENT', bool $hierarchy = true): VCalendar {
 		$url = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.task', ['id' => $project->getId(), 'taskId' => $task->getId()]);
 		$vcal = new VCalendar();
-		$vcal->add('PRODID', '-//Nextcloud//Gestion de projets//FR');
+		$vcal->PRODID = '-//Nextcloud//Gestion de projets//FR';
 		$stamp = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 		$modified = new \DateTimeImmutable('@' . (int)$task->getUpdatedAt());
 
 		if ($component === 'VTODO') {
 			/** @var Component\VTodo $todo */
 			$todo = $vcal->add('VTODO', [
-				'UID' => $this->todoUid((int)$task->getId()),
+				// UID distinct dans « Mes tâches de projet » : la même tâche figure aussi dans la liste du projet
+				'UID' => $hierarchy ? $this->todoUid((int)$task->getId()) : 'gestionprojets-mytodo-' . $task->getId() . '@' . $this->host(),
 				'SUMMARY' => (string)$task->getTitle(),
 				'URL' => $url,
 				'DTSTAMP' => $stamp,
@@ -154,7 +155,7 @@ class CalendarBackend {
 			if ($task->getStatus() === 'done' && $task->getCompletedAt()) {
 				$todo->add('COMPLETED', new \DateTimeImmutable('@' . (int)$task->getCompletedAt()));
 			}
-			if ($task->getParentId()) {
+			if ($task->getParentId() && $hierarchy) {
 				$todo->add('RELATED-TO', $this->todoUid((int)$task->getParentId()), ['RELTYPE' => 'PARENT']);
 			}
 			return $vcal;
@@ -193,9 +194,9 @@ class CalendarBackend {
 	/**
 	 * Modifications faites depuis un client d'agenda ou de tâches.
 	 */
-	public function applyChange(Task $task, string $uid, string $data, string $component = 'VEVENT'): void {
+	public function applyChange(Task $task, string $uid, string $data, string $component = 'VEVENT', bool $hierarchy = true): void {
 		$vcal = \Sabre\VObject\Reader::read($data);
-		$changes = $component === 'VTODO' ? $this->todoChanges($task, $vcal) : $this->eventChanges($task, $vcal);
+		$changes = $component === 'VTODO' ? $this->todoChanges($task, $vcal, $hierarchy) : $this->eventChanges($task, $vcal);
 		$vcal->destroy();
 		if ($changes !== []) {
 			$this->tasks->update((int)$task->getId(), $uid, $changes);
@@ -236,7 +237,7 @@ class CalendarBackend {
 		return $changes;
 	}
 
-	private function todoChanges(Task $task, VCalendar $vcal): array {
+	private function todoChanges(Task $task, VCalendar $vcal, bool $hierarchy = true): array {
 		$todo = $vcal->VTODO ?? null;
 		if ($todo === null) {
 			throw new \InvalidArgumentException('Tâche (VTODO) attendue');
@@ -293,8 +294,9 @@ class CalendarBackend {
 				$changes['priority'] = $priority;
 			}
 		}
+		// Liste « Mes tâches » : sans hiérarchie, la phase de la tâche n'est pas modifiable
 		$parentId = isset($todo->{'RELATED-TO'}) ? $this->taskIdFromUid((string)$todo->{'RELATED-TO'}) : null;
-		if ($parentId !== ($task->getParentId() ? (int)$task->getParentId() : null)) {
+		if ($hierarchy && $parentId !== ($task->getParentId() ? (int)$task->getParentId() : null)) {
 			$changes['parentId'] = $parentId;
 		}
 		return $changes;
@@ -356,6 +358,29 @@ class CalendarBackend {
 			'startDate' => $start,
 			'endDate' => $end,
 		]);
+	}
+
+	public function myListEnabled(): bool {
+		return $this->tasksEnabled() && (bool)$this->settings->get('tasks_my_list');
+	}
+
+	/**
+	 * Tâches affectées à l'utilisateur dans ses projets non archivés : ouvertes, et terminées depuis
+	 * moins de 30 jours (pour pouvoir les décocher).
+	 *
+	 * @return array{tasks: Task[], projects: array<int, Project>}
+	 */
+	public function getMyTasks(string $uid): array {
+		$projects = [];
+		foreach ($this->getProjects($uid) as $p) {
+			$projects[(int)$p->getId()] = $p;
+		}
+		$ids = array_map(static fn (array $t) => (int)$t['id'], $this->tasks->mine($uid, true));
+		$recent = time() - 30 * 86400;
+		$tasks = array_values(array_filter($this->taskMapper->findByIds($ids), static fn (Task $t) =>
+			isset($projects[(int)$t->getProjectId()]) && $t->getType() !== 'phase'
+			&& (!in_array($t->getStatus(), ['done', 'cancelled'], true) || (int)$t->getCompletedAt() >= $recent || (int)$t->getUpdatedAt() >= $recent)));
+		return ['tasks' => $tasks, 'projects' => $projects];
 	}
 
 	public function deleteTask(int $taskId, string $uid): void {

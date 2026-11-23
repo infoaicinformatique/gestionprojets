@@ -28,6 +28,9 @@ class CalendarPlugin implements ICalendarProvider {
 			return [];
 		}
 		$calendars = [];
+		if ($this->backend->myListEnabled()) {
+			$calendars[] = new MyTasksCalendar($principalUri, $uid, $this->backend);
+		}
 		foreach ($this->backend->getProjects($uid) as $project) {
 			$calendars[] = new ProjectCalendar($principalUri, 'project-' . $project->getId(), $project, $uid, $this->backend, 'VEVENT');
 			if ($this->backend->tasksEnabled()) {
@@ -43,6 +46,9 @@ class CalendarPlugin implements ICalendarProvider {
 
 	public function getCalendarInCalendarHome(string $principalUri, string $calendarUri): ?ExternalCalendar {
 		$uid = $this->backend->uidFromPrincipal($principalUri);
+		if ($uid !== null && $calendarUri === MyTasksCalendar::URI && $this->backend->isEnabled() && $this->backend->myListEnabled()) {
+			return new MyTasksCalendar($principalUri, $uid, $this->backend);
+		}
 		if ($uid === null || !$this->backend->isEnabled() || !preg_match('/^(project|tasks)-(\d+)$/', $calendarUri, $m)) {
 			return null;
 		}

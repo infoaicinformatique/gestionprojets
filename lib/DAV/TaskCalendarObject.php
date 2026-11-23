@@ -20,10 +20,14 @@ use Sabre\DAVACL\IACL;
  */
 class TaskCalendarObject implements ICalendarObject, IACL {
 	public function __construct(
-		private ProjectCalendar $calendar,
+		private ProjectCalendar|MyTasksCalendar $calendar,
 		private string $name,
 		private Task $task,
 	) {
+	}
+
+	private function canEdit(): bool {
+		return $this->calendar->canEditTask($this->task);
 	}
 
 	public function getOwner() {
@@ -36,7 +40,7 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 	}
 
 	public function getACL() {
-		return $this->calendar->getACL();
+		return $this->calendar->getTaskACL($this->task);
 	}
 
 	public function setACL(array $acl) {
@@ -48,18 +52,18 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 	}
 
 	public function get() {
-		return $this->calendar->getBackend()->toVCalendar($this->calendar->getProject(), $this->task, $this->calendar->getComponent())->serialize();
+		return $this->calendar->getBackend()->toVCalendar($this->calendar->projectFor($this->task), $this->task, $this->calendar->getComponent(), $this->calendar->withHierarchy())->serialize();
 	}
 
 	public function put($data) {
-		if (!$this->calendar->canEdit()) {
+		if (!$this->canEdit()) {
 			throw new Forbidden('Vous ne pouvez pas modifier les tâches de ce projet');
 		}
 		if (is_resource($data)) {
 			$data = stream_get_contents($data);
 		}
 		try {
-			$this->calendar->getBackend()->applyChange($this->task, $this->calendar->getUid(), (string)$data, $this->calendar->getComponent());
+			$this->calendar->getBackend()->applyChange($this->task, $this->calendar->getUid(), (string)$data, $this->calendar->getComponent(), $this->calendar->withHierarchy());
 		} catch (ForbiddenException|NotFoundException $e) {
 			throw new Forbidden($e->getMessage());
 		} catch (ValidationException|\InvalidArgumentException $e) {
@@ -88,7 +92,7 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 	 * Suppression depuis l'application Tâches (liste VTODO) pour les membres ; refusée depuis l'agenda.
 	 */
 	public function delete() {
-		if ($this->calendar->getComponent() !== 'VTODO' || !$this->calendar->canEdit()) {
+		if ($this->calendar->getComponent() !== 'VTODO' || !$this->calendar->withHierarchy() || !$this->canEdit()) {
 			throw new Forbidden('Supprimez la tâche depuis l\'application Gestion de projets');
 		}
 		try {

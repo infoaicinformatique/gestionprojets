@@ -94,4 +94,17 @@ class ProjectMapper extends BaseMapper {
 			->where($qb->expr()->eq('calendar_token', $qb->createNamedParameter($token)));
 		return $this->findEntity($qb);
 	}
+
+	/**
+	 * Projet synchronisé avec un tableau Deck.
+	 *
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException
+	 */
+	public function findByDeckBoard(int $boardId): Project {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('deck_board_id', $qb->createNamedParameter($boardId, IQueryBuilder::PARAM_INT)))
+			->setMaxResults(1);
+		return $this->findEntity($qb);
+	}
 }

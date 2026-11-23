@@ -8,7 +8,8 @@ import { api } from './api.js'
  */
 
 const deckUrl = (path) => generateUrl('/apps/deck/api/v1.0' + path)
-const headers = { 'OCS-APIRequest': 'true' }
+// L'en-tête de synchronisation évite que ces modifications reviennent vers le projet (DeckSyncService)
+const headers = { 'OCS-APIRequest': 'true', 'X-GestionProjets-Sync': '1' }
 const get = (path) => axios.get(deckUrl(path), { headers }).then((r) => r.data)
 const post = (path, data) => axios.post(deckUrl(path), data, { headers }).then((r) => r.data)
 const put = (path, data) => axios.put(deckUrl(path), data, { headers }).then((r) => r.data)

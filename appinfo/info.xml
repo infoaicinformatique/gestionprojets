@@ -31,17 +31,17 @@
 - Bookmarks : dossier de signets du projet partagé avec l'équipe
 - Passwords : accès du projet (mots de passe) partagés avec l'équipe, sans que le secret transite par l'application
 - Cospend : dépenses du projet intégrées au coût et au budget, saisies depuis les tâches
-- Tâches : liste de tâches CalDAV par projet (application Tâches), modifiable
+- Tâches : liste de tâches CalDAV par projet et liste « Mes tâches de projet » (application Tâches), modifiables
 - Notes : notes de projet et comptes rendus, actions converties en tâches
 - Contacts : parties prenantes du projet, projets en commun dans le menu contact
 - Mail : rapport d'avancement par e-mail, écriture à l'équipe, création de tâches depuis un e-mail
 - Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche
 - Tables : table de suivi des tâches synchronisée
 - Collectives : espace de documentation par projet
-- Deck : import d'un tableau et synchronisation d'un projet vers un tableau Deck
+- Deck : import d'un tableau et synchronisation dans les deux sens avec un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.16.0</version>
+	<version>1.17.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>

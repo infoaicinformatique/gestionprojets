@@ -183,7 +183,7 @@
 							<template #icon>
 								<CardsIcon :size="20" />
 							</template>
-							{{ project.deckBoardId ? t('gestionprojets', 'Synchroniser vers Deck') : t('gestionprojets', 'Créer un tableau Deck du projet') }}
+							{{ project.deckBoardId ? t('gestionprojets', 'Synchroniser avec Deck') : t('gestionprojets', 'Créer un tableau Deck du projet') }}
 						</NcActionButton>
 						<NcActionButton v-if="canEdit && store.config.deckEnabled" :close-after-click="true" @click="showDeckImport = true">
 							<template #icon>

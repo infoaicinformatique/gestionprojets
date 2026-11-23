@@ -57,6 +57,23 @@ class ProjectCalendar extends ExternalCalendar {
 		return $this->backend->canEdit($this->project, $this->uid);
 	}
 
+	public function canEditTask(Task $task): bool {
+		return $this->canEdit();
+	}
+
+	public function projectFor(Task $task): Project {
+		return $this->project;
+	}
+
+	/** Liste de tâches complète : phases et sous-tâches (RELATED-TO) */
+	public function withHierarchy(): bool {
+		return true;
+	}
+
+	public function getTaskACL(Task $task): array {
+		return $this->getACL();
+	}
+
 	public function getOwner() {
 		return $this->principalUri;
 	}
