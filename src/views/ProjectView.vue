@@ -305,6 +305,7 @@ import TimelineClockIcon from 'vue-material-design-icons/TimelineClock.vue'
 import TimerIcon from 'vue-material-design-icons/Timer.vue'
 import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
 import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
+import NoteMultipleIcon from 'vue-material-design-icons/NoteMultiple.vue'
 
 import StatusBadge from '../components/StatusBadge.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
@@ -312,6 +313,7 @@ import DeckImportModal from '../components/DeckImportModal.vue'
 import ReportModal from '../components/ReportModal.vue'
 import EmailIcon from 'vue-material-design-icons/Email.vue'
 import AppsIcon from 'vue-material-design-icons/Apps.vue'
+import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
 import EmailFastIcon from 'vue-material-design-icons/EmailFast.vue'
 import { composeUrl, projectSubject } from '../services/mail.js'
 import CardsIcon from 'vue-material-design-icons/Cards.vue'
@@ -337,6 +339,7 @@ const VIEWS = {
 	gantt: () => import('../components/project/GanttChart.vue'),
 	calendar: () => import('../components/project/ProjectCalendar.vue'),
 	files: () => import('../components/project/ProjectFiles.vue'),
+	notes: () => import('../components/project/ProjectNotes.vue'),
 	activity: () => import('../components/project/ActivityTimeline.vue'),
 	time: () => import('../components/project/TimeSheet.vue'),
 	workload: () => import('../components/project/ProjectWorkload.vue'),
@@ -382,6 +385,7 @@ export default {
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
 				p.collectiveUrl && c.collectivesEnabled && { id: 'collectives', label: this.t('gestionprojets', 'Documentation (Collectives)'), href: p.collectiveUrl, icon: BookOpenPageVariantIcon },
 				p.deckUrl && c.deckEnabled && { id: 'deck', label: this.t('gestionprojets', 'Tableau Deck'), href: p.deckUrl, icon: CardsIcon },
+				c.tasksEnabled && c.tasksAppEnabled && { id: 'tasks', label: this.t('gestionprojets', 'Liste dans Tâches'), href: generateUrl('/apps/tasks/'), icon: CheckboxMarkedCircleOutlineIcon },
 				c.calendarEnabled && c.calendarAppEnabled && { id: 'calendar', label: this.t('gestionprojets', 'Agenda'), href: this.calendarAppUrl, icon: CalendarMonthIcon },
 				p.formUrl && c.formsEnabled && { id: 'form', label: this.t('gestionprojets', 'Formulaire de demandes'), href: p.formUrl, icon: FormSelectIcon },
 				p.tableUrl && c.tablesEnabled && { id: 'tables', label: this.t('gestionprojets', 'Table de suivi (Tables)'), href: p.tableUrl, icon: TableLargeIcon },
@@ -406,11 +410,12 @@ export default {
 				{ id: 'gantt', label: this.t('gestionprojets', 'Gantt'), icon: ChartGanttIcon },
 				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },
 				{ id: 'files', label: this.t('gestionprojets', 'Fichiers'), icon: PaperclipIcon },
+				store.config.notesEnabled && { id: 'notes', label: this.t('gestionprojets', 'Notes'), icon: NoteMultipleIcon },
 				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
-			]
+			].filter(Boolean)
 		},
 	},
 	watch: {

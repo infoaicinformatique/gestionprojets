@@ -31,7 +31,7 @@ export const api = {
 	setTableRows: (id, rows) => unwrap(axios.put(base(`/projects/${id}/table/rows`), { rows })),
 	setDeckBoard: (id, boardId) => unwrap(axios.put(base(`/projects/${id}/deck`), { boardId })),
 	setDeckCards: (id, cards) => unwrap(axios.put(base(`/projects/${id}/deck/cards`), { cards })),
-	importTasks: (id, tasks) => unwrap(axios.post(base(`/projects/${id}/import`), { tasks })),
+	importTasks: (id, tasks, source = 'deck') => unwrap(axios.post(base(`/projects/${id}/import`), { tasks, source })),
 	unlinkMatrix: (id) => unwrap(axios.delete(base(`/projects/${id}/matrix`))),
 	regenerateCalendar: (id) => unwrap(axios.post(base(`/projects/${id}/calendar-token`))),
 	projectEvents: (id, params = {}) => unwrap(axios.get(base(`/projects/${id}/events`), { params })),

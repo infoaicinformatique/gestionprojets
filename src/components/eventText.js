@@ -28,7 +28,7 @@ export function eventText(e) {
 	case 'form_linked': return `a associé un formulaire de demandes au projet`
 	case 'form_submission': return `a soumis la demande ${task} via le formulaire`
 	case 'collective_linked': return `a associé un espace de documentation Collectives`
-	case 'tasks_imported': return `a importé ${d.count} tâche(s) depuis Deck`
+	case 'tasks_imported': return `a importé ${d.count} tâche(s) depuis ${d.source === 'notes' ? 'une note' : 'Deck'}`
 	case 'deck_synced': return `a synchronisé le projet avec Deck`
 	case 'matrix_linked': return `a associé un salon Element au projet`
 	case 'talk_created': return `a créé la conversation Talk du projet`

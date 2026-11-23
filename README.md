@@ -78,6 +78,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Mail | Rapport d'avancement par e-mail, écriture à l'équipe via Mail, création de tâches depuis un e-mail |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
+| Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
+| Notes | Notes et comptes rendus du projet, actions converties en tâches |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
 | Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
@@ -160,6 +162,27 @@ iOS/macOS, Outlook avec un connecteur CalDAV…). Il n'y a rien à configurer.
 - Les projets archivés n'apparaissent pas. Chaque utilisateur peut masquer un agenda de projet dans l'application Agenda.
 - L'administrateur peut désactiver cette intégration. Le lien d'abonnement iCal (menu ⋯) reste disponible pour les
   personnes extérieures.
+
+## Intégration Tâches
+
+En plus de l'agenda, chaque projet est publié comme **liste de tâches** « Tâches : <nom> » (CalDAV VTODO) pour ses
+membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board / Tasks.org sur Android, Rappels sur iOS…
+
+- Hiérarchie (phases et sous-tâches), statut, avancement, priorité, dates de début et d'échéance, catégorie projet,
+  lien vers la tâche.
+- **Modifiable** par les membres : cocher une tâche la termine (la phase est recalculée), changer l'échéance la
+  replanifie (dépendances comprises), créer une tâche ou une sous-tâche la crée dans le projet, la supprimer la
+  supprime. Lecture seule pour les lecteurs.
+- Activable / désactivable par l'administrateur (« Tâches »).
+
+## Intégration Notes
+
+- Onglet **Notes** du projet : vos notes rangées dans la catégorie « Projets/<nom du projet> » de l'application Notes.
+- **Compte rendu de réunion** : crée une note préremplie (participants, lien du projet, ordre du jour, points
+  abordés, décisions, actions) et l'ouvre dans Notes.
+- **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
+  des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
+  Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
 
 ## Intégration Deck
 

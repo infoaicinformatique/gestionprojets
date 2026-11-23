@@ -787,9 +787,9 @@ class TaskService {
 	 * Chaque élément : {key, title, description?, status?, priority?, startDate?, endDate?, parentKey?,
 	 *                   labels?: [{name, color}], assignees?: string[] (uid), deckCardId?, type?}
 	 *
-	 * @return array{created: int}
+	 * @return array{created: int, ids: object}
 	 */
-	public function import(int $projectId, string $userId, array $items): array {
+	public function import(int $projectId, string $userId, array $items, string $source = 'deck'): array {
 		$project = $this->permissions->requireRole($projectId, $userId, PermissionService::ROLE_MEMBER);
 		if (count($items) > 2000) {
 			throw new ValidationException('Trop de tâches à importer (2000 maximum)');
@@ -883,8 +883,8 @@ class TaskService {
 			throw $e;
 		}
 		$this->rollup($projectId);
-		$this->events->log($project, null, $userId, 'tasks_imported', ['count' => $created, 'source' => 'deck']);
-		return ['created' => $created];
+		$this->events->log($project, null, $userId, 'tasks_imported', ['count' => $created, 'source' => $source]);
+		return ['created' => $created, 'ids' => (object)$keyToId];
 	}
 
 	private function keyExists(array $items, string $key): bool {

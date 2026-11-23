@@ -29,8 +29,16 @@ class ProjectCalendar extends ExternalCalendar {
 		private Project $project,
 		private string $uid,
 		private CalendarBackend $backend,
+		private string $component = 'VEVENT',
 	) {
 		parent::__construct(Application::APP_ID, $calendarUri);
+	}
+
+	/**
+	 * VEVENT : agenda (une tâche datée = un événement) ; VTODO : liste de tâches (application Tâches).
+	 */
+	public function getComponent(): string {
+		return $this->component;
 	}
 
 	public function getProject(): Project {
@@ -74,6 +82,10 @@ class ProjectCalendar extends ExternalCalendar {
 			$acl[] = ['privilege' => '{DAV:}write-content', 'principal' => $this->principalUri, 'protected' => true];
 			// Création d'événements (= tâches) depuis Agenda ou Mail
 			$acl[] = ['privilege' => '{DAV:}bind', 'principal' => $this->principalUri, 'protected' => true];
+			if ($this->component === 'VTODO') {
+				// Suppression des tâches depuis l'application Tâches
+				$acl[] = ['privilege' => '{DAV:}unbind', 'principal' => $this->principalUri, 'protected' => true];
+			}
 		}
 		return $acl;
 	}
@@ -92,7 +104,7 @@ class ProjectCalendar extends ExternalCalendar {
 	private function tasks(): array {
 		if ($this->tasks === null) {
 			$this->tasks = [];
-			foreach ($this->backend->getTasks($this->project) as $t) {
+			foreach ($this->backend->getTasks($this->project, $this->component) as $t) {
 				$this->tasks[$this->backend->objectName($t)] = $t;
 			}
 		}
@@ -145,7 +157,7 @@ class ProjectCalendar extends ExternalCalendar {
 			$data = stream_get_contents($data);
 		}
 		try {
-			$this->backend->createFromCalendar($this->project, $this->uid, (string)$data);
+			$this->backend->createFromCalendar($this->project, $this->uid, (string)$data, $this->component);
 		} catch (\OCA\GestionProjets\Exception\ForbiddenException $e) {
 			throw new Forbidden($e->getMessage());
 		} catch (\Throwable $e) {
@@ -175,9 +187,9 @@ class ProjectCalendar extends ExternalCalendar {
 
 	public function getProperties($properties) {
 		return [
-			'{DAV:}displayname' => 'Projet : ' . $this->project->getName(),
+			'{DAV:}displayname' => ($this->component === 'VTODO' ? 'Tâches : ' : 'Projet : ') . $this->project->getName(),
 			'{http://apple.com/ns/ical/}calendar-color' => (string)$this->project->getColor(),
-			'{' . Plugin::NS_CALDAV . '}supported-calendar-component-set' => new SupportedCalendarComponentSet(['VEVENT']),
+			'{' . Plugin::NS_CALDAV . '}supported-calendar-component-set' => new SupportedCalendarComponentSet([$this->component]),
 		];
 	}
 }

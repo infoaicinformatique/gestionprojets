@@ -76,7 +76,7 @@ class Provider implements IProvider {
 			'member_role' => $l->t($you . ' modifié le rôle de %s dans {project}', [(string)($p['memberName'] ?? '')]),
 			'owner_changed' => $l->t($you . ' transféré le projet {project} à %s', [(string)($p['ownerName'] ?? '')]),
 			'matrix_linked' => $l->t($you . ' associé un salon Element au projet {project}'),
-			'tasks_imported' => $l->t($you . ' importé %s tâche(s) depuis Deck dans {project}', [(string)($p['count'] ?? '')]),
+			'tasks_imported' => $l->t($you . ' importé %s tâche(s) depuis %s dans {project}', [(string)($p['count'] ?? ''), ($p['source'] ?? '') === 'notes' ? 'une note' : 'Deck']),
 			'deck_synced' => $l->t($you . ' synchronisé le projet {project} avec Deck'),
 			'collective_linked' => $l->t($you . ' associé un espace Collectives au projet {project}'),
 			'form_linked' => $l->t($you . ' associé un formulaire de demandes au projet {project}'),

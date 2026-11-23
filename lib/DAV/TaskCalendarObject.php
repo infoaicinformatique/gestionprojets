@@ -27,7 +27,8 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 	}
 
 	public function getOwner() {
-		return null;
+		// Utilisé notamment par le module de planification (iTIP) lors des suppressions
+		return $this->calendar->getOwner();
 	}
 
 	public function getGroup() {
@@ -47,7 +48,7 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 	}
 
 	public function get() {
-		return $this->calendar->getBackend()->toVCalendar($this->calendar->getProject(), $this->task)->serialize();
+		return $this->calendar->getBackend()->toVCalendar($this->calendar->getProject(), $this->task, $this->calendar->getComponent())->serialize();
 	}
 
 	public function put($data) {
@@ -58,7 +59,7 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 			$data = stream_get_contents($data);
 		}
 		try {
-			$this->calendar->getBackend()->applyChange($this->task, $this->calendar->getUid(), (string)$data);
+			$this->calendar->getBackend()->applyChange($this->task, $this->calendar->getUid(), (string)$data, $this->calendar->getComponent());
 		} catch (ForbiddenException|NotFoundException $e) {
 			throw new Forbidden($e->getMessage());
 		} catch (ValidationException|\InvalidArgumentException $e) {
@@ -76,15 +77,25 @@ class TaskCalendarObject implements ICalendarObject, IACL {
 	}
 
 	public function getETag() {
-		return $this->calendar->getBackend()->etag($this->task);
+		return $this->calendar->getBackend()->etag($this->task, $this->calendar->getComponent());
 	}
 
 	public function getSize() {
 		return strlen($this->get());
 	}
 
+	/**
+	 * Suppression depuis l'application Tâches (liste VTODO) pour les membres ; refusée depuis l'agenda.
+	 */
 	public function delete() {
-		throw new Forbidden('Supprimez la tâche depuis l\'application Gestion de projets');
+		if ($this->calendar->getComponent() !== 'VTODO' || !$this->calendar->canEdit()) {
+			throw new Forbidden('Supprimez la tâche depuis l\'application Gestion de projets');
+		}
+		try {
+			$this->calendar->getBackend()->deleteTask((int)$this->task->getId(), $this->calendar->getUid());
+		} catch (ForbiddenException|NotFoundException $e) {
+			throw new Forbidden($e->getMessage());
+		}
 	}
 
 	public function getName() {

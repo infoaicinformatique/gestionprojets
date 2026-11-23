@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.7.0 — 2026-11-23
+
+- **Tâches** : liste de tâches CalDAV (VTODO) par projet pour l'application Tâches et les clients de tâches,
+  avec hiérarchie, statut, avancement, priorité et dates ; modification, création (sous-tâches comprises) et
+  suppression depuis Tâches, selon les droits
+- **Notes** : onglet Notes du projet (catégorie « Projets/<nom> »), modèle de compte rendu de réunion,
+  conversion des actions `- [ ]` en tâches avec affectation (`@identifiant`) et échéance, liens ajoutés à la note
+
 ## 1.6.0 — 2026-11-23
 
 - **Contacts** : parties prenantes du projet (clients, fournisseurs, partenaires…) issues des carnets d'adresses,

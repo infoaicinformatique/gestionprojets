@@ -61,6 +61,12 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.calendar_integration">
 				{{ t('gestionprojets', 'Agenda : publier un agenda CalDAV par projet pour ses membres (modifiable par glisser-déposer)') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.tasks_integration" :disabled="!settings.calendar_integration">
+				{{ t('gestionprojets', 'Tâches : publier aussi une liste de tâches CalDAV par projet (application Tâches, modifiable)') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.notes_integration">
+				{{ t('gestionprojets', 'Notes : onglet Notes du projet et conversion des actions en tâches') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.deck_integration">
 				{{ t('gestionprojets', 'Deck : import de tableaux et synchronisation des projets vers Deck') }}
 			</NcCheckboxRadioSwitch>
