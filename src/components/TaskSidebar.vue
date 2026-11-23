@@ -326,6 +326,36 @@
 						</NcButton>
 					</li>
 				</ul>
+
+				<template v-if="cospendEnabled">
+					<h3 class="gp-side__title">
+						{{ t('gestionprojets', 'Dépenses (Cospend)') }}
+						<NcButton v-if="canEdit" type="secondary" @click="showExpense = true">
+							<template #icon>
+								<CashPlusIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Ajouter') }}
+						</NcButton>
+					</h3>
+					<p v-if="taskExpenses.length">
+						<strong>{{ t('gestionprojets', 'Total : {a}', { a: formatMoney(taskExpensesTotal, expensesCurrency) }) }}</strong>
+					</p>
+					<p v-else class="gp-muted">
+						{{ t('gestionprojets', 'Aucune dépense rattachée à cette tâche.') }}
+					</p>
+					<ul class="gp-time-list">
+						<li v-for="b in taskExpenses" :key="b.id">
+							<span class="gp-expense-dot" :style="{ background: b.categoryColor }" :title="b.category" />
+							<div>
+								<a :href="b.url" target="_blank"><strong>{{ formatMoney(b.amount, expensesCurrency) }}</strong> · {{ b.what }}</a>
+								<div class="gp-muted">
+									{{ formatDate(b.date) }} · {{ b.payer }} · {{ b.category }}
+								</div>
+							</div>
+						</li>
+					</ul>
+					<ExpenseModal v-if="showExpense" :task="task" @saved="loadExpenses" @close="showExpense = false" />
+				</template>
 			</div>
 		</NcAppSidebarTab>
 
@@ -364,17 +394,19 @@ import ActivityList from './ActivityList.vue'
 import ProgressBar from './ProgressBar.vue'
 import TaskComments from './TaskComments.vue'
 import TextEditor from './TextEditor.vue'
+import ExpenseModal from './ExpenseModal.vue'
+import CashPlusIcon from 'vue-material-design-icons/CashPlus.vue'
 import { api, errorMessage } from '../services/api.js'
 import { store, getters, actions } from '../store/index.js'
 import { TASK_STATUSES, PRIORITIES, TASK_TYPES, DEPENDENCY_TYPES, COLORS, byId, statusOf } from '../utils/constants.js'
-import { formatDate, formatDateTime, formatHours, isOverdue, todayISO, diffDays, addDays } from '../utils/dates.js'
+import { formatDate, formatDateTime, formatHours, formatMoney, isOverdue, todayISO, diffDays, addDays } from '../utils/dates.js'
 
 export default {
 	name: 'TaskSidebar',
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
 		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
-		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor,
+		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
 	},
 	props: {
 		taskId: { type: Number, required: true },
@@ -396,11 +428,20 @@ export default {
 			newItem: '',
 			newDep: { task: null, type: 'FS' },
 			timeEntries: [],
+			taskExpenses: [],
+			expensesCurrency: 'EUR',
+			showExpense: false,
 			timeForm: { date: todayISO(), hours: 1, comment: '' },
 			history: [],
 		}
 	},
 	computed: {
+		cospendEnabled() {
+			return !!(store.config.cospendEnabled && store.project?.cospendProjectId)
+		},
+		taskExpensesTotal() {
+			return this.taskExpenses.reduce((sum, b) => sum + b.amount, 0)
+		},
 		task() {
 			return getters.taskById(this.taskId)
 		},
@@ -499,7 +540,10 @@ export default {
 			},
 		},
 		activeTab(tab) {
-			if (tab === 'time') this.loadTime()
+			if (tab === 'time') {
+				this.loadTime()
+				this.loadExpenses()
+			}
 			if (tab === 'history') this.loadHistory()
 		},
 		'store.revision'() {
@@ -508,6 +552,7 @@ export default {
 	},
 	methods: {
 		formatDate,
+		formatMoney,
 		formatDateTime,
 		formatHours,
 		titleOf(id) {
@@ -612,6 +657,16 @@ export default {
 		},
 		syncChecklist() {
 			this.task.checklist = { total: this.checklist.length, done: this.checklist.filter((c) => c.done).length }
+		},
+		async loadExpenses() {
+			if (!this.cospendEnabled) return
+			try {
+				const ex = await api.getExpenses(store.project.id)
+				this.expensesCurrency = ex?.currency || store.config.currency
+				this.taskExpenses = (ex?.bills || []).filter((b) => b.taskId === this.taskId)
+			} catch (e) {
+				this.taskExpenses = []
+			}
 		},
 		async loadTime() {
 			this.timeEntries = await api.taskTimeEntries(this.taskId)
@@ -755,6 +810,26 @@ export default {
 	input[type="date"] {
 		margin: 0;
 	}
+}
+
+.gp-side__title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 20px 0 8px;
+	font-size: 15px;
+}
+
+.gp-expense-dot {
+	width: 10px;
+	height: 10px;
+	margin-top: 5px;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+
+.gp-time-list a {
+	color: inherit;
 }
 
 .gp-time-list li {

@@ -3,7 +3,7 @@ import { formatDate } from '../utils/dates.js'
 
 const FIELD_LABELS = {
 	name: 'nom', title: 'titre', description: 'description', code: 'code', color: 'couleur', status: 'statut',
-	startDate: 'début', endDate: 'fin', budget: 'budget', priority: 'priorité', progress: 'avancement',
+	startDate: 'début', endDate: 'fin', budget: 'budget', cospend: 'projet Cospend', priority: 'priorité', progress: 'avancement',
 	estimatedHours: 'charge estimée', type: 'type', parentId: 'parent', labels: 'étiquettes',
 }
 

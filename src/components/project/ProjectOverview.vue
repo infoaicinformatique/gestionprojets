@@ -64,11 +64,23 @@
 					<div class="gp-kpi__label">
 						{{ t('gestionprojets', 'Coût / budget {b}', { b: formatMoney(stats.budget, stats.currency) }) }}
 					</div>
+					<div v-if="stats.expenses" class="gp-kpi__label" :title="t('gestionprojets', 'Temps : {l} · Dépenses : {e}', { l: formatMoney(stats.laborCost, stats.currency), e: formatMoney(stats.expenses, stats.currency) })">
+						{{ t('gestionprojets', 'dont dépenses {e}', { e: formatMoney(stats.expenses, stats.currency) }) }}
+					</div>
 					<ProgressBar :value="Math.round(stats.cost / stats.budget * 100)" :show-label="false" :color="stats.cost > stats.budget ? '#e9322d' : '#46ba61'" />
+				</div>
+				<div v-if="!stats.budget && stats.expenses !== null" class="gp-kpi">
+					<div class="gp-kpi__value">
+						{{ formatMoney(stats.cost, stats.currency) }}
+					</div>
+					<div class="gp-kpi__label">
+						{{ t('gestionprojets', 'Coût (dont dépenses {e})', { e: formatMoney(stats.expenses, stats.currency) }) }}
+					</div>
 				</div>
 			</div>
 
 			<div class="gp-overview__grid">
+				<ExpensesCard v-if="project.cospendUrl && store.config.cospendEnabled" :project="project" @changed="load" />
 				<section class="gp-card">
 					<h3>{{ t('gestionprojets', 'Répartition par statut') }}</h3>
 					<div class="gp-stack">
@@ -151,6 +163,7 @@
 import { NcAvatar, NcLoadingIcon, NcRichText } from '@nextcloud/vue'
 import ProgressBar from '../ProgressBar.vue'
 import ActivityList from '../ActivityList.vue'
+import ExpensesCard from './ExpensesCard.vue'
 import { api } from '../../services/api.js'
 import { store, actions } from '../../store/index.js'
 import { TASK_STATUSES } from '../../utils/constants.js'
@@ -158,9 +171,9 @@ import { formatDate, formatHours, formatMoney, todayISO } from '../../utils/date
 
 export default {
 	name: 'ProjectOverview',
-	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList },
+	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard },
 	data() {
-		return { stats: null, events: [], today: todayISO() }
+		return { store, stats: null, events: [], today: todayISO() }
 	},
 	computed: {
 		project() {

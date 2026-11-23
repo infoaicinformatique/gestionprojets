@@ -60,6 +60,7 @@ class ProjectService {
 		private MatrixService $matrix,
 		private TalkService $talk,
 		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
+		private CospendService $cospend,
 	) {
 	}
 
@@ -125,6 +126,7 @@ class ProjectService {
 				: $this->urlGenerator->getAbsoluteURL('/index.php/apps/photos/sharedalbums/'
 					. rawurlencode($project->getPhotosAlbum() . ' (' . $project->getPhotosOwner() . ')'));
 		}
+		$data['cospendUrl'] = $project->getCospendProjectId() ? $this->cospend->projectUrl((string)$project->getCospendProjectId()) : null;
 		$data['tableUrl'] = $project->getTableId() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/tables/#/table/' . $project->getTableId()) : null;
 		$data['collectiveUrl'] = $project->getCollectiveId()
 			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/collectives/' . rawurlencode((string)$project->getCollectivePath()))
@@ -399,6 +401,11 @@ class ProjectService {
 		}
 		usort($timeByUser, static fn ($a, $b) => $b['hours'] <=> $a['hours']);
 
+		// Dépenses saisies dans Cospend : ajoutées au coût du projet
+		$laborCost = $cost;
+		$expenses = $this->cospend->getTotal($project);
+		$cost += $expenses;
+
 		// Avancement prévu (selon les dates du projet) pour indicateur de santé
 		$planned = null;
 		if ($project->getStartDate() && $project->getEndDate()) {
@@ -422,6 +429,8 @@ class ProjectService {
 			'estimatedHours' => round($estimated, 2),
 			'spentHours' => round($spent, 2),
 			'cost' => round($cost, 2),
+			'laborCost' => round($laborCost, 2),
+			'expenses' => $project->getCospendProjectId() ? round($expenses, 2) : null,
 			'budget' => $project->getBudget(),
 			'currency' => $this->settings->get('currency'),
 			'plannedProgress' => $planned,
@@ -555,6 +564,62 @@ class ProjectService {
 		$project->setPhotosOwner($album ? $userId : null);
 		$this->projectMapper->update($project);
 		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Associe (ou dissocie) le projet Cospend de suivi des dépenses (gestionnaires).
+	 */
+	public function setCospend(int $id, string $userId, ?string $cospendId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$cospendId = $cospendId !== null ? trim($cospendId) : null;
+		if ($cospendId) {
+			if (!$this->cospend->isAvailable()) {
+				throw new ValidationException('L\'intégration Cospend n\'est pas disponible');
+			}
+			$this->cospend->requireAccess($cospendId, $userId);
+		}
+		$project->setCospendProjectId($cospendId ?: null);
+		$this->projectMapper->update($project);
+		$this->events->log($project, null, $userId, 'project_updated', ['fields' => ['cospend']], false);
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Utilisateurs de l'équipe (groupes développés) avec leur rôle le plus élevé.
+	 *
+	 * @return list<array{userId:string, displayName:string, role:string}>
+	 */
+	public function getTeamUsers(int $id, string $userId): array {
+		$this->permissions->requireRole($id, $userId);
+		$roles = [];
+		foreach ($this->memberMapper->findByProject($id) as $m) {
+			foreach ($this->principals->expandMembers([$m]) as $uid) {
+				$role = (string)$m->getRole();
+				if (!isset($roles[$uid]) || PermissionService::RANK[$role] > PermissionService::RANK[$roles[$uid]]) {
+					$roles[$uid] = $role;
+				}
+			}
+		}
+		$users = [];
+		foreach ($roles as $uid => $role) {
+			$users[] = ['userId' => (string)$uid, 'displayName' => $this->principals->getUserDisplayName((string)$uid), 'role' => $role];
+		}
+		usort($users, static fn ($a, $b) => strcasecmp($a['displayName'], $b['displayName']));
+		return $users;
+	}
+
+	/**
+	 * Dépenses du projet (membres du projet).
+	 */
+	public function getExpenses(int $id, string $userId): ?array {
+		$project = $this->permissions->requireRole($id, $userId);
+		$expenses = $this->cospend->getExpenses($project);
+		if ($expenses === null) {
+			return null;
+		}
+		$budget = $project->getBudget() !== null ? (float)$project->getBudget() : null;
+		$expenses['budget'] = $budget;
+		return $expenses;
 	}
 
 	/**

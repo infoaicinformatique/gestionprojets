@@ -114,6 +114,21 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function cospend(int $id, ?string $cospendId = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setCospend($id, $this->uid(), $cospendId));
+	}
+
+	#[NoAdminRequired]
+	public function team(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->getTeamUsers($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function expenses(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->getExpenses($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
 	public function table(int $id, ?int $tableId = null): JSONResponse {
 		return $this->handle(fn () => $this->projects->setTable($id, $this->uid(), $tableId));
 	}
