@@ -78,6 +78,14 @@ class AttachmentController extends BaseController {
 		return $this->handle(fn () => $this->whiteboards->create($id, $taskId, $this->uid(), $title, $template), Http::STATUS_CREATED);
 	}
 
+	/**
+	 * Projets et tâches auxquels un fichier est joint (onglet « Projets » de Files).
+	 */
+	#[NoAdminRequired]
+	public function byFile(int $fileId): JSONResponse {
+		return $this->handle(fn () => $this->attachments->listByFile($fileId, $this->uid()));
+	}
+
 	#[NoAdminRequired]
 	public function destroy(int $id, bool $deleteFile = false): JSONResponse {
 		return $this->handle(function () use ($id, $deleteFile) {

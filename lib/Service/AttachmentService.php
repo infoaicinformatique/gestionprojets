@@ -30,6 +30,8 @@ class AttachmentService {
 		private IURLGenerator $urlGenerator,
 		private ITimeFactory $time,
 		private TagService $tags,
+		private \OCA\GestionProjets\Db\ProjectMapper $projectMapper,
+		private \OCA\GestionProjets\Db\TaskMapper $taskMapper,
 	) {
 	}
 
@@ -70,6 +72,50 @@ class AttachmentService {
 			$item['analysed'] = $tags[(int)$item['fileId']]['analysed'] ?? false;
 		}
 		return $items;
+	}
+
+	/**
+	 * Projets et tâches auxquels un fichier est joint (seulement ceux accessibles à l'utilisateur).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function listByFile(int $fileId, string $userId): array {
+		$roles = $this->permissions->getRoles($userId);
+		$out = [];
+		foreach ($this->attachmentMapper->findBy('file_id', $fileId, 'created_at', 'DESC') as $a) {
+			$pid = (int)$a->getProjectId();
+			if (!isset($roles[$pid])) {
+				continue;
+			}
+			try {
+				$project = $this->projectMapper->find($pid);
+			} catch (\Throwable) {
+				continue;
+			}
+			$task = null;
+			if ($a->getTaskId()) {
+				try {
+					$task = $this->taskMapper->find((int)$a->getTaskId());
+				} catch (\Throwable) {
+				}
+			}
+			$out[] = [
+				'id' => (int)$a->getId(),
+				'projectId' => $pid,
+				'projectName' => $project->getName(),
+				'projectCode' => $project->getCode(),
+				'projectColor' => $project->getColor(),
+				'taskId' => $task?->getId(),
+				'taskTitle' => $task?->getTitle(),
+				'addedByDisplayName' => $this->principals->getUserDisplayName($a->getAddedBy()),
+				'createdAt' => $a->getCreatedAt(),
+				'url' => $task !== null
+					? $this->urlGenerator->linkToRoute('gestionprojets.page.task', ['id' => $pid, 'taskId' => $task->getId()])
+					: $this->urlGenerator->linkToRoute('gestionprojets.page.projectView', ['id' => $pid, 'view' => 'files']),
+				'canRemove' => in_array($roles[$pid], [PermissionService::ROLE_MANAGER, PermissionService::ROLE_MEMBER], true) && !$project->getArchived(),
+			];
+		}
+		return $out;
 	}
 
 	/**

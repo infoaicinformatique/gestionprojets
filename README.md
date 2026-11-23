@@ -160,6 +160,30 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
   commentaire, pièce jointe, nouveau membre, échéance, retard… Chaque message est suivi du lien de la tâche, que
   Talk affiche sous forme de fiche (titre, statut, avancement, échéance).
 - Dans Talk comme ailleurs, le **Smart Picker** permet d'insérer un projet ou une tâche dans un message.
+- **Commandes** dans la conversation du projet (le bot répond en citant le message ; chacun agit avec ses droits) :
+
+  | Commande | Effet |
+  |---|---|
+  | `!tâche Envoyer le devis @bob 05/12` | crée la tâche, affectée aux personnes mentionnées de l'équipe, avec l'échéance (date sans année : la prochaine) |
+  | `!statut` | avancement réel et prévu, tâches terminées, en retard, bloquées, prochaines échéances |
+  | `!mes-tâches` | vos tâches ouvertes dans ce projet, retards signalés |
+  | `!aide` | la liste des commandes |
+
+- **Créer une tâche de projet** dans le menu « ⋯ » de n'importe quel message Talk : titre repris du message,
+  description avec la citation, l'auteur et le lien vers le message ; le projet relié à la conversation est proposé.
+
+![Tâche à partir d'un message Talk](docs/screenshots/talk-message.png)
+
+## Intégration Files
+
+En plus du dossier de projet partagé et des pièces jointes :
+
+- **Joindre à un projet…** dans le menu d'un fichier de l'application Fichiers : joint le fichier à un projet ou à
+  une de ses tâches (projets où vous êtes membre ou gestionnaire).
+- Onglet **Projets** de la barre latérale d'un fichier : les projets et tâches auxquels il est joint (seulement ceux
+  qui vous sont accessibles), avec un lien vers chacun, et le bouton « Joindre à un projet… ».
+
+![Onglet Projets de Fichiers](docs/screenshots/files-tab.png)
 
 ## Intégration Collectives
 

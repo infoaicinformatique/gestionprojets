@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.15.0 — 2026-11-24
+
+- **Talk** : commandes du bot dans la conversation du projet (`!tâche`, `!statut`, `!mes-tâches`, `!aide`) ;
+  « Créer une tâche de projet » dans le menu des messages
+- **Files** : action « Joindre à un projet… » et onglet « Projets » de la barre latérale
+
 ## 1.14.0 — 2026-11-24
 
 - **Whiteboard** : tableaux blancs du projet (dossier partagé, rattachés au projet ou à une tâche) à partir de modèles :

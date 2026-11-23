@@ -56,6 +56,16 @@ class ProjectMapper extends BaseMapper {
 	/**
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException
 	 */
+	/**
+	 * Projet relié à une conversation Talk.
+	 */
+	public function findByTalkToken(string $token): Project {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('talk_token', $qb->createNamedParameter($token)));
+		return $this->findEntity($qb);
+	}
+
 	public function findByWidgetToken(string $token): Project {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
