@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Notification;
+
+use OCA\GestionProjets\AppInfo\Application;
+use OCP\IURLGenerator;
+use OCP\IUserManager;
+use OCP\L10N\IFactory;
+use OCP\Notification\INotification;
+use OCP\Notification\INotifier;
+use OCP\Notification\UnknownNotificationException;
+
+class Notifier implements INotifier {
+	public function __construct(
+		private IFactory $l10nFactory,
+		private IURLGenerator $urlGenerator,
+		private IUserManager $userManager,
+	) {
+	}
+
+	public function getID(): string {
+		return Application::APP_ID;
+	}
+
+	public function getName(): string {
+		return $this->l10nFactory->get(Application::APP_ID)->t('Gestion de projets');
+	}
+
+	public function prepare(INotification $notification, string $languageCode): INotification {
+		if ($notification->getApp() !== Application::APP_ID) {
+			throw new UnknownNotificationException();
+		}
+		$l = $this->l10nFactory->get(Application::APP_ID, $languageCode);
+		$p = $notification->getSubjectParameters();
+		$actor = (string)($p['actor'] ?? '');
+		$projectId = (int)($p['projectId'] ?? 0);
+		$taskId = (int)($p['taskId'] ?? 0);
+
+		$params = [
+			'project' => [
+				'type' => 'highlight',
+				'id' => (string)$projectId,
+				'name' => (string)($p['projectName'] ?? ''),
+				'link' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.project', ['id' => $projectId]),
+			],
+		];
+		if ($actor !== '') {
+			$params['user'] = ['type' => 'user', 'id' => $actor, 'name' => $this->userManager->getDisplayName($actor) ?? $actor];
+		}
+		if ($taskId) {
+			$params['task'] = [
+				'type' => 'highlight',
+				'id' => (string)$taskId,
+				'name' => (string)($p['taskTitle'] ?? ''),
+				'link' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.task', ['id' => $projectId, 'taskId' => $taskId]),
+			];
+		}
+		$endDate = !empty($p['endDate']) ? date('d/m/Y', strtotime((string)$p['endDate'])) : '';
+
+		switch ($notification->getSubject()) {
+			case 'task_assigned':
+				$subject = $l->t('{user} vous a affecté à la tâche {task} ({project})');
+				break;
+			case 'comment_added':
+				$subject = $l->t('{user} a commenté la tâche {task} ({project})');
+				if (!empty($p['excerpt'])) {
+					$notification->setParsedMessage((string)$p['excerpt']);
+				}
+				break;
+			case 'member_added':
+				$subject = $l->t('{user} vous a ajouté au projet {project}');
+				break;
+			case 'task_due':
+				$subject = $l->t('La tâche {task} ({project}) arrive à échéance le %s', [$endDate]);
+				unset($params['user']);
+				break;
+			case 'task_overdue':
+				$subject = $l->t('La tâche {task} ({project}) est en retard (échéance le %s)', [$endDate]);
+				unset($params['user']);
+				break;
+			default:
+				throw new UnknownNotificationException();
+		}
+
+		$link = $taskId ? $params['task']['link'] : $params['project']['link'];
+		$parsed = $subject;
+		foreach ($params as $key => $param) {
+			$parsed = str_replace('{' . $key . '}', $param['name'], $parsed);
+		}
+		$notification->setRichSubject($subject, $params)
+			->setParsedSubject($parsed)
+			->setLink($link)
+			->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+		return $notification;
+	}
+}

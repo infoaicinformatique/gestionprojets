@@ -1,0 +1,400 @@
+<template>
+	<div class="gp-project">
+		<NcEmptyContent v-if="error" class="gp-empty" :name="error">
+			<template #icon>
+				<AlertCircleIcon />
+			</template>
+		</NcEmptyContent>
+		<div v-else-if="!project" class="gp-loading">
+			<NcLoadingIcon :size="48" />
+		</div>
+		<template v-else>
+			<header class="gp-project__header">
+				<span class="gp-project__color" :style="{ background: project.color }" />
+				<div class="gp-project__title">
+					<h2>
+						<span v-if="project.code" class="gp-muted">{{ project.code }} · </span>{{ project.name }}
+					</h2>
+					<div class="gp-project__meta">
+						<StatusBadge :status="project.status" kind="project" />
+						<span v-if="project.archived" class="gp-badge" style="--gp-badge-color: #777">{{ t('gestionprojets', 'Archivé') }}</span>
+						<span v-if="project.startDate || project.endDate" class="gp-muted">
+							<CalendarRangeIcon :size="16" class="gp-inline-icon" />
+							{{ formatDate(project.startDate) || '…' }} → {{ formatDate(project.endDate) || '…' }}
+						</span>
+						<span class="gp-muted">
+							<AccountIcon :size="16" class="gp-inline-icon" />
+							{{ project.ownerDisplayName }}
+						</span>
+					</div>
+				</div>
+				<div class="gp-project__actions">
+					<NcButton v-if="project.talkUrl" type="secondary" :href="project.talkUrl" target="_blank">
+						<template #icon>
+							<ChatIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Discussion') }}
+					</NcButton>
+					<NcButton v-if="project.folderPath" type="secondary" :href="folderUrl" target="_blank">
+						<template #icon>
+							<FolderIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Dossier') }}
+					</NcButton>
+					<NcActions :force-menu="true">
+						<NcActionButton v-if="canManage" :close-after-click="true" @click="showEdit = true">
+							<template #icon>
+								<PencilIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Modifier le projet') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && !project.talkUrl && project.talkAvailable" :close-after-click="true" @click="createTalk">
+							<template #icon>
+								<ChatPlusIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer une conversation Talk') }}
+						</NcActionButton>
+						<NcActionButton v-if="project.calendarUrl" :close-after-click="true" @click="copyCalendar">
+							<template #icon>
+								<CalendarExportIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Copier le lien d\'abonnement Agenda (iCal)') }}
+						</NcActionButton>
+						<NcActionButton :close-after-click="true" @click="exportCsv">
+							<template #icon>
+								<FileDelimitedIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Exporter les tâches (CSV)') }}
+						</NcActionButton>
+						<NcActionButton v-if="store.config.canCreateProjects" :close-after-click="true" @click="duplicate">
+							<template #icon>
+								<ContentCopyIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dupliquer (modèle)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage" :close-after-click="true" @click="toggleArchive">
+							<template #icon>
+								<ArchiveIcon :size="20" />
+							</template>
+							{{ project.archived ? t('gestionprojets', 'Désarchiver') : t('gestionprojets', 'Archiver') }}
+						</NcActionButton>
+						<NcActionButton v-if="isOwner" :close-after-click="true" @click="remove">
+							<template #icon>
+								<DeleteIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Supprimer le projet') }}
+						</NcActionButton>
+					</NcActions>
+				</div>
+			</header>
+
+			<nav class="gp-tabs" role="tablist">
+				<router-link v-for="tab in tabs"
+					:key="tab.id"
+					:to="{ name: 'project', params: { id: project.id, view: tab.id } }"
+					class="gp-tab"
+					:class="{ 'gp-tab--active': currentView === tab.id }"
+					role="tab">
+					<component :is="tab.icon" :size="18" />
+					<span>{{ tab.label }}</span>
+				</router-link>
+			</nav>
+
+			<div class="gp-project__body">
+				<component :is="viewComponent" :key="currentView" />
+			</div>
+		</template>
+
+		<ProjectFormModal v-if="showEdit" :project="project" @close="showEdit = false" @saved="showEdit = false" />
+	</div>
+</template>
+
+<script>
+import { NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
+import { showError, showSuccess } from '@nextcloud/dialogs'
+import { generateUrl } from '@nextcloud/router'
+import { getCurrentUser } from '@nextcloud/auth'
+import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
+import CalendarRangeIcon from 'vue-material-design-icons/CalendarRange.vue'
+import AccountIcon from 'vue-material-design-icons/Account.vue'
+import ChatIcon from 'vue-material-design-icons/Chat.vue'
+import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
+import FolderIcon from 'vue-material-design-icons/Folder.vue'
+import PencilIcon from 'vue-material-design-icons/Pencil.vue'
+import CalendarExportIcon from 'vue-material-design-icons/CalendarExport.vue'
+import FileDelimitedIcon from 'vue-material-design-icons/FileDelimited.vue'
+import ContentCopyIcon from 'vue-material-design-icons/ContentCopy.vue'
+import ArchiveIcon from 'vue-material-design-icons/Archive.vue'
+import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import ViewDashboardIcon from 'vue-material-design-icons/ViewDashboard.vue'
+import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
+import ViewColumnIcon from 'vue-material-design-icons/ViewColumn.vue'
+import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
+import CalendarMonthIcon from 'vue-material-design-icons/CalendarMonth.vue'
+import PaperclipIcon from 'vue-material-design-icons/Paperclip.vue'
+import TimelineClockIcon from 'vue-material-design-icons/TimelineClock.vue'
+import TimerIcon from 'vue-material-design-icons/Timer.vue'
+import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
+import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
+
+import StatusBadge from '../components/StatusBadge.vue'
+import ProjectFormModal from '../components/ProjectFormModal.vue'
+import { store, getters, actions } from '../store/index.js'
+import { api, errorMessage } from '../services/api.js'
+import { formatDate } from '../utils/dates.js'
+import { statusOf, priorityOf } from '../utils/constants.js'
+
+const VIEWS = {
+	overview: () => import('../components/project/ProjectOverview.vue'),
+	list: () => import('../components/project/TaskList.vue'),
+	kanban: () => import('../components/project/KanbanBoard.vue'),
+	gantt: () => import('../components/project/GanttChart.vue'),
+	calendar: () => import('../components/project/ProjectCalendar.vue'),
+	files: () => import('../components/project/ProjectFiles.vue'),
+	activity: () => import('../components/project/ActivityTimeline.vue'),
+	time: () => import('../components/project/TimeSheet.vue'),
+	workload: () => import('../components/project/ProjectWorkload.vue'),
+	members: () => import('../components/project/ProjectMembers.vue'),
+}
+
+export default {
+	name: 'ProjectView',
+	components: {
+		NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon, StatusBadge, ProjectFormModal,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
+	},
+	props: {
+		id: { type: Number, required: true },
+		view: { type: String, default: 'overview' },
+		taskId: { type: Number, default: null },
+	},
+	data() {
+		return { store, error: null, showEdit: false }
+	},
+	computed: {
+		project() {
+			return store.project && store.project.id === this.id ? store.project : null
+		},
+		currentView() {
+			return VIEWS[this.view] ? this.view : 'overview'
+		},
+		viewComponent() {
+			return VIEWS[this.currentView]
+		},
+		canManage() {
+			return getters.canManage()
+		},
+		isOwner() {
+			return this.project?.ownerId === getCurrentUser()?.uid
+		},
+		folderUrl() {
+			return generateUrl('/apps/files/?dir={dir}&fileid={fileid}', { dir: this.project.folderPath, fileid: this.project.folderId })
+		},
+		tabs() {
+			return [
+				{ id: 'overview', label: this.t('gestionprojets', 'Synthèse'), icon: ViewDashboardIcon },
+				{ id: 'list', label: this.t('gestionprojets', 'Tâches'), icon: FormatListBulletedIcon },
+				{ id: 'kanban', label: this.t('gestionprojets', 'Kanban'), icon: ViewColumnIcon },
+				{ id: 'gantt', label: this.t('gestionprojets', 'Gantt'), icon: ChartGanttIcon },
+				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },
+				{ id: 'files', label: this.t('gestionprojets', 'Fichiers'), icon: PaperclipIcon },
+				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
+				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
+				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
+				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
+			]
+		},
+	},
+	watch: {
+		id: {
+			immediate: true,
+			handler() {
+				this.load()
+			},
+		},
+		taskId: {
+			immediate: true,
+			handler(v) {
+				if (v) actions.openTask(v)
+			},
+		},
+	},
+	methods: {
+		formatDate,
+		async load() {
+			this.error = null
+			try {
+				await actions.loadProject(this.id)
+				if (this.taskId) {
+					actions.openTask(this.taskId)
+				}
+			} catch (e) {
+				this.error = errorMessage(e, this.t('gestionprojets', 'Projet introuvable'))
+			}
+		},
+		async createTalk() {
+			try {
+				await api.createTalkRoom(this.project.id)
+				await actions.refreshProject()
+				showSuccess(this.t('gestionprojets', 'Conversation Talk créée'))
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async copyCalendar() {
+			try {
+				await navigator.clipboard.writeText(this.project.calendarUrl)
+				showSuccess(this.t('gestionprojets', 'Lien copié : ajoutez-le dans Agenda → « Nouvel abonnement depuis un lien »'))
+			} catch (e) {
+				window.prompt(this.t('gestionprojets', 'Lien d\'abonnement'), this.project.calendarUrl)
+			}
+		},
+		async toggleArchive() {
+			await actions.updateProject({ archived: !this.project.archived })
+			actions.loadProjects()
+		},
+		async duplicate() {
+			const name = window.prompt(this.t('gestionprojets', 'Nom du nouveau projet'), this.project.name + ' (copie)')
+			if (!name) return
+			const shift = Number(window.prompt(this.t('gestionprojets', 'Décaler toutes les dates de combien de jours ?'), '0') || 0)
+			try {
+				const copy = await api.duplicateProject(this.project.id, name, shift)
+				await actions.loadProjects()
+				this.$router.push({ name: 'project', params: { id: copy.id } })
+				showSuccess(this.t('gestionprojets', 'Projet dupliqué'))
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async remove() {
+			if (!window.confirm(this.t('gestionprojets', 'Supprimer définitivement le projet « {name} » et toutes ses tâches ? Les fichiers restent dans Nextcloud Files.', { name: this.project.name }))) {
+				return
+			}
+			await actions.deleteProject(this.project.id)
+			this.$router.push({ name: 'home' })
+		},
+		exportCsv() {
+			const rows = [['ID', 'WBS', 'Titre', 'Type', 'Statut', 'Priorité', 'Début', 'Fin', 'Avancement %', 'Charge estimée (h)', 'Temps passé (h)', 'Affectés']]
+			const counters = []
+			for (const { task, level } of getters.tree()) {
+				counters.length = level + 1
+				counters[level] = (counters[level] || 0) + 1
+				rows.push([
+					task.id, counters.join('.'), task.title, task.type, statusOf(task.status).label, priorityOf(task.priority).label,
+					task.startDate || '', task.endDate || '', task.progress, task.estimatedHours ?? '', task.spentHours,
+					task.assignees.map((a) => a.resource?.displayName).filter(Boolean).join(', '),
+				])
+			}
+			const csv = rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n')
+			const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
+			const a = document.createElement('a')
+			a.href = URL.createObjectURL(blob)
+			a.download = this.project.name.replace(/[^\w\- ]+/g, '_') + '.csv'
+			a.click()
+			setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+		},
+	},
+}
+</script>
+
+<style scoped lang="scss">
+.gp-project {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+
+	&__header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 16px 8px 56px;
+		flex-wrap: wrap;
+	}
+
+	&__color {
+		width: 12px;
+		align-self: stretch;
+		border-radius: 6px;
+	}
+
+	&__title {
+		flex: 1 1 300px;
+		min-width: 0;
+
+		h2 {
+			margin: 0;
+			font-size: 22px;
+			font-weight: bold;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+
+	&__meta {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: 4px;
+		font-size: 13px;
+	}
+
+	&__actions {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+	}
+
+	&__body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow: auto;
+		padding: 16px;
+	}
+}
+
+.gp-inline-icon {
+	display: inline-flex;
+	vertical-align: text-bottom;
+}
+
+.gp-tabs {
+	display: flex;
+	gap: 4px;
+	padding: 0 16px;
+	border-bottom: 1px solid var(--color-border);
+	overflow-x: auto;
+	scrollbar-width: thin;
+}
+
+.gp-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 12px;
+	color: var(--color-text-maxcontrast);
+	border-bottom: 3px solid transparent;
+	white-space: nowrap;
+	font-weight: 500;
+
+	&:hover {
+		color: var(--color-main-text);
+		background: var(--color-background-hover);
+		border-radius: var(--border-radius) var(--border-radius) 0 0;
+	}
+
+	&--active {
+		color: var(--color-main-text);
+		border-bottom-color: var(--color-primary-element);
+	}
+}
+
+.gp-loading {
+	display: flex;
+	justify-content: center;
+	padding-top: 20vh;
+}
+</style>

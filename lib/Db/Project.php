@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Db;
+
+use JsonSerializable;
+use OCP\AppFramework\Db\Entity;
+
+/**
+ * Table gp_projects
+ *
+ * @method string|null getName()
+ * @method void setName(string|null $name)
+ * @method string|null getCode()
+ * @method void setCode(string|null $code)
+ * @method string|null getDescription()
+ * @method void setDescription(string|null $description)
+ * @method string|null getColor()
+ * @method void setColor(string|null $color)
+ * @method string|null getStatus()
+ * @method void setStatus(string|null $status)
+ * @method string|null getStartDate()
+ * @method void setStartDate(string|null $startDate)
+ * @method string|null getEndDate()
+ * @method void setEndDate(string|null $endDate)
+ * @method float|null getBudget()
+ * @method void setBudget(float|null $budget)
+ * @method string|null getOwnerId()
+ * @method void setOwnerId(string|null $ownerId)
+ * @method int|null getFolderId()
+ * @method void setFolderId(int|null $folderId)
+ * @method string|null getFolderOwner()
+ * @method void setFolderOwner(string|null $folderOwner)
+ * @method string|null getTalkToken()
+ * @method void setTalkToken(string|null $talkToken)
+ * @method string|null getCalendarToken()
+ * @method void setCalendarToken(string|null $calendarToken)
+ * @method bool|null getArchived()
+ * @method void setArchived(bool|null $archived)
+ * @method int|null getCreatedAt()
+ * @method void setCreatedAt(int|null $createdAt)
+ * @method int|null getUpdatedAt()
+ * @method void setUpdatedAt(int|null $updatedAt)
+ */
+class Project extends Entity implements JsonSerializable {
+	protected $name = null;
+	protected $code = null;
+	protected $description = null;
+	protected $color = null;
+	protected $status = null;
+	protected $startDate = null;
+	protected $endDate = null;
+	protected $budget = null;
+	protected $ownerId = null;
+	protected $folderId = null;
+	protected $folderOwner = null;
+	protected $talkToken = null;
+	protected $calendarToken = null;
+	protected $archived = null;
+	protected $createdAt = null;
+	protected $updatedAt = null;
+
+	public function __construct() {
+		$this->addType('name', 'string');
+		$this->addType('code', 'string');
+		$this->addType('description', 'string');
+		$this->addType('color', 'string');
+		$this->addType('status', 'string');
+		$this->addType('startDate', 'string');
+		$this->addType('endDate', 'string');
+		$this->addType('budget', 'float');
+		$this->addType('ownerId', 'string');
+		$this->addType('folderId', 'integer');
+		$this->addType('folderOwner', 'string');
+		$this->addType('talkToken', 'string');
+		$this->addType('calendarToken', 'string');
+		$this->addType('archived', 'boolean');
+		$this->addType('createdAt', 'integer');
+		$this->addType('updatedAt', 'integer');
+	}
+
+	public function jsonSerialize(): array {
+		return [
+			'id' => $this->id,
+			'name' => $this->name,
+			'code' => $this->code,
+			'description' => $this->description,
+			'color' => $this->color,
+			'status' => $this->status,
+			'startDate' => $this->startDate,
+			'endDate' => $this->endDate,
+			'budget' => $this->budget,
+			'ownerId' => $this->ownerId,
+			'folderId' => $this->folderId,
+			'talkToken' => $this->talkToken,
+			'archived' => $this->archived,
+			'createdAt' => $this->createdAt,
+			'updatedAt' => $this->updatedAt,
+		];
+	}
+}

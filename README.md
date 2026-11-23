@@ -1,0 +1,148 @@
+# Gestion de projets pour Nextcloud
+
+Application Nextcloud de **gestion de projets avancée**, pensée pour aller bien au-delà du gestionnaire de
+tâches intégré : planning de Gantt avec dépendances et chemin critique, Kanban, gestion des ressources et
+plan de charge, suivi du temps et des coûts, pièces jointes dans Nextcloud Files et historique complet.
+
+Elle s'appuie entièrement sur les comptes et groupes Nextcloud : **les utilisateurs et groupes LDAP / Active
+Directory, SAML, etc. sont pris en charge nativement**, sans configuration supplémentaire.
+
+| Gantt | Kanban |
+|---|---|
+| ![Gantt](docs/screenshots/gantt.png) | ![Kanban](docs/screenshots/kanban.png) |
+| **Synthèse du projet** | **Détail d'une tâche** |
+| ![Synthèse](docs/screenshots/overview.png) | ![Tâche](docs/screenshots/task.png) |
+
+## Fonctionnalités
+
+### Projets et équipe
+- Projets avec code, couleur, statut (planifié, actif, en pause, terminé, annulé), dates, budget
+- Membres **utilisateurs ou groupes** Nextcloud (LDAP/AD compris) avec rôles :
+  - **Gestionnaire** : gère le projet, l'équipe, les étiquettes, peut tout modifier
+  - **Membre** : crée et modifie les tâches, joint des fichiers, saisit du temps
+  - **Lecteur** : consulte et commente
+- Archivage (lecture seule), duplication d'un projet comme modèle (avec décalage des dates), transfert de propriété
+- Portefeuille multi-projets et planning global
+
+### Tâches
+- Hiérarchie libre : **phases, tâches, sous-tâches, jalons**, numérotation WBS (1, 1.1, 1.2…)
+- Statuts (à faire, en cours, en revue, bloquée, terminée, annulée), priorités, étiquettes colorées
+- Description en Markdown, **checklists**, charge estimée, avancement
+- Dates, avancement et statut des phases **calculés automatiquement** à partir des sous-tâches
+- Vues : **liste WBS** filtrable, **Kanban** (glisser-déposer), **Gantt**, **calendrier** mensuel
+- Export CSV
+
+### Planification (Gantt)
+- Glisser une barre pour la déplacer, ses bords pour la redimensionner
+- **Dépendances** fin→début, début→début, fin→fin, début→fin, avec avance/retard en jours,
+  créées en tirant le point ● d'une barre vers une autre
+- **Replanification automatique** des tâches dépendantes, détection des boucles
+- **Chemin critique** et marge de chaque tâche
+- Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
+
+### Ressources, temps et coûts
+- Ressources de type **personne** (compte Nextcloud), **matériel** ou **prestataire externe**
+- Capacité journalière, taux horaire, couleur, activation
+- Affectation de plusieurs ressources par tâche avec **pourcentage d'allocation**
+- **Plan de charge** (par jour ou par semaine) tous projets confondus ou par projet, détection des surcharges
+- **Feuilles de temps** par tâche, synthèses par personne et par tâche, export CSV
+- Calcul du **coût** (temps × taux horaire) comparé au budget, indicateur de santé du projet
+
+### Pièces jointes
+- Un **dossier de projet** est créé dans Nextcloud Files (`Projets/<nom du projet>`) et **partagé
+  automatiquement** avec les membres (lecture seule pour les lecteurs)
+- Téléversement (glisser-déposer, multi-fichiers) rangé dans un sous-dossier par tâche
+- **Liaison de fichiers existants** via le sélecteur de fichiers Nextcloud
+- Aperçus, ouverture dans Files, téléchargement contrôlé par les droits du projet
+
+### Timeline et historique
+- Journal complet de toutes les actions du projet (création, statut, replanification, affectations,
+  commentaires, fichiers, temps…), filtrable, avec historique par tâche
+- Commentaires sur les tâches (système de commentaires Nextcloud, mentions `@utilisateur`)
+
+### Intégration Nextcloud
+| Fonction Nextcloud | Intégration |
+|---|---|
+| Utilisateurs / groupes / LDAP | Membres, ressources, recherche dans l'annuaire |
+| Files + partage | Dossier de projet partagé, pièces jointes, liaison de fichiers |
+| Activité | Flux « Projets » avec filtre dédié et réglages de notification par e-mail |
+| Notifications | Affectation, ajout à un projet, commentaire / mention, échéance proche ou dépassée |
+| Commentaires | Commentaires des tâches |
+| Tableau de bord | Widget « Mes tâches de projet » |
+| Recherche unifiée | Projets et tâches |
+| Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
+| Talk | Création d'une conversation par projet avec tous les membres |
+| Agenda | Abonnement iCalendar (lien secret) aux tâches et jalons d'un projet |
+| Tâches de fond | Rappels d'échéance quotidiens |
+
+## Prérequis
+- Nextcloud **30 à 33**
+- PHP **8.1** ou plus récent
+- Recommandé : applications Activité et Notifications activées ; Talk pour les conversations de projet
+
+## Installation
+
+### Depuis une archive
+1. Récupérer l'archive `gestionprojets-x.y.z.tar.gz` (artefact « gestionprojets-archive » de la CI GitHub,
+   ou générée avec `make appstore`).
+2. La décompresser dans le dossier `apps/` (ou `custom_apps/`) du serveur Nextcloud :
+   ```bash
+   tar -xzf gestionprojets-1.0.0.tar.gz -C /var/www/nextcloud/custom_apps/
+   chown -R www-data:www-data /var/www/nextcloud/custom_apps/gestionprojets
+   ```
+3. Activer l'application :
+   ```bash
+   sudo -u www-data php occ app:enable gestionprojets
+   ```
+
+### Depuis les sources
+```bash
+cd /var/www/nextcloud/custom_apps
+git clone https://github.com/infoaicinformatique/gestionprojets.git
+cd gestionprojets
+make deps build      # nécessite composer, Node.js 20+ et npm
+sudo -u www-data php ../../occ app:enable gestionprojets
+```
+
+## Configuration
+*Paramètres d'administration → Gestion de projets* :
+- groupes autorisés à créer des projets et à gérer les ressources (vide = tout le monde) ;
+- création et partage automatiques du dossier de projet, dossier racine ;
+- heures de travail par jour, jours ouvrés, devise, délai des rappels d'échéance ;
+- activation de Talk.
+
+## Développement
+
+```bash
+make deps          # dépendances PHP (dev) et JS
+npm run watch      # compilation continue du front-end
+make test          # tests unitaires PHPUnit
+make lint          # lint PHP + analyse statique Psalm
+make appstore      # archive installable dans build/
+```
+
+### Architecture
+```
+appinfo/        info.xml (déclarations : activité, réglages, tâches de fond) et routes.php
+lib/
+  AppInfo/      Application : enregistrement des intégrations
+  Controller/   API REST JSON (/apps/gestionprojets/api/v1/…) et flux iCal public
+  Db/           Entités et mappers (tables gp_*)
+  Service/      Logique métier (permissions, planification, ressources, fichiers…)
+  Activity/  Notification/  Search/  Dashboard/  Reference/  Listener/  BackgroundJob/  Settings/
+  Migration/    Schéma de base de données
+src/            Interface Vue 2 + @nextcloud/vue
+tests/          Tests unitaires
+```
+
+Le cœur de la planification (`lib/Service/SchedulingService.php` : propagation des dépendances, détection de
+cycles, chemin critique) est indépendant de Nextcloud et couvert par des tests unitaires.
+
+### API
+Toutes les routes sont sous `/index.php/apps/gestionprojets/api/v1` et renvoient du JSON :
+`projects`, `projects/{id}/tasks`, `tasks/{id}`, `projects/{id}/dependencies`, `tasks/{id}/comments`,
+`projects/{id}/attachments`, `tasks/{id}/time-entries`, `resources`, `resources/workload`, `my-tasks`,
+`projects/{id}/events`… (voir `appinfo/routes.php`).
+
+## Licence
+AGPL-3.0-or-later

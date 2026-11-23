@@ -1,0 +1,88 @@
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
+
+const base = (path) => generateUrl('/apps/gestionprojets/api/v1' + path)
+
+const unwrap = (promise) => promise.then((r) => r.data)
+
+export const api = {
+	// Projets
+	listProjects: () => unwrap(axios.get(base('/projects'))),
+	getProject: (id) => unwrap(axios.get(base(`/projects/${id}`))),
+	createProject: (data) => unwrap(axios.post(base('/projects'), data)),
+	updateProject: (id, data) => unwrap(axios.put(base(`/projects/${id}`), data)),
+	deleteProject: (id) => unwrap(axios.delete(base(`/projects/${id}`))),
+	duplicateProject: (id, name, shiftDays) => unwrap(axios.post(base(`/projects/${id}/duplicate`), { name, shiftDays })),
+	projectStats: (id) => unwrap(axios.get(base(`/projects/${id}/stats`))),
+	createTalkRoom: (id) => unwrap(axios.post(base(`/projects/${id}/talk`))),
+	regenerateCalendar: (id) => unwrap(axios.post(base(`/projects/${id}/calendar-token`))),
+	projectEvents: (id, params = {}) => unwrap(axios.get(base(`/projects/${id}/events`), { params })),
+
+	// Membres
+	searchPrincipals: (search, groups = true) => unwrap(axios.get(base('/principals'), { params: { search, groups: groups ? 1 : 0 } })),
+	addMember: (id, type, principal, role) => unwrap(axios.post(base(`/projects/${id}/members`), { type, principal, role })),
+	updateMember: (id, memberId, role) => unwrap(axios.put(base(`/projects/${id}/members/${memberId}`), { role })),
+	removeMember: (id, memberId) => unwrap(axios.delete(base(`/projects/${id}/members/${memberId}`))),
+	transferProject: (id, userId) => unwrap(axios.post(base(`/projects/${id}/transfer`), { userId })),
+
+	// Étiquettes
+	createLabel: (id, name, color) => unwrap(axios.post(base(`/projects/${id}/labels`), { name, color })),
+	updateLabel: (labelId, data) => unwrap(axios.put(base(`/labels/${labelId}`), data)),
+	deleteLabel: (labelId) => unwrap(axios.delete(base(`/labels/${labelId}`))),
+
+	// Tâches
+	listTasks: (projectId) => unwrap(axios.get(base(`/projects/${projectId}/tasks`))),
+	myTasks: (includeDone = false) => unwrap(axios.get(base('/my-tasks'), { params: { includeDone: includeDone ? 1 : 0 } })),
+	getTask: (taskId) => unwrap(axios.get(base(`/tasks/${taskId}`))),
+	createTask: (projectId, data) => unwrap(axios.post(base(`/projects/${projectId}/tasks`), data)),
+	updateTask: (taskId, data) => unwrap(axios.put(base(`/tasks/${taskId}`), data)),
+	deleteTask: (taskId) => unwrap(axios.delete(base(`/tasks/${taskId}`))),
+	reorderTasks: (projectId, items) => unwrap(axios.post(base(`/projects/${projectId}/tasks/reorder`), { items })),
+	addDependency: (projectId, data) => unwrap(axios.post(base(`/projects/${projectId}/dependencies`), data)),
+	updateDependency: (depId, data) => unwrap(axios.put(base(`/dependencies/${depId}`), data)),
+	deleteDependency: (depId) => unwrap(axios.delete(base(`/dependencies/${depId}`))),
+	addChecklistItem: (taskId, title) => unwrap(axios.post(base(`/tasks/${taskId}/checklist`), { title })),
+	updateChecklistItem: (itemId, data) => unwrap(axios.put(base(`/checklist/${itemId}`), data)),
+	deleteChecklistItem: (itemId) => unwrap(axios.delete(base(`/checklist/${itemId}`))),
+
+	// Pièces jointes
+	listAttachments: (projectId, taskId = null) => unwrap(axios.get(base(`/projects/${projectId}/attachments`), { params: taskId ? { taskId } : {} })),
+	uploadAttachments: (projectId, taskId, files, onProgress) => {
+		const form = new FormData()
+		for (const f of files) {
+			form.append('file[]', f)
+		}
+		return unwrap(axios.post(base(`/projects/${projectId}/attachments/upload`) + (taskId ? `?taskId=${taskId}` : ''), form, {
+			headers: { 'Content-Type': 'multipart/form-data' },
+			onUploadProgress: onProgress,
+		}))
+	},
+	linkAttachment: (projectId, taskId, path) => unwrap(axios.post(base(`/projects/${projectId}/attachments/link`), { taskId, path })),
+	deleteAttachment: (id, deleteFile = false) => unwrap(axios.delete(base(`/attachments/${id}`), { params: { deleteFile: deleteFile ? 1 : 0 } })),
+
+	// Commentaires
+	listComments: (taskId) => unwrap(axios.get(base(`/tasks/${taskId}/comments`))),
+	addComment: (taskId, message) => unwrap(axios.post(base(`/tasks/${taskId}/comments`), { message })),
+	updateComment: (taskId, commentId, message) => unwrap(axios.put(base(`/tasks/${taskId}/comments/${commentId}`), { message })),
+	deleteComment: (taskId, commentId) => unwrap(axios.delete(base(`/tasks/${taskId}/comments/${commentId}`))),
+
+	// Temps
+	projectTimeEntries: (projectId, params = {}) => unwrap(axios.get(base(`/projects/${projectId}/time-entries`), { params })),
+	taskTimeEntries: (taskId) => unwrap(axios.get(base(`/tasks/${taskId}/time-entries`))),
+	addTimeEntry: (taskId, data) => unwrap(axios.post(base(`/tasks/${taskId}/time-entries`), data)),
+	updateTimeEntry: (id, data) => unwrap(axios.put(base(`/time-entries/${id}`), data)),
+	deleteTimeEntry: (id) => unwrap(axios.delete(base(`/time-entries/${id}`))),
+
+	// Ressources
+	listResources: () => unwrap(axios.get(base('/resources'))),
+	createResource: (data) => unwrap(axios.post(base('/resources'), data)),
+	updateResource: (id, data) => unwrap(axios.put(base(`/resources/${id}`), data)),
+	deleteResource: (id) => unwrap(axios.delete(base(`/resources/${id}`))),
+	workload: (from, to, projectId = null) => unwrap(axios.get(base('/resources/workload'), { params: projectId ? { from, to, projectId } : { from, to } })),
+
+	// Administration
+	getAdminSettings: () => unwrap(axios.get(base('/admin/settings'))),
+	saveAdminSettings: (data) => unwrap(axios.put(base('/admin/settings'), data)),
+}
+
+export const errorMessage = (e, fallback = 'Une erreur est survenue') => e?.response?.data?.message || fallback
