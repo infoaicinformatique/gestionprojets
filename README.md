@@ -80,7 +80,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Mail / Webmail | Rapport d'avancement par e-mail, écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
-| Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
+| Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
 | Analytics | Source de données « Gestion de projets » : portefeuille, tâches par statut, temps, dépenses, étiquettes |
@@ -96,7 +96,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
 | Agenda (réunions) | Réunions planifiées depuis le projet dans l'agenda de l'organisateur, invitations envoyées par Nextcloud, prochaines réunions dans la synthèse |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
-| Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
+| Deck | Import d'un tableau en projet, synchronisation dans les deux sens avec un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
 
 ## Réunions (Agenda) et carnet d'adresses (Contacts)
@@ -241,7 +241,13 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Modifiable** par les membres : cocher une tâche la termine (la phase est recalculée), changer l'échéance la
   replanifie (dépendances comprises), créer une tâche ou une sous-tâche la crée dans le projet, la supprimer la
   supprime. Lecture seule pour les lecteurs.
-- Activable / désactivable par l'administrateur (« Tâches »).
+- Liste **« Mes tâches de projet »** : les tâches qui vous sont affectées dans tous vos projets (ouvertes, et
+  terminées depuis moins de 30 jours), avec le nom du projet en catégorie. Cocher une tâche, changer son échéance,
+  sa priorité ou son avancement modifie la tâche du projet ; la création et la suppression se font dans la liste du
+  projet.
+
+  ![Mes tâches de projet dans l'application Tâches](docs/screenshots/my-tasks.png)
+- Activable / désactivable par l'administrateur (« Tâches », et « Mes tâches de projet » séparément).
 
 ## Intégration Notes
 
@@ -411,8 +417,16 @@ Onglet **Liens et accès** du projet.
   projet (utilisateurs et groupes) y sont ajoutés. Il comporte une colonne par statut et une carte par tâche, avec
   échéance, état « terminé », étiquettes, personnes affectées, mention de la phase et lien vers la tâche.
   La synchronisation est **répétable** : les cartes existantes sont mises à jour (déplacées, renommées), sans doublon.
-- La synchronisation va du projet vers Deck : les modifications faites dans Deck ne remontent pas dans le projet.
-  Pour reprendre des cartes créées dans Deck, utilisez l'import.
+- **Dans les deux sens** (réglage d'administration, activé par défaut) :
+  - les modifications faites dans Deck sont reportées aussitôt sur la tâche liée : titre, colonne (statut), case
+    « terminé », échéance, description et personnes assignées (membres de l'équipe du projet) ;
+  - une carte créée dans le tableau crée une tâche dans le projet ; une carte supprimée est seulement dissociée,
+    la tâche est conservée ;
+  - en retour, le titre, le statut et l'échéance d'une tâche modifiés dans le projet (ou depuis l'Agenda, Tâches,
+    Talk…) sont reportés sur sa carte ; « Synchroniser avec Deck » reste utile pour les étiquettes, les nouvelles
+    tâches et l'équipe ;
+  - chaque modification s'applique avec les droits de la personne qui agit : un participant du tableau qui n'est
+    pas membre du projet ne modifie pas les tâches.
 - Le bouton **Deck** de l'en-tête du projet ouvre le tableau associé.
 - Deck publie lui-même ses tableaux dans l'Agenda : si un projet est synchronisé vers Deck, masquez l'un des deux
   agendas pour éviter les doublons.

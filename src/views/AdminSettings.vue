@@ -64,6 +64,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.tasks_integration" :disabled="!settings.calendar_integration">
 				{{ t('gestionprojets', 'Tâches : publier aussi une liste de tâches CalDAV par projet (application Tâches, modifiable)') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.tasks_my_list" :disabled="!settings.calendar_integration || !settings.tasks_integration">
+				{{ t('gestionprojets', 'Liste « Mes tâches de projet » : les tâches affectées à chacun, tous projets confondus') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.text_integration">
 				{{ t('gestionprojets', 'Text : éditeur riche des descriptions et documents de projet à partir de modèles') }}
 			</NcCheckboxRadioSwitch>
@@ -111,6 +114,9 @@
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.deck_integration">
 				{{ t('gestionprojets', 'Deck : import de tableaux et synchronisation des projets vers Deck') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.deck_two_way" :disabled="!settings.deck_integration">
+				{{ t('gestionprojets', 'Synchronisation dans les deux sens : les modifications des cartes Deck sont reportées sur les tâches, et inversement') }}
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.forms_integration">
 				{{ t('gestionprojets', 'Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche') }}

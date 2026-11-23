@@ -274,6 +274,9 @@ class TaskService {
 		if (array_intersect($changes, ['startDate', 'endDate', 'progress', 'status', 'parentId']) !== []) {
 			$this->rollup((int)$project->getId());
 		}
+		if ($task->getDeckCardId()) {
+			\OCP\Server::get(DeckPushService::class)->push($project, $task, $changes);
+		}
 
 		if (in_array('status', $changes, true)) {
 			$this->events->log($project, $task, $userId, 'task_status', ['from' => $before['status'], 'to' => $task->getStatus()]);

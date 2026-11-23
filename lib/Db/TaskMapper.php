@@ -110,4 +110,17 @@ class TaskMapper extends BaseMapper {
 			->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)));
 		$qb->executeStatement();
 	}
+
+	/**
+	 * Tâche du projet liée à une carte Deck.
+	 */
+	public function findByDeckCard(int $projectId, int $cardId): ?Task {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('deck_card_id', $qb->createNamedParameter($cardId, IQueryBuilder::PARAM_INT)))
+			->setMaxResults(1);
+		$found = $this->findEntities($qb);
+		return $found[0] ?? null;
+	}
 }

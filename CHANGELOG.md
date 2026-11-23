@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.17.0 — 2026-11-24
+
+- **Deck** : synchronisation dans les deux sens avec le tableau associé. Les cartes modifiées dans Deck (titre,
+  colonne, « terminé », échéance, description, personnes assignées) mettent à jour leur tâche, une carte créée dans
+  Deck crée une tâche, une carte supprimée est dissociée ; titre, statut et échéance d'une tâche sont reportés
+  aussitôt sur sa carte
+- **Tâches** : liste « Mes tâches de projet » avec les tâches affectées à chacun dans tous ses projets (modifiable :
+  cocher, échéance, priorité, avancement)
+
 ## 1.16.0 — 2026-11-24
 
 - **Agenda** : réunions du projet planifiées dans l'agenda personnel de l'organisateur avec invitations envoyées par
