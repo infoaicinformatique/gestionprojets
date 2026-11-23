@@ -46,6 +46,9 @@ class PageController extends Controller {
 			'matrixEnabled' => (bool)$settings['matrix_enabled'],
 			'deckEnabled' => $settings['deck_integration'] && $this->appManager->isEnabledForUser('deck'),
 			'calendarEnabled' => (bool)$settings['calendar_integration'],
+			'collectivesEnabled' => $settings['collectives_integration'] && $this->appManager->isEnabledForUser('collectives')
+				&& $this->appManager->isEnabledForUser('circles'),
+			'collectivesPages' => $settings['collectives_pages'],
 			'calendarAppEnabled' => $this->appManager->isEnabledForUser('calendar'),
 		]);
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');

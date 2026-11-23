@@ -29,6 +29,7 @@ class DueDateReminderJob extends TimedJob {
 		private NotificationService $notifications,
 		private SettingsService $settings,
 		private MatrixService $matrix,
+		private \OCA\GestionProjets\Service\TalkService $talk,
 	) {
 		parent::__construct($time);
 		$this->setInterval(3600);
@@ -65,6 +66,7 @@ class DueDateReminderJob extends TimedJob {
 				$this->notifications->notify($users, $subject, $project, $task, '');
 			}
 			$this->matrix->publish($project, $task, '', $subject, []);
+			$this->talk->publish($project, $task, '', $subject, []);
 			$task->setRemindedAt($this->time->getTime());
 			$this->taskMapper->update($task);
 		}

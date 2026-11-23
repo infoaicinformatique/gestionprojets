@@ -129,6 +129,8 @@ import PrincipalPicker from '../PrincipalPicker.vue'
 import { api, errorMessage } from '../../services/api.js'
 import { store, getters, actions } from '../../store/index.js'
 import { ROLES, COLORS } from '../../utils/constants.js'
+import { syncParticipants } from '../../services/talk.js'
+import { listCollectives, addMembers } from '../../services/collectives.js'
 
 export default {
 	name: 'ProjectMembers',
@@ -174,11 +176,25 @@ export default {
 		add() {
 			const s = this.selected
 			return this.run(async () => {
-				await api.addMember(this.project.id, s.type, s.id, this.role)
+				const member = await api.addMember(this.project.id, s.type, s.id, this.role)
+				await this.propagateMember(member)
 				this.selected = null
 				this.$refs.picker?.reset()
 				showSuccess(this.t('gestionprojets', '{name} a été ajouté au projet', { name: s.displayName }))
 			})
+		},
+		/**
+		 * Ajoute le nouveau membre à la conversation Talk et au collectif du projet.
+		 */
+		async propagateMember(member) {
+			const token = (this.project.talkUrl || '').split('/call/')[1]
+			if (token && this.project.role === 'manager') {
+				await syncParticipants(token, [member]).catch(() => {})
+			}
+			if (this.project.collectiveId && store.config.collectivesEnabled) {
+				const c = (await listCollectives().catch(() => [])).find((x) => x.id === this.project.collectiveId)
+				if (c && c.circleId) await addMembers(c.circleId, [member]).catch(() => {})
+			}
 		},
 		updateRole(m, role) {
 			return this.run(() => api.updateMember(this.project.id, m.id, role))

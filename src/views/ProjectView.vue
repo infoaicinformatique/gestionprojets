@@ -29,6 +29,12 @@
 					</div>
 				</div>
 				<div class="gp-project__actions">
+					<NcButton v-if="project.collectiveUrl && store.config.collectivesEnabled" type="secondary" :href="project.collectiveUrl" target="_blank">
+						<template #icon>
+							<BookOpenPageVariantIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Documentation') }}
+					</NcButton>
 					<NcButton v-if="project.deckUrl && store.config.deckEnabled" type="secondary" :href="project.deckUrl" target="_blank">
 						<template #icon>
 							<CardsIcon :size="20" />
@@ -71,6 +77,30 @@
 								<ChatPlusIcon :size="20" />
 							</template>
 							{{ t('gestionprojets', 'Créer une conversation Talk') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.talkUrl" :close-after-click="true" @click="syncTalk">
+							<template #icon>
+								<AccountSyncIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Synchroniser la conversation Talk (participants et bot)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.collectivesEnabled && !project.collectiveId" :close-after-click="true" @click="createCollective">
+							<template #icon>
+								<BookOpenPageVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer l\'espace de documentation (Collectives)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.collectivesEnabled && !project.collectiveId" :close-after-click="true" @click="showCollectivePicker = true">
+							<template #icon>
+								<LinkVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Associer un collectif existant…') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.collectiveId" :close-after-click="true" @click="unlinkCollective">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier le collectif') }}
 						</NcActionButton>
 						<NcActionButton v-if="canEdit && store.config.deckEnabled" :close-after-click="true" :disabled="deckSyncing" @click="syncDeck">
 							<template #icon>
@@ -171,13 +201,27 @@
 			</div>
 		</template>
 
+		<NcDialog v-if="showCollectivePicker" :name="t('gestionprojets', 'Associer un collectif')" @closing="showCollectivePicker = false">
+			<div class="gp-modal">
+				<NcSelect v-model="pickedCollective"
+					:options="collectives"
+					label="name"
+					:loading="!collectives.length"
+					:input-label="t('gestionprojets', 'Collectif')" />
+				<div class="gp-modal__actions">
+					<NcButton type="primary" :disabled="!pickedCollective" @click="linkCollective">
+						{{ t('gestionprojets', 'Associer') }}
+					</NcButton>
+				</div>
+			</div>
+		</NcDialog>
 		<DeckImportModal v-if="showDeckImport" :project-id="project.id" @close="showDeckImport = false" @done="onDeckImported" />
 		<ProjectFormModal v-if="showEdit" :project="project" @close="showEdit = false" @saved="showEdit = false" />
 	</div>
 </template>
 
 <script>
-import { NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
@@ -215,6 +259,10 @@ import DeckImportModal from '../components/DeckImportModal.vue'
 import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import DatabaseImportIcon from 'vue-material-design-icons/DatabaseImport.vue'
 import { syncProject } from '../services/deck.js'
+import { enableBot, syncParticipants } from '../services/talk.js'
+import { createForProject, listCollectives, collectivePath } from '../services/collectives.js'
+import BookOpenPageVariantIcon from 'vue-material-design-icons/BookOpenPageVariant.vue'
+import AccountSyncIcon from 'vue-material-design-icons/AccountSync.vue'
 import { store, getters, actions } from '../store/index.js'
 import { api, errorMessage } from '../services/api.js'
 import { formatDate } from '../utils/dates.js'
@@ -236,7 +284,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon, StatusBadge, ProjectFormModal, DeckImportModal, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -246,7 +294,7 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false }
+		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null }
 	},
 	computed: {
 		project() {
@@ -291,6 +339,9 @@ export default {
 		},
 	},
 	watch: {
+		showCollectivePicker(v) {
+			if (v) listCollectives().then((list) => { this.collectives = list }).catch(() => showError(this.t('gestionprojets', 'Impossible de lire les collectifs')))
+		},
 		id: {
 			immediate: true,
 			handler() {
@@ -321,10 +372,50 @@ export default {
 			try {
 				await api.createTalkRoom(this.project.id)
 				await actions.refreshProject()
+				await this.setupTalk()
 				showSuccess(this.t('gestionprojets', 'Conversation Talk créée'))
 			} catch (e) {
 				showError(errorMessage(e))
 			}
+		},
+		talkToken() {
+			return (this.project.talkUrl || '').split('/call/')[1] || null
+		},
+		async setupTalk() {
+			const token = this.talkToken()
+			if (!token) return
+			await syncParticipants(token, this.project.members)
+			if (this.project.talkBotName) {
+				await enableBot(token, this.project.talkBotName).catch(() => {})
+			}
+		},
+		async syncTalk() {
+			try {
+				await this.setupTalk()
+				showSuccess(this.t('gestionprojets', 'Conversation Talk synchronisée'))
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation Talk impossible')))
+			}
+		},
+		async createCollective() {
+			try {
+				const c = await createForProject(store.project, store.config.collectivesPages || [])
+				store.project = await api.setCollective(store.project.id, c.id, collectivePath(c))
+				showSuccess(this.t('gestionprojets', 'Espace de documentation créé et partagé avec l\'équipe'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Création du collectif impossible')))
+			}
+		},
+		async linkCollective() {
+			const c = this.pickedCollective
+			this.showCollectivePicker = false
+			store.project = await api.setCollective(store.project.id, c.id, collectivePath(c))
+			this.pickedCollective = null
+		},
+		async unlinkCollective() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier le collectif ? Il n\'est pas supprimé.'))) return
+			store.project = await api.setCollective(store.project.id, null, null)
 		},
 		async syncDeck() {
 			this.deckSyncing = true

@@ -23,6 +23,7 @@ return [
 		['name' => 'project#matrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'POST'],
 		['name' => 'project#matrixWidget', 'url' => '/api/v1/projects/{id}/matrix/widget', 'verb' => 'POST'],
 		['name' => 'project#regenerateWidget', 'url' => '/api/v1/projects/{id}/widget-token', 'verb' => 'POST'],
+		['name' => 'project#collective', 'url' => '/api/v1/projects/{id}/collective', 'verb' => 'PUT'],
 		['name' => 'project#deck', 'url' => '/api/v1/projects/{id}/deck', 'verb' => 'PUT'],
 		['name' => 'project#unlinkMatrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'DELETE'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],

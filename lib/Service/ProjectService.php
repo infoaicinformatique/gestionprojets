@@ -58,6 +58,7 @@ class ProjectService {
 		private IDBConnection $db,
 		private LoggerInterface $logger,
 		private MatrixService $matrix,
+		private TalkService $talk,
 	) {
 	}
 
@@ -110,6 +111,10 @@ class ProjectService {
 			: null;
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
 		$data['matrixAvailable'] = $this->matrix->isConfigured();
+		$data['talkBotName'] = $this->settings->get('talk_bot') && $this->talk->ensureBot() ? TalkService::BOT_NAME : null;
+		$data['collectiveUrl'] = $project->getCollectiveId()
+			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/collectives/' . rawurlencode((string)$project->getCollectivePath()))
+			: null;
 		return $data;
 	}
 
@@ -425,6 +430,7 @@ class ProjectService {
 					$moderators[] = $user;
 				}
 			}
+			$this->talk->ensureBot(true);
 			$conversation = $this->talkBroker->createConversation((string)$project->getName(), $moderators);
 			$project->setTalkToken($conversation->getId());
 			$this->projectMapper->update($project);
@@ -492,6 +498,20 @@ class ProjectService {
 		$this->projectMapper->update($project);
 		if ($boardId) {
 			$this->events->log($project, null, $userId, 'deck_synced', ['boardId' => $boardId], false);
+		}
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Associe (ou dissocie) un collectif (application Collectives) au projet.
+	 */
+	public function setCollective(int $id, string $userId, ?int $collectiveId, ?string $path): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$project->setCollectiveId($collectiveId ?: null);
+		$project->setCollectivePath($collectiveId ? mb_substr(trim((string)$path), 0, 255) : null);
+		$this->projectMapper->update($project);
+		if ($collectiveId) {
+			$this->events->log($project, null, $userId, 'collective_linked', [], false);
 		}
 		return $this->getDetail($id, $userId);
 	}
