@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.4.0 — 2026-11-23
+
+- **Talk** : participants de la conversation synchronisés avec l'équipe du projet (utilisateurs et groupes),
+  bot « Gestion de projets » qui publie les événements du projet dans la conversation (avec fiche de la tâche),
+  événements publiés paramétrables par l'administrateur
+- **Collectives** : création d'un espace de documentation par projet (équipe Teams, pages de départ configurables)
+  ou association d'un collectif existant, bouton « Documentation » ; nouveaux membres ajoutés automatiquement
+
 ## 1.3.0 — 2026-11-23
 
 - **Agenda** : un agenda CalDAV natif par projet pour chaque membre (application Agenda, Thunderbird, DAVx⁵,

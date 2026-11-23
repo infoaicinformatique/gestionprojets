@@ -71,11 +71,32 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Tableau de bord | Widget « Mes tâches de projet » |
 | Recherche unifiée | Projets et tâches |
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
-| Talk | Création d'une conversation par projet avec tous les membres |
+| Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
+| Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
 | Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
+
+## Intégration Talk
+
+- **Créer une conversation Talk** (menu ⋯ du projet) : la conversation porte le nom du projet ; tous les membres y
+  sont ajoutés (les groupes comme groupes) et le bouton **Discussion** de l'en-tête l'ouvre. Les personnes ajoutées
+  ensuite à l'équipe du projet sont ajoutées à la conversation ; **Synchroniser la conversation Talk** rattrape au besoin.
+- Un **bot « Gestion de projets »**, déclaré automatiquement auprès de Talk et activé dans la conversation, y
+  **publie les événements du projet** choisis par l'administrateur : tâche créée, changement de statut, affectation,
+  commentaire, pièce jointe, nouveau membre, échéance, retard… Chaque message est suivi du lien de la tâche, que
+  Talk affiche sous forme de fiche (titre, statut, avancement, échéance).
+- Dans Talk comme ailleurs, le **Smart Picker** permet d'insérer un projet ou une tâche dans un message.
+
+## Intégration Collectives
+
+- **Créer l'espace de documentation** (menu ⋯ du projet) : un collectif au nom du projet est créé, l'équipe du
+  projet (utilisateurs et groupes) est ajoutée à son équipe Teams, et des pages de départ sont créées
+  (par défaut : Cahier des charges, Comptes rendus de réunion, Décisions, Livrables, modifiables par l'administrateur).
+- Ou **associer un collectif existant**. Le bouton **Documentation** de l'en-tête ouvre le collectif.
+- Les nouveaux membres du projet sont ajoutés à l'équipe du collectif.
+- Dans les pages, le Smart Picker et les aperçus de liens affichent les projets et les tâches sous forme de fiches.
 
 ## Intégration Agenda (CalDAV)
 

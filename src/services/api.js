@@ -18,6 +18,7 @@ export const api = {
 	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
 	addMatrixWidget: (id) => unwrap(axios.post(base(`/projects/${id}/matrix/widget`))),
 	regenerateWidget: (id) => unwrap(axios.post(base(`/projects/${id}/widget-token`))),
+	setCollective: (id, collectiveId, path) => unwrap(axios.put(base(`/projects/${id}/collective`), { collectiveId, path })),
 	setDeckBoard: (id, boardId) => unwrap(axios.put(base(`/projects/${id}/deck`), { boardId })),
 	setDeckCards: (id, cards) => unwrap(axios.put(base(`/projects/${id}/deck/cards`), { cards })),
 	importTasks: (id, tasks) => unwrap(axios.post(base(`/projects/${id}/import`), { tasks })),

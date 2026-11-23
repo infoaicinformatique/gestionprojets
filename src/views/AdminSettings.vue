@@ -64,9 +64,29 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.deck_integration">
 				{{ t('gestionprojets', 'Deck : import de tableaux et synchronisation des projets vers Deck') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.collectives_integration">
+				{{ t('gestionprojets', 'Collectives : espace de documentation par projet, partagé avec l\'équipe') }}
+			</NcCheckboxRadioSwitch>
+			<NcTextField v-if="settings.collectives_integration"
+				:value="settings.collectives_pages.join(', ')"
+				:label="t('gestionprojets', 'Pages créées dans chaque nouvel espace (séparées par des virgules)')"
+				@update:value="settings.collectives_pages = $event.split(',').map((s) => s.trim()).filter(Boolean)" />
 			<NcCheckboxRadioSwitch :checked.sync="settings.enable_talk">
 				{{ t('gestionprojets', 'Permettre la création d\'une conversation Talk par projet') }}
 			</NcCheckboxRadioSwitch>
+			<template v-if="settings.enable_talk">
+				<NcCheckboxRadioSwitch :checked.sync="settings.talk_bot">
+					{{ t('gestionprojets', 'Publier les événements des projets dans leur conversation Talk (bot « Gestion de projets »)') }}
+				</NcCheckboxRadioSwitch>
+				<div v-if="settings.talk_bot" class="gp-admin__days">
+					<NcCheckboxRadioSwitch v-for="ev in matrixEvents"
+						:key="'talk-' + ev.id"
+						:checked="settings.talk_events.includes(ev.id)"
+						@update:checked="toggleTalkEvent(ev.id, $event)">
+						{{ ev.label }}
+					</NcCheckboxRadioSwitch>
+				</div>
+			</template>
 
 			<h3>{{ t('gestionprojets', 'Element / Matrix') }}</h3>
 			<p class="gp-hint">
@@ -157,6 +177,12 @@ export default {
 			if (on) set.add(id)
 			else set.delete(id)
 			this.settings.working_days = [...set]
+		},
+		toggleTalkEvent(id, on) {
+			const set = new Set(this.settings.talk_events)
+			if (on) set.add(id)
+			else set.delete(id)
+			this.settings.talk_events = [...set]
 		},
 		toggleEvent(id, on) {
 			const set = new Set(this.settings.matrix_events)

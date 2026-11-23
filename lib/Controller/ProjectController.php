@@ -99,6 +99,11 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function collective(int $id, ?int $collectiveId = null, ?string $path = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setCollective($id, $this->uid(), $collectiveId, $path));
+	}
+
+	#[NoAdminRequired]
 	public function unlinkMatrix(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->unlinkMatrixRoom($id, $this->uid()));
 	}

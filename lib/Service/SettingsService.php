@@ -25,6 +25,11 @@ class SettingsService {
 		'reminder_days' => 1,
 		'calendar_integration' => true,
 		'deck_integration' => true,
+		'collectives_integration' => true,
+		'collectives_pages' => ['Cahier des charges', 'Comptes rendus de réunion', 'Décisions', 'Livrables'],
+		'talk_bot' => true,
+		'talk_events' => ['task_created', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+			'member_added', 'task_overdue', 'project_status'],
 		// Intégration Element / Matrix
 		'matrix_enabled' => false,
 		'matrix_homeserver' => '',

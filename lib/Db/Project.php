@@ -32,6 +32,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFolderId(int|null $folderId)
  * @method string|null getFolderOwner()
  * @method void setFolderOwner(string|null $folderOwner)
+ * @method int|null getCollectiveId()
+ * @method void setCollectiveId(int|null $collectiveId)
+ * @method string|null getCollectivePath()
+ * @method void setCollectivePath(string|null $collectivePath)
  * @method int|null getDeckBoardId()
  * @method void setDeckBoardId(int|null $deckBoardId)
  * @method string|null getWidgetToken()
@@ -65,6 +69,8 @@ class Project extends Entity implements JsonSerializable {
 	protected $matrixRoomId = null;
 	protected $widgetToken = null;
 	protected $deckBoardId = null;
+	protected $collectiveId = null;
+	protected $collectivePath = null;
 	protected $calendarToken = null;
 	protected $archived = null;
 	protected $createdAt = null;
@@ -86,6 +92,8 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('matrixRoomId', 'string');
 		$this->addType('widgetToken', 'string');
 		$this->addType('deckBoardId', 'integer');
+		$this->addType('collectiveId', 'integer');
+		$this->addType('collectivePath', 'string');
 		$this->addType('calendarToken', 'string');
 		$this->addType('archived', 'boolean');
 		$this->addType('createdAt', 'integer');
@@ -108,6 +116,7 @@ class Project extends Entity implements JsonSerializable {
 			'talkToken' => $this->talkToken,
 			'matrixRoomId' => $this->matrixRoomId,
 			'deckBoardId' => $this->deckBoardId,
+			'collectiveId' => $this->collectiveId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,
 			'updatedAt' => $this->updatedAt,
