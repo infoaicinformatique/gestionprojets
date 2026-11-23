@@ -146,7 +146,19 @@
 						{{ ev.label }}
 					</NcCheckboxRadioSwitch>
 				</div>
+				<NcCheckboxRadioSwitch v-if="settings.talk_bot" :checked.sync="settings.talk_digest">
+					{{ t('gestionprojets', 'Point du matin dans la conversation (jours ouvrés) : retards et échéances du jour et du lendemain') }}
+				</NcCheckboxRadioSwitch>
+				<NcTextField v-if="settings.talk_bot && settings.talk_digest"
+					class="gp-indent"
+					type="number"
+					:value="String(settings.talk_digest_hour)"
+					:label="t('gestionprojets', 'Heure du point du matin (0 à 23, heure du serveur)')"
+					@update:value="settings.talk_digest_hour = Math.max(0, Math.min(23, parseInt($event, 10) || 0))" />
 			</template>
+			<NcCheckboxRadioSwitch :checked.sync="settings.mail_account_reports">
+				{{ t('gestionprojets', 'Mail : proposer d\'envoyer les rapports depuis le compte de l\'application Mail de l\'utilisateur (son adresse, copie dans ses éléments envoyés)') }}
+			</NcCheckboxRadioSwitch>
 
 			<h3>{{ t('gestionprojets', 'Element / Matrix') }}</h3>
 			<p class="gp-hint">

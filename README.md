@@ -73,11 +73,11 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Tableau de bord | Widget « Mes tâches de projet » |
 | Recherche unifiée | Projets et tâches |
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
-| Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
+| Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet, commandes (!tâche, !fait, !échéances, !réunion…), point du matin |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
 | Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
 | Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact ; carnet d'adresses CardDAV par projet |
-| Mail / Webmail | Rapport d'avancement par e-mail, écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
+| Mail / Webmail | Rapport d'avancement par e-mail (depuis votre compte Mail ou le serveur Nextcloud), écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
@@ -134,6 +134,12 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
   et les parties prenantes, ajoutez un message. Le rapport (avancement réel/prévu, retards, échéances, jalons, tâches
   terminées, lien vers le projet) est envoyé par le serveur de messagerie de Nextcloud, destinataires en copie cachée ;
   les réponses reviennent à l'expéditeur.
+- **Depuis votre compte Mail** : si vous avez un compte dans l'application **Mail** de Nextcloud (Nextcloud 30 ou
+  plus), le rapport peut partir de **votre propre adresse**, par votre serveur de messagerie. Une copie est rangée
+  dans vos éléments envoyés, et les destinataires restent en copie cachée. Le compte est choisi dans la fenêtre
+  d'envoi ; l'envoi par le serveur de Nextcloud reste possible.
+
+  ![Choix de l'expéditeur du rapport](docs/screenshots/report-mail.png)
 - **Écrire à l'équipe** et **Écrire** à une partie prenante : ouvre un nouveau message pré-rempli (destinataires,
   objet « [CODE] Projet », lien) dans le **webmail Exchange** (application `webmail`) s'il est installé, sinon dans
   l'application **Mail** de Nextcloud, sinon dans votre client de messagerie.
@@ -188,8 +194,15 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
   |---|---|
   | `!tâche Envoyer le devis @bob 05/12` | crée la tâche, affectée aux personnes mentionnées de l'équipe, avec l'échéance (date sans année : la prochaine) |
   | `!statut` | avancement réel et prévu, tâches terminées, en retard, bloquées, prochaines échéances |
-  | `!mes-tâches` | vos tâches ouvertes dans ce projet, retards signalés |
+  | `!mes-tâches` | vos tâches ouvertes dans ce projet avec leur numéro, retards signalés |
+  | `!fait 12` · `!fait maquettes` | termine la tâche n° 12, ou celle dont le titre contient le texte (sans tenir compte des accents ; s'il y en a plusieurs, le bot les liste) |
+  | `!échéances` | tâches en retard et échéances des 14 prochains jours, avec les personnes affectées |
+  | `!réunion Point d'avancement 05/12 14h30 45min` | planifie une réunion dans la conversation (date ou « demain », heure, durée facultative) : elle est enregistrée dans votre agenda et l'équipe reçoit les invitations |
   | `!aide` | la liste des commandes |
+
+- **Point du matin** (jours ouvrés, 8 h par défaut) : le bot publie dans la conversation les tâches en retard et les
+  échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler, ni pour un projet en pause,
+  terminé ou archivé. L'administrateur règle l'heure ou désactive le point du matin.
 
 - **Créer une tâche de projet** dans le menu « ⋯ » de n'importe quel message Talk : titre repris du message,
   description avec la citation, l'auteur et le lien vers le message ; le projet relié à la conversation est proposé.

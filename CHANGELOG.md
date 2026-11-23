@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.18.0 — 2026-11-24
+
+- **Talk** : nouvelles commandes `!fait` (terminer une tâche par numéro ou titre), `!échéances` et `!réunion`
+  (réunion planifiée dans la conversation, invitations à l'équipe) ; point du matin dans la conversation
+  (retards et échéances du jour et du lendemain, jours ouvrés, heure réglable)
+- **Mail** : envoi du rapport d'avancement depuis le compte de l'application Mail de l'utilisateur (son adresse,
+  copie dans ses éléments envoyés), via l'API Mail Provider de Nextcloud
+
 ## 1.17.0 — 2026-11-24
 
 - **Deck** : synchronisation dans les deux sens avec le tableau associé. Les cartes modifiées dans Deck (titre,

@@ -23,7 +23,7 @@
 - Recognize : étiquettes détectées sur les images du projet, filtre par étiquette dans la galerie
 - News : veille du projet (flux RSS suivis par l'équipe dans News), articles transformés en tâches
 - Agenda : réunions du projet avec invitations ; Contacts : carnet d'adresses CardDAV par projet
-- Talk : commandes du bot (!tâche, !statut, !mes-tâches), tâche à partir d'un message
+- Talk : commandes du bot (!tâche, !fait, !statut, !échéances, !réunion, !mes-tâches), point du matin, tâche à partir d'un message
 - Files : « Joindre à un projet… » et onglet « Projets » de la barre latérale
 - Whiteboard : tableaux blancs collaboratifs du projet (brainstorming, rétrospective, Kanban et frise générés à partir des tâches)
 - Maps : carte du projet partagée avec l'équipe, lieux du projet
@@ -34,14 +34,14 @@
 - Tâches : liste de tâches CalDAV par projet et liste « Mes tâches de projet » (application Tâches), modifiables
 - Notes : notes de projet et comptes rendus, actions converties en tâches
 - Contacts : parties prenantes du projet, projets en commun dans le menu contact
-- Mail : rapport d'avancement par e-mail, écriture à l'équipe, création de tâches depuis un e-mail
+- Mail : rapport d'avancement par e-mail (depuis le compte Mail de l'utilisateur), écriture à l'équipe, création de tâches depuis un e-mail
 - Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche
 - Tables : table de suivi des tâches synchronisée
 - Collectives : espace de documentation par projet
 - Deck : import d'un tableau et synchronisation dans les deux sens avec un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.17.0</version>
+	<version>1.18.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>
@@ -59,6 +59,7 @@
 	</dependencies>
 	<background-jobs>
 		<job>OCA\GestionProjets\BackgroundJob\DueDateReminderJob</job>
+		<job>OCA\GestionProjets\BackgroundJob\TalkDigestJob</job>
 	</background-jobs>
 	<settings>
 		<admin>OCA\GestionProjets\Settings\Admin</admin>

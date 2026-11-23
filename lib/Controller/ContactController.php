@@ -24,6 +24,7 @@ class ContactController extends BaseController {
 		LoggerInterface $logger,
 		private ContactService $contacts,
 		private ReportService $reports,
+		private \OCA\GestionProjets\Service\MailAccountService $mailAccounts,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -66,7 +67,15 @@ class ContactController extends BaseController {
 
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 10, period: 600)]
-	public function sendReport(int $id, array $emails = [], string $message = ''): JSONResponse {
-		return $this->handle(fn () => $this->reports->send($id, $this->uid(), $emails, $message));
+	public function sendReport(int $id, array $emails = [], string $message = '', string $accountId = ''): JSONResponse {
+		return $this->handle(fn () => $this->reports->send($id, $this->uid(), $emails, $message, $accountId));
+	}
+
+	/**
+	 * Comptes de l'application Mail utilisables pour envoyer (API Mail Provider).
+	 */
+	#[NoAdminRequired]
+	public function mailAccounts(): JSONResponse {
+		return $this->handle(fn () => $this->mailAccounts->accounts($this->uid()));
 	}
 }

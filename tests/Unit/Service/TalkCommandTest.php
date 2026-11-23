@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\GestionProjets\Tests\Unit\Service;
 
+use OCA\GestionProjets\Db\Task;
 use OCA\GestionProjets\Service\TalkCommandService;
 use PHPUnit\Framework\TestCase;
 
@@ -40,5 +41,27 @@ class TalkCommandTest extends TestCase {
 			'mention-user1' => ['type' => 'user', 'id' => 'bob', 'name' => 'Bob Durand'],
 		]]);
 		$this->assertSame('!tâche Envoyer le devis @bob 05/12', $service->messageText((string)$content));
+	}
+
+	public function testMeetingWithDateTimeAndDuration(): void {
+		$m = TalkCommandService::parseMeeting("Point d'avancement 05/12 14h30 45min", self::NOW);
+		$this->assertSame(["Point d'avancement", '2026-12-05', '14:30', 45], [$m['title'], $m['date'], $m['time'], $m['duration']]);
+		$m = TalkCommandService::parseMeeting('Revue de sprint demain 9h', self::NOW);
+		$this->assertSame(['Revue de sprint', date('Y-m-d', self::NOW + 86400), '09:00', 60], [$m['title'], $m['date'], $m['time'], $m['duration']]);
+		$this->assertNull(TalkCommandService::parseMeeting('Atelier', self::NOW)['time']);
+	}
+
+	public function testFindTasksByNumberOrTitle(): void {
+		$make = static function (int $id, string $title): Task {
+			$t = new Task();
+			$t->setId($id);
+			$t->setTitle($title);
+			return $t;
+		};
+		$tasks = [$make(3, 'Maquettes écran d\'accueil'), $make(4, 'Maquettes mobiles'), $make(7, 'Recette')];
+		$this->assertSame([7], array_map(static fn ($t) => $t->getId(), TalkCommandService::findTasks($tasks, '#7')));
+		$this->assertCount(2, TalkCommandService::findTasks($tasks, 'maquettes'));
+		$this->assertSame([3], array_map(static fn ($t) => $t->getId(), TalkCommandService::findTasks($tasks, 'ecran')));
+		$this->assertSame([7], array_map(static fn ($t) => $t->getId(), TalkCommandService::findTasks($tasks, 'RECETTE')));
 	}
 }

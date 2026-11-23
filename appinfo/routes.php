@@ -65,6 +65,7 @@ return [
 		['name' => 'contact#destroy', 'url' => '/api/v1/stakeholders/{stakeholderId}', 'verb' => 'DELETE'],
 		['name' => 'contact#reportRecipients', 'url' => '/api/v1/projects/{id}/report/recipients', 'verb' => 'GET'],
 		['name' => 'contact#sendReport', 'url' => '/api/v1/projects/{id}/report', 'verb' => 'POST'],
+		['name' => 'contact#mailAccounts', 'url' => '/api/v1/mail/accounts', 'verb' => 'GET'],
 
 		// Tâches
 		['name' => 'task#mine', 'url' => '/api/v1/my-tasks', 'verb' => 'GET'],

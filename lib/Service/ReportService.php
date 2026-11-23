@@ -30,6 +30,7 @@ class ReportService {
 		private IMailer $mailer,
 		private Defaults $defaults,
 		private CospendService $cospend,
+		private MailAccountService $mailAccounts,
 	) {
 	}
 
@@ -61,8 +62,9 @@ class ReportService {
 	 * Construit et envoie le rapport. Les destinataires sont mis en copie cachée.
 	 *
 	 * @param string[] $emails
+	 * @param string $accountId compte de l'application Mail à utiliser (vide : serveur de messagerie de Nextcloud)
 	 */
-	public function send(int $projectId, string $userId, array $emails, string $message = ''): array {
+	public function send(int $projectId, string $userId, array $emails, string $message = '', string $accountId = ''): array {
 		$project = $this->permissions->requireRole($projectId, $userId, PermissionService::ROLE_MANAGER);
 		$emails = array_values(array_unique(array_filter(array_map('trim', $emails), fn ($e) => $this->mailer->validateMailAddress($e))));
 		if ($emails === []) {
@@ -120,6 +122,13 @@ class ReportService {
 
 		$t->addBodyButton('Ouvrir le projet', $data['projectUrl']);
 		$t->addFooter('Rapport envoyé par ' . $sender . ' depuis ' . $this->defaults->getName() . ' — Gestion de projets');
+
+		if ($accountId !== '') {
+			// Depuis le compte Mail de l'utilisateur : son adresse, son serveur, copie dans ses éléments envoyés
+			$this->mailAccounts->send($userId, $accountId, $t->renderSubject(), $t->renderHtml(), $t->renderText(), $emails);
+			$this->events->log($project, null, $userId, 'report_sent', ['count' => count($emails)], false);
+			return ['sent' => count($emails), 'failed' => [], 'via' => 'mail'];
+		}
 
 		$mail = $this->mailer->createMessage();
 		$mail->setFrom([Util::getDefaultEmailAddress('noreply') => $sender . ' (' . $this->defaults->getName() . ')']);
