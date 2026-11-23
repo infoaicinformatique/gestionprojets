@@ -21,6 +21,7 @@
 - Photos : galerie et album collaboratif du projet
 - Analytics : source de données « Gestion de projets » (portefeuille, tâches, temps, dépenses) pour tableaux de bord et graphiques
 - Recognize : étiquettes détectées sur les images du projet, filtre par étiquette dans la galerie
+- News : veille du projet (flux RSS suivis par l'équipe dans News), articles transformés en tâches
 - Maps : carte du projet partagée avec l'équipe, lieux du projet
 - Polls : sondages du projet (dates de réunion, décisions) partagés avec l'équipe, résultats et planification
 - Bookmarks : dossier de signets du projet partagé avec l'équipe
@@ -36,7 +37,7 @@
 - Deck : import d'un tableau et synchronisation d'un projet vers un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.12.0</version>
+	<version>1.13.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>

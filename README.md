@@ -85,6 +85,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
 | Analytics | Source de données « Gestion de projets » : portefeuille, tâches par statut, temps, dépenses, étiquettes |
 | Recognize | Étiquettes détectées sur les images du projet, filtre par étiquette, suivi des analyses |
+| News | Veille du projet : flux RSS/Atom suivis par chaque membre dans News, articles dans la synthèse, transformés en tâches |
 | Maps | Carte du projet (dossier du projet) visible par l'équipe dans « Mes cartes », lieux du projet dans la synthèse |
 | Polls | Sondages du projet (date de réunion, décision) partagés avec l'équipe ; résultat transformé en jalon ou en tâche |
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
@@ -195,6 +196,18 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration News
+
+- **Flux de veille du projet** (carte Veille de la synthèse, roue dentée, gestionnaires) : blog du client, actualités
+  du secteur, publications techniques… (adresses RSS ou Atom, 30 au maximum).
+- Les abonnements de News sont personnels : **Suivre la veille dans News** crée, pour chaque membre, un dossier
+  « Projet - <nom> » dans son application News et l'abonne aux flux du projet. Les flux ajoutés plus tard au projet
+  sont suivis automatiquement à l'ouverture de la synthèse.
+- La carte affiche les derniers articles (non lus en gras, marqués lus à l'ouverture) ; **Créer une tâche** transforme
+  un article en tâche avec son lien.
+
+![Veille du projet](docs/screenshots/news.png)
 
 ## Intégration Analytics et Recognize
 

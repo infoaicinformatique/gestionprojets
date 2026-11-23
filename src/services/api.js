@@ -27,6 +27,7 @@ export const api = {
 	reportRecipients: (id) => unwrap(axios.get(base(`/projects/${id}/report/recipients`))),
 	sendReport: (id, emails, message) => unwrap(axios.post(base(`/projects/${id}/report`), { emails, message })),
 	createDocument: (id, title, template, taskId = null) => unwrap(axios.post(base(`/projects/${id}/documents`), { title, template, taskId })),
+	setNewsFeeds: (id, feeds) => unwrap(axios.put(base(`/projects/${id}/news-feeds`), { feeds })),
 	createMap: (id) => unwrap(axios.post(base(`/projects/${id}/map`))),
 	unlinkMap: (id) => unwrap(axios.delete(base(`/projects/${id}/map`))),
 	getPlaces: (id) => unwrap(axios.get(base(`/projects/${id}/places`))),

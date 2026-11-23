@@ -617,6 +617,32 @@ class ProjectService {
 	}
 
 	/**
+	 * Flux de veille du projet (News) : adresses http(s), 30 au maximum (gestionnaires).
+	 *
+	 * @param list<array{url?: string, title?: string}> $feeds
+	 */
+	public function setNewsFeeds(int $id, string $userId, array $feeds): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$clean = [];
+		foreach ($feeds as $f) {
+			$url = trim((string)($f['url'] ?? ''));
+			if ($url !== '' && !preg_match('#^https?://#i', $url)) {
+				$url = 'https://' . $url;
+			}
+			if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+				throw new ValidationException('Adresse de flux invalide : ' . ($f['url'] ?? ''));
+			}
+			$clean[$url] = ['url' => mb_substr($url, 0, 2048), 'title' => mb_substr(trim((string)($f['title'] ?? '')), 0, 200)];
+		}
+		if (count($clean) > 30) {
+			throw new ValidationException('30 flux au maximum');
+		}
+		$project->setNewsFeeds($clean ? (string)json_encode(array_values($clean)) : null);
+		$this->projectMapper->update($project);
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
 	 * Crée la carte du projet (Maps) dans le dossier du projet (gestionnaires).
 	 */
 	public function createMap(int $id, string $userId): array {

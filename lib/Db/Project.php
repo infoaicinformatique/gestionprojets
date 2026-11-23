@@ -44,6 +44,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setBookmarksOwner(string|null $bookmarksOwner)
  * @method int|null getMapFolderId()
  * @method void setMapFolderId(int|null $mapFolderId)
+ * @method string|null getNewsFeeds()
+ * @method void setNewsFeeds(string|null $newsFeeds)
  * @method int|null getFormId()
  * @method void setFormId(int|null $formId)
  * @method string|null getFormHash()
@@ -95,6 +97,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $bookmarksFolderId = null;
 	protected $bookmarksOwner = null;
 	protected $mapFolderId = null;
+	protected $newsFeeds = null;
 	protected $formHash = null;
 	protected $tableId = null;
 	protected $collectivePath = null;
@@ -136,6 +139,14 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('updatedAt', 'integer');
 	}
 
+	/**
+	 * @return list<array{url: string, title: string}>
+	 */
+	public function getNewsFeedList(): array {
+		$list = json_decode((string)$this->newsFeeds, true);
+		return is_array($list) ? array_values(array_filter($list, static fn ($f) => is_array($f) && isset($f['url']))) : [];
+	}
+
 	public function jsonSerialize(): array {
 		return [
 			'id' => $this->id,
@@ -160,6 +171,7 @@ class Project extends Entity implements JsonSerializable {
 			'bookmarksFolderId' => $this->bookmarksFolderId,
 			'bookmarksOwner' => $this->bookmarksOwner,
 			'mapFolderId' => $this->mapFolderId,
+			'newsFeeds' => $this->getNewsFeedList(),
 			'tableId' => $this->tableId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,

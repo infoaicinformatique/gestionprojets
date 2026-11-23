@@ -24,6 +24,7 @@ return [
 		['name' => 'project#matrixWidget', 'url' => '/api/v1/projects/{id}/matrix/widget', 'verb' => 'POST'],
 		['name' => 'project#regenerateWidget', 'url' => '/api/v1/projects/{id}/widget-token', 'verb' => 'POST'],
 		['name' => 'project#form', 'url' => '/api/v1/projects/{id}/form', 'verb' => 'PUT'],
+		['name' => 'project#newsFeeds', 'url' => '/api/v1/projects/{id}/news-feeds', 'verb' => 'PUT'],
 		['name' => 'project#createMap', 'url' => '/api/v1/projects/{id}/map', 'verb' => 'POST'],
 		['name' => 'project#unlinkMap', 'url' => '/api/v1/projects/{id}/map', 'verb' => 'DELETE'],
 		['name' => 'project#places', 'url' => '/api/v1/projects/{id}/places', 'verb' => 'GET'],

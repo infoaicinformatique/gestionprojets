@@ -33,7 +33,7 @@
 					{{ n('gestionprojets', '{n} participant', '{n} participants', p.participants, { n: p.participants }) }}
 					· {{ t('gestionprojets', 'par {name}', { name: p.ownerDisplayName }) }}
 					<template v-if="p.expire && !p.closed">
-						· {{ t('gestionprojets', 'clôture le {d}', { d: formatDate(new Date(p.expire * 1000)) }) }}
+						· {{ t('gestionprojets', 'clôture le {d}', { d: new Date(p.expire * 1000).toLocaleDateString('fr-FR') }) }}
 					</template>
 				</div>
 				<div v-if="p.leader" class="gp-polls__leader">

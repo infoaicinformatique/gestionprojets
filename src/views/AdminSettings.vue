@@ -73,6 +73,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.recognize_integration">
 				{{ t('gestionprojets', 'Recognize : étiquettes détectées sur les images du projet et filtre par étiquette') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.news_integration">
+				{{ t('gestionprojets', 'News : veille du projet (flux suivis par l\'équipe dans News)') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.maps_integration">
 				{{ t('gestionprojets', 'Maps : carte du projet partagée avec l\'équipe (lieux du projet)') }}
 			</NcCheckboxRadioSwitch>
