@@ -64,6 +64,18 @@ class ProjectMapper extends BaseMapper {
 	}
 
 	/**
+	 * Projets liés à un formulaire (application Formulaires).
+	 *
+	 * @return Project[]
+	 */
+	public function findByFormId(int $formId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('form_id', $qb->createNamedParameter($formId, IQueryBuilder::PARAM_INT)));
+		return $this->findEntities($qb);
+	}
+
+	/**
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException
 	 */
 	public function findByCalendarToken(string $token): Project {

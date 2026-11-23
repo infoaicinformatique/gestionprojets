@@ -32,6 +32,12 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFolderId(int|null $folderId)
  * @method string|null getFolderOwner()
  * @method void setFolderOwner(string|null $folderOwner)
+ * @method int|null getFormId()
+ * @method void setFormId(int|null $formId)
+ * @method string|null getFormHash()
+ * @method void setFormHash(string|null $formHash)
+ * @method int|null getTableId()
+ * @method void setTableId(int|null $tableId)
  * @method int|null getCollectiveId()
  * @method void setCollectiveId(int|null $collectiveId)
  * @method string|null getCollectivePath()
@@ -70,6 +76,9 @@ class Project extends Entity implements JsonSerializable {
 	protected $widgetToken = null;
 	protected $deckBoardId = null;
 	protected $collectiveId = null;
+	protected $formId = null;
+	protected $formHash = null;
+	protected $tableId = null;
 	protected $collectivePath = null;
 	protected $calendarToken = null;
 	protected $archived = null;
@@ -93,6 +102,9 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('widgetToken', 'string');
 		$this->addType('deckBoardId', 'integer');
 		$this->addType('collectiveId', 'integer');
+		$this->addType('formId', 'integer');
+		$this->addType('formHash', 'string');
+		$this->addType('tableId', 'integer');
 		$this->addType('collectivePath', 'string');
 		$this->addType('calendarToken', 'string');
 		$this->addType('archived', 'boolean');
@@ -117,6 +129,8 @@ class Project extends Entity implements JsonSerializable {
 			'matrixRoomId' => $this->matrixRoomId,
 			'deckBoardId' => $this->deckBoardId,
 			'collectiveId' => $this->collectiveId,
+			'formId' => $this->formId,
+			'tableId' => $this->tableId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,
 			'updatedAt' => $this->updatedAt,

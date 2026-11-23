@@ -130,6 +130,7 @@ import { api, errorMessage } from '../../services/api.js'
 import { store, getters, actions } from '../../store/index.js'
 import { ROLES, COLORS } from '../../utils/constants.js'
 import { syncParticipants } from '../../services/talk.js'
+import { shareWithMembers } from '../../services/forms.js'
 import { listCollectives, addMembers } from '../../services/collectives.js'
 
 export default {
@@ -190,6 +191,9 @@ export default {
 			const token = (this.project.talkUrl || '').split('/call/')[1]
 			if (token && this.project.role === 'manager') {
 				await syncParticipants(token, [member]).catch(() => {})
+			}
+			if (this.project.formId && store.config.formsEnabled) {
+				await shareWithMembers(this.project.formId, [member]).catch(() => {})
 			}
 			if (this.project.collectiveId && store.config.collectivesEnabled) {
 				const c = (await listCollectives().catch(() => [])).find((x) => x.id === this.project.collectiveId)

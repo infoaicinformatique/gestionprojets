@@ -17,11 +17,13 @@
   aperçus de liens (Smart Picker), salon Talk par projet et flux iCalendar
 - Agenda : un agenda CalDAV par projet (applications Agenda et clients CalDAV), modifiable
 - Talk : conversation par projet avec bot de publication des événements
+- Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche
+- Tables : table de suivi des tâches synchronisée
 - Collectives : espace de documentation par projet
 - Deck : import d'un tableau et synchronisation d'un projet vers un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.4.0</version>
+	<version>1.5.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>

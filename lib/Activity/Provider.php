@@ -79,6 +79,8 @@ class Provider implements IProvider {
 			'tasks_imported' => $l->t($you . ' importé %s tâche(s) depuis Deck dans {project}', [(string)($p['count'] ?? '')]),
 			'deck_synced' => $l->t($you . ' synchronisé le projet {project} avec Deck'),
 			'collective_linked' => $l->t($you . ' associé un espace Collectives au projet {project}'),
+			'form_linked' => $l->t($you . ' associé un formulaire de demandes au projet {project}'),
+			'form_submission' => $l->t('{user} a soumis la demande {task} via le formulaire du projet {project}'),
 			'talk_created' => $l->t($you . ' créé une conversation Talk pour {project}'),
 			'task_created' => $l->t($you . ' créé la tâche {task} dans {project}'),
 			'task_updated' => $l->t($you . ' modifié la tâche {task} dans {project}'),

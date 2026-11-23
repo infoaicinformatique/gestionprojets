@@ -112,6 +112,10 @@ class ProjectService {
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
 		$data['matrixAvailable'] = $this->matrix->isConfigured();
 		$data['talkBotName'] = $this->settings->get('talk_bot') && $this->talk->ensureBot() ? TalkService::BOT_NAME : null;
+		$data['formUrl'] = $project->getFormHash() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/forms/' . $project->getFormHash()) : null;
+		$data['formResultsUrl'] = $project->getFormHash() && $data['role'] === PermissionService::ROLE_MANAGER
+			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/forms/' . $project->getFormHash() . '/results') : null;
+		$data['tableUrl'] = $project->getTableId() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/tables/#/table/' . $project->getTableId()) : null;
 		$data['collectiveUrl'] = $project->getCollectiveId()
 			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/collectives/' . rawurlencode((string)$project->getCollectivePath()))
 			: null;
@@ -513,6 +517,30 @@ class ProjectService {
 		if ($collectiveId) {
 			$this->events->log($project, null, $userId, 'collective_linked', [], false);
 		}
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Associe (ou dissocie) le formulaire de demandes du projet (application Formulaires).
+	 */
+	public function setForm(int $id, string $userId, ?int $formId, ?string $hash): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$project->setFormId($formId ?: null);
+		$project->setFormHash($formId && $hash ? mb_substr(preg_replace('/[^A-Za-z0-9]/', '', $hash) ?? '', 0, 64) : null);
+		$this->projectMapper->update($project);
+		if ($formId) {
+			$this->events->log($project, null, $userId, 'form_linked', [], false);
+		}
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Associe (ou dissocie) la table de suivi du projet (application Tables).
+	 */
+	public function setTable(int $id, string $userId, ?int $tableId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MEMBER);
+		$project->setTableId($tableId ?: null);
+		$this->projectMapper->update($project);
 		return $this->getDetail($id, $userId);
 	}
 
