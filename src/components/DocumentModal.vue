@@ -1,9 +1,11 @@
 <template>
-	<NcModal size="small" :name="t('gestionprojets', 'Nouveau document')" @close="$emit('close')">
+	<NcModal size="small" :name="heading" @close="$emit('close')">
 		<form class="gp-modal" @submit.prevent="create">
-			<h2>{{ t('gestionprojets', 'Nouveau document') }}</h2>
+			<h2>{{ heading }}</h2>
 			<p class="gp-muted">
-				{{ t('gestionprojets', 'Document Markdown enregistré dans le dossier du projet et édité à plusieurs avec Text.') }}
+				{{ isWhiteboard
+					? t('gestionprojets', 'Tableau blanc enregistré dans le dossier du projet et dessiné à plusieurs avec Whiteboard.')
+					: t('gestionprojets', 'Document Markdown enregistré dans le dossier du projet et édité à plusieurs avec Text.') }}
 			</p>
 			<NcTextField :value.sync="title" :label="t('gestionprojets', 'Titre')" :required="true" />
 			<NcSelect v-model="template"
@@ -31,6 +33,14 @@ import { generateUrl } from '@nextcloud/router'
 import { api, errorMessage } from '../services/api.js'
 import { canOpen, openInViewer } from '../services/viewer.js'
 
+export const WHITEBOARD_TEMPLATES = [
+	{ id: 'blank', label: 'Tableau vierge' },
+	{ id: 'brainstorm', label: 'Brainstorming' },
+	{ id: 'retrospective', label: 'Rétrospective' },
+	{ id: 'kanban', label: 'Kanban des tâches du projet' },
+	{ id: 'timeline', label: 'Frise du projet (phases et jalons)' },
+]
+
 export const DOCUMENT_TEMPLATES = [
 	{ id: 'blank', label: 'Document vierge' },
 	{ id: 'charter', label: 'Note de cadrage' },
@@ -45,16 +55,32 @@ export default {
 	props: {
 		projectId: { type: Number, required: true },
 		taskId: { type: Number, default: null },
+		/** « document » (Text) ou « whiteboard » (Whiteboard) */
+		kind: { type: String, default: 'document' },
 	},
 	data() {
-		return { title: '', template: 'charter', templates: DOCUMENT_TEMPLATES, saving: false }
+		const whiteboard = this.kind === 'whiteboard'
+		return {
+			title: '',
+			template: whiteboard ? 'brainstorm' : 'charter',
+			templates: whiteboard ? WHITEBOARD_TEMPLATES : DOCUMENT_TEMPLATES,
+			saving: false,
+		}
+	},
+	computed: {
+		isWhiteboard() {
+			return this.kind === 'whiteboard'
+		},
+		heading() {
+			return this.isWhiteboard ? this.t('gestionprojets', 'Nouveau tableau blanc') : this.t('gestionprojets', 'Nouveau document')
+		},
 	},
 	watch: {
 		template: {
 			immediate: true,
 			handler(id) {
-				const label = DOCUMENT_TEMPLATES.find((x) => x.id === id)?.label
-				if (!this.title || DOCUMENT_TEMPLATES.some((x) => x.label === this.title)) {
+				const label = this.templates.find((x) => x.id === id)?.label
+				if (!this.title || this.templates.some((x) => x.label === this.title)) {
 					this.title = id === 'blank' ? '' : label
 				}
 			},
@@ -64,7 +90,9 @@ export default {
 		async create() {
 			this.saving = true
 			try {
-				const doc = await api.createDocument(this.projectId, this.title.trim(), this.template, this.taskId)
+				const doc = this.isWhiteboard
+					? await api.createWhiteboard(this.projectId, this.title.trim(), this.template, this.taskId)
+					: await api.createDocument(this.projectId, this.title.trim(), this.template, this.taskId)
 				this.$emit('created', doc)
 				this.$emit('close')
 				if (canOpen(doc)) {

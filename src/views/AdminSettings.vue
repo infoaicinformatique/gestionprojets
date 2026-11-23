@@ -76,6 +76,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.news_integration">
 				{{ t('gestionprojets', 'News : veille du projet (flux suivis par l\'équipe dans News)') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.whiteboard_integration">
+				{{ t('gestionprojets', 'Whiteboard : tableaux blancs du projet (brainstorming, rétrospective, Kanban et frise générés à partir des tâches)') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.maps_integration">
 				{{ t('gestionprojets', 'Maps : carte du projet partagée avec l\'équipe (lieux du projet)') }}
 			</NcCheckboxRadioSwitch>

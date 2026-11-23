@@ -32,6 +32,7 @@ class SettingsService {
 		'cospend_integration' => true,
 		'bookmarks_integration' => true,
 		'maps_integration' => true,
+		'whiteboard_integration' => true,
 		'news_integration' => true,
 		'analytics_integration' => true,
 		'recognize_integration' => true,

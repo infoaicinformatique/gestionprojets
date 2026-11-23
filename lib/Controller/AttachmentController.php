@@ -23,6 +23,7 @@ class AttachmentController extends BaseController {
 		LoggerInterface $logger,
 		private AttachmentService $attachments,
 		private \OCA\GestionProjets\Service\DocumentService $documents,
+		private \OCA\GestionProjets\Service\WhiteboardService $whiteboards,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -67,6 +68,14 @@ class AttachmentController extends BaseController {
 	#[NoAdminRequired]
 	public function document(int $id, string $title, string $template = 'blank', ?int $taskId = null): JSONResponse {
 		return $this->handle(fn () => $this->documents->create($id, $taskId, $this->uid(), $title, $template), Http::STATUS_CREATED);
+	}
+
+	/**
+	 * Nouveau tableau blanc (Whiteboard) dans le dossier du projet, à partir d'un modèle.
+	 */
+	#[NoAdminRequired]
+	public function whiteboard(int $id, string $title, string $template = 'blank', ?int $taskId = null): JSONResponse {
+		return $this->handle(fn () => $this->whiteboards->create($id, $taskId, $this->uid(), $title, $template), Http::STATUS_CREATED);
 	}
 
 	#[NoAdminRequired]

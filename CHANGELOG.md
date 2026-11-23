@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.14.0 — 2026-11-24
+
+- **Whiteboard** : tableaux blancs du projet (dossier partagé, rattachés au projet ou à une tâche) à partir de modèles :
+  vierge, brainstorming, rétrospective, Kanban et frise générés à partir des tâches du projet
+
 ## 1.13.0 — 2026-11-24
 
 - **News** : flux de veille du projet gérés par les gestionnaires, abonnement de chaque membre dans News (dossier

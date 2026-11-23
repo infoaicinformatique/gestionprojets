@@ -86,6 +86,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Analytics | Source de données « Gestion de projets » : portefeuille, tâches par statut, temps, dépenses, étiquettes |
 | Recognize | Étiquettes détectées sur les images du projet, filtre par étiquette, suivi des analyses |
 | News | Veille du projet : flux RSS/Atom suivis par chaque membre dans News, articles dans la synthèse, transformés en tâches |
+| Whiteboard | Tableaux blancs collaboratifs du projet : brainstorming, rétrospective, Kanban et frise générés à partir des tâches |
 | Maps | Carte du projet (dossier du projet) visible par l'équipe dans « Mes cartes », lieux du projet dans la synthèse |
 | Polls | Sondages du projet (date de réunion, décision) partagés avec l'équipe ; résultat transformé en jalon ou en tâche |
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
@@ -204,6 +205,25 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration Whiteboard
+
+- **Tableau blanc** (onglet Fichiers du projet, ou fichiers d'une tâche) : crée un tableau `.whiteboard` dans le dossier
+  partagé du projet, rattaché au projet ou à la tâche, et l'ouvre aussitôt dans Whiteboard pour le dessiner à plusieurs.
+- Modèles :
+  - **Tableau vierge** ;
+  - **Brainstorming** : le sujet au centre et huit notes à remplir ;
+  - **Rétrospective** : « Ce qui a bien marché », « À améliorer », « Actions » avec leurs notes ;
+  - **Kanban des tâches du projet** : une colonne par statut et une note par tâche (titre, échéance ; en rouge si
+    priorité haute ou urgente), à réorganiser librement en atelier ;
+  - **Frise du projet** : les mois, les phases et tâches en barres selon leurs dates, les jalons en losanges et la
+    ligne « Aujourd'hui ».
+- Les tableaux s'ouvrent ensuite depuis les pièces jointes, dans la visionneuse de Nextcloud.
+
+> L'édition à plusieurs en temps réel passe par le serveur de collaboration de Whiteboard (réglages d'administration
+> de Whiteboard : adresse du serveur et secret JWT partagé).
+
+![Kanban généré dans Whiteboard](docs/screenshots/whiteboard-kanban.png)
 
 ## Intégration News
 
