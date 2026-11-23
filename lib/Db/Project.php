@@ -42,6 +42,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setBookmarksFolderId(int|null $bookmarksFolderId)
  * @method string|null getBookmarksOwner()
  * @method void setBookmarksOwner(string|null $bookmarksOwner)
+ * @method int|null getMapFolderId()
+ * @method void setMapFolderId(int|null $mapFolderId)
  * @method int|null getFormId()
  * @method void setFormId(int|null $formId)
  * @method string|null getFormHash()
@@ -92,6 +94,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $cospendProjectId = null;
 	protected $bookmarksFolderId = null;
 	protected $bookmarksOwner = null;
+	protected $mapFolderId = null;
 	protected $formHash = null;
 	protected $tableId = null;
 	protected $collectivePath = null;
@@ -123,6 +126,7 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('cospendProjectId', 'string');
 		$this->addType('bookmarksFolderId', 'integer');
 		$this->addType('bookmarksOwner', 'string');
+		$this->addType('mapFolderId', 'integer');
 		$this->addType('formHash', 'string');
 		$this->addType('tableId', 'integer');
 		$this->addType('collectivePath', 'string');
@@ -155,6 +159,7 @@ class Project extends Entity implements JsonSerializable {
 			'cospendProjectId' => $this->cospendProjectId,
 			'bookmarksFolderId' => $this->bookmarksFolderId,
 			'bookmarksOwner' => $this->bookmarksOwner,
+			'mapFolderId' => $this->mapFolderId,
 			'tableId' => $this->tableId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,

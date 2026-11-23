@@ -113,6 +113,18 @@
 							</template>
 							{{ t('gestionprojets', 'Dissocier le formulaire') }}
 						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.mapsEnabled && !project.mapFolderId && project.hasFolder" :close-after-click="true" @click="createMap">
+							<template #icon>
+								<MapPlusIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer la carte du projet (Maps)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.mapFolderId" :close-after-click="true" @click="unlinkMap">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier la carte du projet') }}
+						</NcActionButton>
 						<NcActionButton v-if="canManage && store.config.cospendEnabled && !project.cospendProjectId" :close-after-click="true" :disabled="cospendSyncing" @click="createCospend">
 							<template #icon>
 								<CashMultipleIcon :size="20" />
@@ -363,6 +375,8 @@ import AppsIcon from 'vue-material-design-icons/Apps.vue'
 import ImageAlbumIcon from 'vue-material-design-icons/ImageAlbum.vue'
 import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
 import LinkBoxVariantIcon from 'vue-material-design-icons/LinkBoxVariant.vue'
+import MapIcon from 'vue-material-design-icons/Map.vue'
+import MapPlusIcon from 'vue-material-design-icons/MapPlus.vue'
 import BookmarkMultipleIcon from 'vue-material-design-icons/BookmarkMultiple.vue'
 import { createProject as createCospendProject, listProjects as listCospendProjects, syncTeam as syncCospendTeam } from '../services/cospend.js'
 import { createAlbum, addImages } from '../services/photos.js'
@@ -403,7 +417,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -437,6 +451,7 @@ export default {
 			const c = store.config
 			return [
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
+				p.mapUrl && c.mapsEnabled && { id: 'maps', label: this.t('gestionprojets', 'Carte du projet (Maps)'), href: p.mapUrl, icon: MapIcon },
 				p.bookmarksUrl && c.bookmarksEnabled && { id: 'bookmarks', label: this.t('gestionprojets', 'Signets (Bookmarks)'), href: p.bookmarksUrl, icon: BookmarkMultipleIcon },
 				p.cospendUrl && c.cospendEnabled && { id: 'cospend', label: this.t('gestionprojets', 'Dépenses (Cospend)'), href: p.cospendUrl, icon: CashMultipleIcon },
 				p.photosUrl && c.photosEnabled && { id: 'photos', label: this.t('gestionprojets', 'Album Photos'), href: p.photosUrl, icon: ImageAlbumIcon },
@@ -640,6 +655,19 @@ export default {
 			this.showCospendPicker = false
 			this.pickedCospend = null
 			await this.attachCospend(p.id, false)
+		},
+		async createMap() {
+			try {
+				store.project = await api.createMap(store.project.id)
+				showSuccess(this.t('gestionprojets', 'Carte du projet créée : l\'équipe la retrouve dans « Mes cartes » de Maps'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Création de la carte impossible')))
+			}
+		},
+		async unlinkMap() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier la carte ? Son dossier reste dans le dossier du projet.'))) return
+			store.project = await api.unlinkMap(store.project.id)
 		},
 		async syncCospend() {
 			this.cospendSyncing = true

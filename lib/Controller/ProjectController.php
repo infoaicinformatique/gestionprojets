@@ -114,6 +114,26 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function createMap(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->createMap($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function unlinkMap(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->unlinkMap($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function places(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->getPlaces($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function polls(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->getPolls($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
 	public function bookmarks(int $id, ?int $folderId = null): JSONResponse {
 		return $this->handle(fn () => $this->projects->setBookmarks($id, $this->uid(), $folderId));
 	}

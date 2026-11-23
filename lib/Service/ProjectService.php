@@ -62,6 +62,8 @@ class ProjectService {
 		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
 		private CospendService $cospend,
 		private \OCA\GestionProjets\Db\CredentialMapper $credentialMapper,
+		private MapsService $maps,
+		private PollsService $polls,
 	) {
 	}
 
@@ -127,6 +129,7 @@ class ProjectService {
 				: $this->urlGenerator->getAbsoluteURL('/index.php/apps/photos/sharedalbums/'
 					. rawurlencode($project->getPhotosAlbum() . ' (' . $project->getPhotosOwner() . ')'));
 		}
+		$data['mapUrl'] = $project->getMapFolderId() ? $this->maps->mapUrl((int)$project->getMapFolderId()) : null;
 		$data['bookmarksUrl'] = $project->getBookmarksFolderId()
 			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/bookmarks/folders/' . $project->getBookmarksFolderId())
 			: null;
@@ -611,6 +614,38 @@ class ProjectService {
 		}
 		usort($users, static fn ($a, $b) => strcasecmp($a['displayName'], $b['displayName']));
 		return $users;
+	}
+
+	/**
+	 * Crée la carte du projet (Maps) dans le dossier du projet (gestionnaires).
+	 */
+	public function createMap(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$project->setMapFolderId($this->maps->createMap($project));
+		$this->projectMapper->update($project);
+		$this->events->log($project, null, $userId, 'map_created', [], false);
+		return $this->getDetail($id, $userId);
+	}
+
+	public function unlinkMap(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$project->setMapFolderId(null);
+		$this->projectMapper->update($project);
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Lieux de la carte du projet (null s'il n'y a pas de carte).
+	 */
+	public function getPlaces(int $id, string $userId): ?array {
+		return $this->maps->getPlaces($this->permissions->requireRole($id, $userId));
+	}
+
+	/**
+	 * Sondages (Polls) rattachés au projet, avec leurs résultats.
+	 */
+	public function getPolls(int $id, string $userId): array {
+		return $this->polls->listForProject($this->permissions->requireRole($id, $userId));
 	}
 
 	/**

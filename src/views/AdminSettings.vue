@@ -67,6 +67,12 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.text_integration">
 				{{ t('gestionprojets', 'Text : éditeur riche des descriptions et documents de projet à partir de modèles') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.maps_integration">
+				{{ t('gestionprojets', 'Maps : carte du projet partagée avec l\'équipe (lieux du projet)') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.polls_integration">
+				{{ t('gestionprojets', 'Polls : sondages du projet (dates de réunion, décisions)') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.bookmarks_integration">
 				{{ t('gestionprojets', 'Bookmarks : dossier de liens du projet partagé avec l\'équipe') }}
 			</NcCheckboxRadioSwitch>

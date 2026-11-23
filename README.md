@@ -83,6 +83,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
+| Maps | Carte du projet (dossier du projet) visible par l'équipe dans « Mes cartes », lieux du projet dans la synthèse |
+| Polls | Sondages du projet (date de réunion, décision) partagés avec l'équipe ; résultat transformé en jalon ou en tâche |
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
 | Passwords | Accès du projet rangés dans Passwords et partagés avec l'équipe, copie en un clic, sans que le secret transite par l'application |
 | Cospend | Dépenses du projet ajoutées au coût et au budget, saisies depuis les tâches ; équipe synchronisée |
@@ -191,6 +193,27 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration Maps et Polls
+
+### Maps
+- **Carte du projet** (menu ⋯, gestionnaires) : un dossier « Carte du projet » est créé dans le dossier du projet. Pour
+  Maps c'est une carte personnelle : comme le dossier est partagé, toute l'équipe la retrouve dans **Mes cartes**.
+- Carte **Lieux du projet** dans la synthèse : sites, bureaux, lieux de rendez-vous… Ajout par adresse (recherche
+  OpenStreetMap Nominatim depuis le navigateur, comme l'application Maps) ou par coordonnées « latitude, longitude » ;
+  chaque lieu s'ouvre dans Maps. Les lieux ajoutés dans Maps apparaissent aussi dans le projet.
+
+### Polls
+- **Nouveau sondage** (carte Sondages de la synthèse) : « Trouver une date » (créneaux et durée) ou « Prendre une
+  décision » (choix), clôture facultative. Le sondage est créé dans Polls, partagé avec les membres et groupes du
+  projet, qui reçoivent l'invitation de Polls par e-mail.
+- La carte **Sondages** affiche l'état, le nombre de participants et l'option en tête (ou confirmée) ; « Voter » ouvre Polls.
+- **Planifier un jalon** (sondage de dates) crée un jalon à la date retenue ; **Créer une tâche** (décision) crée la
+  tâche correspondante, avec un lien vers le sondage.
+- Un sondage est rattaché au projet par le lien du projet dans sa description : un sondage créé directement dans Polls
+  apparaît aussi dans le projet si l'on y colle ce lien (son auteur doit faire partie de l'équipe).
+
+![Dépenses, sondages et lieux du projet](docs/screenshots/polls-maps.png)
 
 ## Intégration Bookmarks et Passwords
 
