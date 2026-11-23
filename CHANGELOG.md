@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.3.0 — 2026-11-23
+
+- **Agenda** : un agenda CalDAV natif par projet pour chaque membre (application Agenda, Thunderbird, DAVx⁵,
+  iOS/macOS…). Déplacer ou renommer un événement replanifie ou renomme la tâche, avec propagation des dépendances.
+  Lecture seule pour les lecteurs
+- **Deck** : import d'un tableau Deck (nouveau projet ou projet existant) et synchronisation répétable d'un projet
+  vers un tableau Deck (colonnes par statut, échéances, étiquettes, affectations, équipe), bouton « Ouvrir dans Deck »
+- Options d'administration pour activer ou désactiver ces intégrations
+
 ## 1.2.0 — 2026-11-23
 
 - Widget de synthèse du projet épinglé automatiquement dans le salon Element / Matrix (avancement, jalons,

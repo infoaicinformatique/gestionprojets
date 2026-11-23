@@ -105,6 +105,9 @@ class ProjectService {
 			}
 		}
 		$data['widgetEnabled'] = (bool)$this->settings->get('matrix_widget');
+		$data['deckUrl'] = $project->getDeckBoardId()
+			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/deck/board/' . $project->getDeckBoardId())
+			: null;
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
 		$data['matrixAvailable'] = $this->matrix->isConfigured();
 		return $data;
@@ -476,6 +479,19 @@ class ProjectService {
 			} catch (\Throwable $e) {
 				$this->logger->warning('Mise à jour du widget Matrix impossible : ' . $e->getMessage());
 			}
+		}
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Associe (ou dissocie) un tableau Deck au projet.
+	 */
+	public function setDeckBoard(int $id, string $userId, ?int $boardId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MEMBER);
+		$project->setDeckBoardId($boardId ?: null);
+		$this->projectMapper->update($project);
+		if ($boardId) {
+			$this->events->log($project, null, $userId, 'deck_synced', ['boardId' => $boardId], false);
 		}
 		return $this->getDetail($id, $userId);
 	}

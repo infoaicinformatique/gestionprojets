@@ -64,6 +64,19 @@ class TaskController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function import(int $id, array $tasks = []): JSONResponse {
+		return $this->handle(fn () => $this->tasks->import($id, $this->uid(), $tasks), Http::STATUS_CREATED);
+	}
+
+	#[NoAdminRequired]
+	public function deckCards(int $id, array $cards = []): JSONResponse {
+		return $this->handle(function () use ($id, $cards) {
+			$this->tasks->setDeckCards($id, $this->uid(), $cards);
+			return ['status' => 'ok'];
+		});
+	}
+
+	#[NoAdminRequired]
 	public function createDependency(int $id, int $predecessorId, int $successorId, string $type = 'FS', int $lagDays = 0): JSONResponse {
 		return $this->handle(fn () => $this->tasks->addDependency($id, $this->uid(), $predecessorId, $successorId, $type, $lagDays), Http::STATUS_CREATED);
 	}

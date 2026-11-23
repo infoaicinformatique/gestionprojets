@@ -73,8 +73,39 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
 | Talk | Création d'une conversation par projet avec tous les membres |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
-| Agenda | Abonnement iCalendar (lien secret) aux tâches et jalons d'un projet |
+| Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
+| Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
+
+## Intégration Agenda (CalDAV)
+
+Chaque projet apparaît **automatiquement** comme un agenda « Projet : <nom> » pour chacun de ses membres, dans
+l'application **Agenda** de Nextcloud et dans tous les clients CalDAV synchronisés (Thunderbird, DAVx⁵ sur Android,
+iOS/macOS, Outlook avec un connecteur CalDAV…). Il n'y a rien à configurer.
+
+- Chaque tâche datée est un événement sur toute sa durée ; les jalons sont marqués ◆ et les tâches terminées ✔.
+  L'événement contient un lien vers la tâche.
+- **Modifiable** pour les gestionnaires et membres : déplacer ou redimensionner un événement dans l'agenda
+  replanifie la tâche (avec propagation des dépendances et cumul des phases) ; renommer l'événement renomme la tâche.
+  Les lecteurs ont un agenda en lecture seule.
+- Les projets archivés n'apparaissent pas. Chaque utilisateur peut masquer un agenda de projet dans l'application Agenda.
+- L'administrateur peut désactiver cette intégration. Le lien d'abonnement iCal (menu ⋯) reste disponible pour les
+  personnes extérieures.
+
+## Intégration Deck
+
+- **Importer un tableau Deck** : depuis le Portefeuille (« Depuis Deck », crée un projet) ou depuis un projet
+  (menu ⋯). Chaque carte devient une tâche : la colonne donne le statut (« À faire », « En cours »/« Doing »,
+  « Terminé »/« Done »…), et l'échéance, la description, les étiquettes et les personnes assignées sont reprises.
+- **Synchroniser vers Deck** (menu ⋯ du projet) : un tableau Deck aux couleurs du projet est créé et les membres du
+  projet (utilisateurs et groupes) y sont ajoutés. Il comporte une colonne par statut et une carte par tâche, avec
+  échéance, état « terminé », étiquettes, personnes affectées, mention de la phase et lien vers la tâche.
+  La synchronisation est **répétable** : les cartes existantes sont mises à jour (déplacées, renommées), sans doublon.
+- La synchronisation va du projet vers Deck : les modifications faites dans Deck ne remontent pas dans le projet.
+  Pour reprendre des cartes créées dans Deck, utilisez l'import.
+- Le bouton **Deck** de l'en-tête du projet ouvre le tableau associé.
+- Deck publie lui-même ses tableaux dans l'Agenda : si un projet est synchronisé vers Deck, masquez l'un des deux
+  agendas pour éviter les doublons.
 
 ## Intégration Element / Matrix
 

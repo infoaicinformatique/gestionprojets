@@ -740,6 +740,139 @@ class TaskService {
 		}
 	}
 
+	// --- Import et liaison Deck ---------------------------------------------
+
+	/**
+	 * Import en masse de tâches (ex. depuis un tableau Deck).
+	 *
+	 * Chaque élément : {key, title, description?, status?, priority?, startDate?, endDate?, parentKey?,
+	 *                   labels?: [{name, color}], assignees?: string[] (uid), deckCardId?, type?}
+	 *
+	 * @return array{created: int}
+	 */
+	public function import(int $projectId, string $userId, array $items): array {
+		$project = $this->permissions->requireRole($projectId, $userId, PermissionService::ROLE_MEMBER);
+		if (count($items) > 2000) {
+			throw new ValidationException('Trop de tâches à importer (2000 maximum)');
+		}
+		$labels = [];
+		foreach ($this->labelMapper->findBy('project_id', $projectId) as $l) {
+			$labels[mb_strtolower((string)$l->getName())] = (int)$l->getId();
+		}
+		$keyToId = [];
+		$created = 0;
+		$order = $this->taskMapper->maxSortOrder($projectId);
+		$this->db->beginTransaction();
+		try {
+			// Deux passes : les parents doivent exister avant leurs enfants
+			$pending = array_values(array_filter($items, 'is_array'));
+			for ($pass = 0; $pass < 20 && $pending !== []; $pass++) {
+				$next = [];
+				foreach ($pending as $item) {
+					$parentKey = $item['parentKey'] ?? null;
+					if ($parentKey !== null && $parentKey !== '' && !isset($keyToId[(string)$parentKey])
+						&& $this->keyExists($items, (string)$parentKey)) {
+						$next[] = $item;
+						continue;
+					}
+					$task = new Task();
+					$task->setProjectId($projectId);
+					$task->setType('task');
+					$task->setStatus('todo');
+					$task->setPriority(1);
+					$task->setProgress(0);
+					$task->setCreatedBy($userId);
+					$now = $this->time->getTime();
+					$task->setCreatedAt($now);
+					$task->setUpdatedAt($now);
+					$task->setSortOrder($order += 10);
+					$input = array_intersect_key($item, array_flip(['title', 'description', 'status', 'priority', 'startDate', 'endDate', 'type', 'estimatedHours']));
+					if (($input['title'] ?? '') === '' || !is_string($input['title'])) {
+						continue;
+					}
+					if (isset($input['startDate'], $input['endDate']) && $input['endDate'] < $input['startDate']) {
+						$input['startDate'] = $input['endDate'];
+					}
+					$this->applyInput($task, $input, $projectId);
+					if ($parentKey !== null && isset($keyToId[(string)$parentKey])) {
+						$task->setParentId($keyToId[(string)$parentKey]);
+					}
+					if (!empty($item['deckCardId'])) {
+						$task->setDeckCardId((int)$item['deckCardId']);
+					}
+					$task = $this->taskMapper->insert($task);
+					$created++;
+					if (isset($item['key'])) {
+						$keyToId[(string)$item['key']] = (int)$task->getId();
+					}
+					$labelIds = [];
+					foreach ((array)($item['labels'] ?? []) as $label) {
+						$name = trim((string)(is_array($label) ? ($label['name'] ?? '') : $label));
+						if ($name === '') {
+							continue;
+						}
+						$k = mb_strtolower($name);
+						if (!isset($labels[$k])) {
+							$l = new \OCA\GestionProjets\Db\Label();
+							$l->setProjectId($projectId);
+							$l->setName(mb_substr($name, 0, 100));
+							$color = is_array($label) ? (string)($label['color'] ?? '') : '';
+							$color = ltrim($color, '#');
+							$l->setColor(preg_match('/^[0-9a-fA-F]{6}$/', $color) ? '#' . $color : '#888888');
+							$labels[$k] = (int)$this->labelMapper->insert($l)->getId();
+						}
+						$labelIds[] = $labels[$k];
+					}
+					if ($labelIds !== []) {
+						$this->setLabels($task, $labelIds);
+					}
+					$assignees = [];
+					foreach ((array)($item['assignees'] ?? []) as $uid) {
+						if (is_string($uid) && $this->principals->userExists($uid)) {
+							$assignees[] = ['userId' => $uid, 'allocation' => 100];
+						}
+					}
+					if ($assignees !== []) {
+						$this->setAssignments($task, $project, $assignees, $userId, false);
+					}
+				}
+				$pending = $next;
+			}
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
+		$this->rollup($projectId);
+		$this->events->log($project, null, $userId, 'tasks_imported', ['count' => $created, 'source' => 'deck']);
+		return ['created' => $created];
+	}
+
+	private function keyExists(array $items, string $key): bool {
+		foreach ($items as $i) {
+			if (is_array($i) && isset($i['key']) && (string)$i['key'] === $key) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Enregistre la correspondance tâche → carte Deck.
+	 *
+	 * @param array<int|string, int|null> $cards taskId => cardId
+	 */
+	public function setDeckCards(int $projectId, string $userId, array $cards): void {
+		$this->permissions->requireRole($projectId, $userId, PermissionService::ROLE_MEMBER);
+		foreach ($this->taskMapper->findByProject($projectId) as $t) {
+			$key = (string)$t->getId();
+			if (array_key_exists($key, $cards)) {
+				$t->setDeckCardId($cards[$key] ? (int)$cards[$key] : null);
+				$this->taskMapper->update($t);
+			}
+		}
+	}
+
 	// --- Dépendances --------------------------------------------------------
 
 	public function addDependency(int $projectId, string $userId, int $predecessorId, int $successorId, string $type, int $lag): array {

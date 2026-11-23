@@ -15,14 +15,17 @@
 - Pièces jointes stockées dans Nextcloud Files (dossier de projet partagé automatiquement)
 - Commentaires, notifications, flux d'activité, widget Tableau de bord, recherche unifiée,
   aperçus de liens (Smart Picker), salon Talk par projet et flux iCalendar
+- Agenda : un agenda CalDAV par projet (applications Agenda et clients CalDAV), modifiable
+- Deck : import d'un tableau et synchronisation d'un projet vers un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.2.0</version>
+	<version>1.3.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>
 	<types>
 		<prevent_group_restriction/>
+		<dav/>
 	</types>
 	<category>organization</category>
 	<category>office</category>
@@ -51,6 +54,11 @@
 			<provider>OCA\GestionProjets\Activity\Provider</provider>
 		</providers>
 	</activity>
+	<sabre>
+		<calendar-plugins>
+			<plugin>OCA\GestionProjets\DAV\CalendarPlugin</plugin>
+		</calendar-plugins>
+	</sabre>
 	<navigations>
 		<navigation>
 			<name>Projets</name>

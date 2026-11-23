@@ -29,6 +29,18 @@
 					</div>
 				</div>
 				<div class="gp-project__actions">
+					<NcButton v-if="project.deckUrl && store.config.deckEnabled" type="secondary" :href="project.deckUrl" target="_blank">
+						<template #icon>
+							<CardsIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Deck') }}
+					</NcButton>
+					<NcButton v-if="store.config.calendarEnabled && store.config.calendarAppEnabled" type="secondary" :href="calendarAppUrl" target="_blank">
+						<template #icon>
+							<CalendarMonthIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Agenda') }}
+					</NcButton>
 					<NcButton v-if="project.matrixUrl" type="secondary" :href="project.matrixUrl" target="_blank">
 						<template #icon>
 							<MatrixIcon :size="20" />
@@ -59,6 +71,18 @@
 								<ChatPlusIcon :size="20" />
 							</template>
 							{{ t('gestionprojets', 'Créer une conversation Talk') }}
+						</NcActionButton>
+						<NcActionButton v-if="canEdit && store.config.deckEnabled" :close-after-click="true" :disabled="deckSyncing" @click="syncDeck">
+							<template #icon>
+								<CardsIcon :size="20" />
+							</template>
+							{{ project.deckBoardId ? t('gestionprojets', 'Synchroniser vers Deck') : t('gestionprojets', 'Créer un tableau Deck du projet') }}
+						</NcActionButton>
+						<NcActionButton v-if="canEdit && store.config.deckEnabled" :close-after-click="true" @click="showDeckImport = true">
+							<template #icon>
+								<DatabaseImportIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Importer les cartes d\'un tableau Deck…') }}
 						</NcActionButton>
 						<NcActionButton v-if="canManage && project.matrixAvailable && !project.matrixRoomId" :close-after-click="true" @click="createMatrix">
 							<template #icon>
@@ -147,6 +171,7 @@
 			</div>
 		</template>
 
+		<DeckImportModal v-if="showDeckImport" :project-id="project.id" @close="showDeckImport = false" @done="onDeckImported" />
 		<ProjectFormModal v-if="showEdit" :project="project" @close="showEdit = false" @saved="showEdit = false" />
 	</div>
 </template>
@@ -186,6 +211,10 @@ import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
 
 import StatusBadge from '../components/StatusBadge.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
+import DeckImportModal from '../components/DeckImportModal.vue'
+import CardsIcon from 'vue-material-design-icons/Cards.vue'
+import DatabaseImportIcon from 'vue-material-design-icons/DatabaseImport.vue'
+import { syncProject } from '../services/deck.js'
 import { store, getters, actions } from '../store/index.js'
 import { api, errorMessage } from '../services/api.js'
 import { formatDate } from '../utils/dates.js'
@@ -207,7 +236,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon, StatusBadge, ProjectFormModal,
+		NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon, StatusBadge, ProjectFormModal, DeckImportModal, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -217,7 +246,7 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false }
+		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false }
 	},
 	computed: {
 		project() {
@@ -231,6 +260,14 @@ export default {
 		},
 		canManage() {
 			return getters.canManage()
+		},
+		canEdit() {
+			return getters.canEdit()
+		},
+		calendarAppUrl() {
+			const p = this.project
+			const day = p.startDate && p.startDate > new Date().toISOString().slice(0, 10) ? p.startDate : 'now'
+			return generateUrl('/apps/calendar/dayGridMonth/' + day)
 		},
 		isOwner() {
 			return this.project?.ownerId === getCurrentUser()?.uid
@@ -288,6 +325,26 @@ export default {
 			} catch (e) {
 				showError(errorMessage(e))
 			}
+		},
+		async syncDeck() {
+			this.deckSyncing = true
+			const toast = showSuccess(this.t('gestionprojets', 'Synchronisation avec Deck…'), { timeout: -1 })
+			try {
+				const { count } = await syncProject(store.project, store.tasks)
+				await actions.refreshProject()
+				await actions.loadTasks(store.project.id)
+				showSuccess(this.n('gestionprojets', '{n} carte synchronisée avec Deck', '{n} cartes synchronisées avec Deck', count, { n: count }))
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation avec Deck impossible')))
+			} finally {
+				toast.hideToast()
+				this.deckSyncing = false
+			}
+		},
+		async onDeckImported() {
+			this.showDeckImport = false
+			await actions.loadProject(store.project.id)
+			actions.touch()
 		},
 		async createMatrix() {
 			try {
