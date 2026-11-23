@@ -81,6 +81,8 @@
 
 			<div class="gp-overview__grid">
 				<ExpensesCard v-if="project.cospendUrl && store.config.cospendEnabled" :project="project" @changed="load" />
+				<PollsCard v-if="store.config.pollsEnabled" :project="project" />
+				<PlacesCard v-if="project.mapUrl && store.config.mapsEnabled" :project="project" />
 				<section class="gp-card">
 					<h3>{{ t('gestionprojets', 'Répartition par statut') }}</h3>
 					<div class="gp-stack">
@@ -164,6 +166,8 @@ import { NcAvatar, NcLoadingIcon, NcRichText } from '@nextcloud/vue'
 import ProgressBar from '../ProgressBar.vue'
 import ActivityList from '../ActivityList.vue'
 import ExpensesCard from './ExpensesCard.vue'
+import PollsCard from './PollsCard.vue'
+import PlacesCard from './PlacesCard.vue'
 import { api } from '../../services/api.js'
 import { store, actions } from '../../store/index.js'
 import { TASK_STATUSES } from '../../utils/constants.js'
@@ -171,7 +175,7 @@ import { formatDate, formatHours, formatMoney, todayISO } from '../../utils/date
 
 export default {
 	name: 'ProjectOverview',
-	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard },
+	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard, PollsCard, PlacesCard },
 	data() {
 		return { store, stats: null, events: [], today: todayISO() }
 	},

@@ -54,6 +54,8 @@ class PageController extends Controller {
 			'tasksAppEnabled' => $this->appManager->isEnabledForUser('tasks'),
 			'notesEnabled' => $settings['notes_integration'] && $this->appManager->isEnabledForUser('notes'),
 			'photosEnabled' => $settings['photos_integration'] && $this->appManager->isEnabledForUser('photos'),
+			'mapsEnabled' => $settings['maps_integration'] && $this->appManager->isEnabledForUser('maps'),
+			'pollsEnabled' => $settings['polls_integration'] && $this->appManager->isEnabledForUser('polls'),
 			'bookmarksEnabled' => $settings['bookmarks_integration'] && $this->appManager->isEnabledForUser('bookmarks'),
 			'passwordsEnabled' => $settings['passwords_integration'] && $this->appManager->isEnabledForUser('passwords'),
 			'cospendEnabled' => $settings['cospend_integration'] && $this->appManager->isEnabledForUser('cospend'),
@@ -75,6 +77,8 @@ class PageController extends Controller {
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedImageDomain('data:');
 		$csp->addAllowedImageDomain('blob:');
+		// Recherche d'adresse pour la carte du projet (même service que l'application Maps)
+		$csp->addAllowedConnectDomain('https://nominatim.openstreetmap.org');
 		$response->setContentSecurityPolicy($csp);
 		return $response;
 	}

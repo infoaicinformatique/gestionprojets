@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.11.0 — 2026-11-24
+
+- **Maps** : carte du projet créée dans le dossier du projet (visible par l'équipe dans « Mes cartes »), carte Lieux
+  dans la synthèse avec ajout par adresse ou coordonnées
+- **Polls** : sondages de dates et de décision créés depuis le projet et partagés avec l'équipe, résultats dans la
+  synthèse, transformation du résultat en jalon ou en tâche
+
 ## 1.10.0 — 2026-11-24
 
 - Onglet **Liens et accès**
