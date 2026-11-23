@@ -67,6 +67,12 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.text_integration">
 				{{ t('gestionprojets', 'Text : éditeur riche des descriptions et documents de projet à partir de modèles') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.bookmarks_integration">
+				{{ t('gestionprojets', 'Bookmarks : dossier de liens du projet partagé avec l\'équipe') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.passwords_integration">
+				{{ t('gestionprojets', 'Passwords : accès du projet partagés avec l\'équipe (HTTPS requis)') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.cospend_integration">
 				{{ t('gestionprojets', 'Cospend : dépenses du projet ajoutées au coût et au budget, saisie depuis les tâches') }}
 			</NcCheckboxRadioSwitch>

@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.10.0 — 2026-11-24
+
+- Onglet **Liens et accès**
+- **Bookmarks** : dossier de signets du projet partagé avec l'équipe (écriture pour les membres), ajout et retrait de liens
+- **Passwords** : accès du projet créés dans Passwords et partagés en lecture avec l'équipe ; copie de l'identifiant et
+  du mot de passe depuis son propre coffre ; aucun secret ne transite par l'application (table `gp_credentials` sans secret)
+
 ## 1.9.0 — 2026-11-23
 
 - **Cospend** : projet de dépenses créé ou associé, équipe ajoutée comme membres et partages selon le rôle ;

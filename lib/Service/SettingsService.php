@@ -30,6 +30,8 @@ class SettingsService {
 		'photos_integration' => true,
 		'text_integration' => true,
 		'cospend_integration' => true,
+		'bookmarks_integration' => true,
+		'passwords_integration' => true,
 		'collectives_integration' => true,
 		'forms_integration' => true,
 		'tables_integration' => true,

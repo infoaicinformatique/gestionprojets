@@ -362,6 +362,8 @@ import EmailIcon from 'vue-material-design-icons/Email.vue'
 import AppsIcon from 'vue-material-design-icons/Apps.vue'
 import ImageAlbumIcon from 'vue-material-design-icons/ImageAlbum.vue'
 import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
+import LinkBoxVariantIcon from 'vue-material-design-icons/LinkBoxVariant.vue'
+import BookmarkMultipleIcon from 'vue-material-design-icons/BookmarkMultiple.vue'
 import { createProject as createCospendProject, listProjects as listCospendProjects, syncTeam as syncCospendTeam } from '../services/cospend.js'
 import { createAlbum, addImages } from '../services/photos.js'
 import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
@@ -391,6 +393,7 @@ const VIEWS = {
 	calendar: () => import('../components/project/ProjectCalendar.vue'),
 	files: () => import('../components/project/ProjectFiles.vue'),
 	notes: () => import('../components/project/ProjectNotes.vue'),
+	links: () => import('../components/project/ProjectLinks.vue'),
 	activity: () => import('../components/project/ActivityTimeline.vue'),
 	time: () => import('../components/project/TimeSheet.vue'),
 	workload: () => import('../components/project/ProjectWorkload.vue'),
@@ -400,7 +403,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -434,6 +437,7 @@ export default {
 			const c = store.config
 			return [
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
+				p.bookmarksUrl && c.bookmarksEnabled && { id: 'bookmarks', label: this.t('gestionprojets', 'Signets (Bookmarks)'), href: p.bookmarksUrl, icon: BookmarkMultipleIcon },
 				p.cospendUrl && c.cospendEnabled && { id: 'cospend', label: this.t('gestionprojets', 'Dépenses (Cospend)'), href: p.cospendUrl, icon: CashMultipleIcon },
 				p.photosUrl && c.photosEnabled && { id: 'photos', label: this.t('gestionprojets', 'Album Photos'), href: p.photosUrl, icon: ImageAlbumIcon },
 				p.collectiveUrl && c.collectivesEnabled && { id: 'collectives', label: this.t('gestionprojets', 'Documentation (Collectives)'), href: p.collectiveUrl, icon: BookOpenPageVariantIcon },
@@ -464,6 +468,7 @@ export default {
 				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },
 				{ id: 'files', label: this.t('gestionprojets', 'Fichiers'), icon: PaperclipIcon },
 				store.config.notesEnabled && { id: 'notes', label: this.t('gestionprojets', 'Notes'), icon: NoteMultipleIcon },
+				(store.config.bookmarksEnabled || store.config.passwordsEnabled) && { id: 'links', label: this.t('gestionprojets', 'Liens et accès'), icon: LinkBoxVariantIcon },
 				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
