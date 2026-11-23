@@ -36,3 +36,32 @@ namespace OCA\DAV\CalDAV {
 		public const NS_CALDAV = 'urn:ietf:params:xml:ns:caldav';
 	}
 }
+
+namespace OCA\DAV\CardDAV\Integration {
+
+	interface IAddressBookProvider {
+		public function getAppId(): string;
+
+		/** @return ExternalAddressBook[] */
+		public function fetchAllForAddressBookHome(string $principalUri): array;
+
+		public function hasAddressBookInAddressBookHome(string $principalUri, string $uri): bool;
+
+		public function getAddressBookInAddressBookHome(string $principalUri, string $uri): ?ExternalAddressBook;
+	}
+
+	abstract class ExternalAddressBook implements \Sabre\CardDAV\IAddressBook, \Sabre\DAV\IProperties {
+		public function __construct(string $appId, string $uri) {
+		}
+
+		final public function getName() {
+			return '';
+		}
+
+		final public function setName($name) {
+		}
+
+		final public function createDirectory($name) {
+		}
+	}
+}

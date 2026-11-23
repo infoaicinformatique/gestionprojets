@@ -76,6 +76,15 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.news_integration">
 				{{ t('gestionprojets', 'News : veille du projet (flux suivis par l\'équipe dans News)') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.meetings_integration">
+				{{ t('gestionprojets', 'Agenda : réunions du projet planifiées dans l\'agenda de l\'organisateur, invitations à l\'équipe') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.contacts_addressbook">
+				{{ t('gestionprojets', 'Contacts : carnet d\'adresses CardDAV par projet (parties prenantes)') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch v-if="settings.contacts_addressbook" :checked.sync="settings.contacts_addressbook_team" class="gp-indent">
+				{{ t('gestionprojets', 'Y ajouter l\'équipe du projet (les comptes figurent déjà dans le carnet « Comptes » : doublons dans Contacts)') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.whiteboard_integration">
 				{{ t('gestionprojets', 'Whiteboard : tableaux blancs du projet (brainstorming, rétrospective, Kanban et frise générés à partir des tâches)') }}
 			</NcCheckboxRadioSwitch>
@@ -268,6 +277,10 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.gp-indent {
+	margin-left: 28px;
+}
+
 .gp-admin {
 	max-width: 700px;
 	display: flex;

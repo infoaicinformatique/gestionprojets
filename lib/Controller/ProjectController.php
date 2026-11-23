@@ -22,6 +22,7 @@ class ProjectController extends BaseController {
 		private ProjectService $projects,
 		private PermissionService $permissions,
 		private EventService $events,
+		private \OCA\GestionProjets\Service\MeetingService $meetings,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -119,6 +120,16 @@ class ProjectController extends BaseController {
 	#[NoAdminRequired]
 	public function newsFeeds(int $id, array $feeds = []): JSONResponse {
 		return $this->handle(fn () => $this->projects->setNewsFeeds($id, $this->uid(), $feeds));
+	}
+
+	#[NoAdminRequired]
+	public function meetings(int $id): JSONResponse {
+		return $this->handle(fn () => $this->meetings->upcoming($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function createMeeting(int $id): JSONResponse {
+		return $this->handle(fn () => $this->meetings->create($id, $this->uid(), $this->request->getParams()), Http::STATUS_CREATED);
 	}
 
 	#[NoAdminRequired]
