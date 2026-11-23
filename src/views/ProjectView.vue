@@ -72,6 +72,24 @@
 							</template>
 							{{ t('gestionprojets', 'Associer un salon Element existant…') }}
 						</NcActionButton>
+						<NcActionButton v-if="canManage && project.matrixRoomId && project.widgetEnabled" :close-after-click="true" @click="addWidget">
+							<template #icon>
+								<WidgetsIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Épingler le widget du projet dans le salon') }}
+						</NcActionButton>
+						<NcActionButton v-if="project.widgetUrl" :close-after-click="true" @click="copyWidget">
+							<template #icon>
+								<ContentCopyIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Copier la commande /addwidget (autres salons)') }}
+						</NcActionButton>
+						<NcActionButton v-if="project.widgetUrl" :close-after-click="true" @click="regenerateWidget">
+							<template #icon>
+								<RefreshIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Révoquer et régénérer le lien du widget') }}
+						</NcActionButton>
 						<NcActionButton v-if="canManage && project.matrixRoomId" :close-after-click="true" @click="unlinkMatrix">
 							<template #icon>
 								<LinkVariantOffIcon :size="20" />
@@ -144,6 +162,8 @@ import AccountIcon from 'vue-material-design-icons/Account.vue'
 import ChatIcon from 'vue-material-design-icons/Chat.vue'
 import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
 import MatrixIcon from 'vue-material-design-icons/Matrix.vue'
+import WidgetsIcon from 'vue-material-design-icons/Widgets.vue'
+import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 import LinkVariantIcon from 'vue-material-design-icons/LinkVariant.vue'
 import LinkVariantOffIcon from 'vue-material-design-icons/LinkVariantOff.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
@@ -188,7 +208,7 @@ export default {
 	name: 'ProjectView',
 	components: {
 		NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon, StatusBadge, ProjectFormModal,
-		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
 	props: {
@@ -285,6 +305,32 @@ export default {
 				store.project = await api.setupMatrix(this.project.id, room.trim())
 				showSuccess(this.t('gestionprojets', 'Salon Element associé'))
 				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async addWidget() {
+			try {
+				store.project = await api.addMatrixWidget(this.project.id)
+				showSuccess(this.t('gestionprojets', 'Widget épinglé en haut du salon Element'))
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async copyWidget() {
+			const cmd = '/addwidget ' + this.project.widgetUrl
+			try {
+				await navigator.clipboard.writeText(cmd)
+				showSuccess(this.t('gestionprojets', 'Commande copiée : collez-la dans n\'importe quel salon Element pour y ajouter le widget du projet'))
+			} catch (e) {
+				window.prompt(this.t('gestionprojets', 'Commande à coller dans un salon Element'), cmd)
+			}
+		},
+		async regenerateWidget() {
+			if (!window.confirm(this.t('gestionprojets', 'Les widgets utilisant l\'ancien lien cesseront de fonctionner (le salon associé est mis à jour automatiquement). Continuer ?'))) return
+			try {
+				store.project = await api.regenerateWidget(this.project.id)
+				showSuccess(this.t('gestionprojets', 'Nouveau lien de widget généré'))
 			} catch (e) {
 				showError(errorMessage(e))
 			}

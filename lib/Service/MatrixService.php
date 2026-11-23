@@ -175,7 +175,47 @@ class MatrixService {
 		return $roomId;
 	}
 
+	/**
+	 * Ajoute (ou met à jour) le widget de synthèse du projet dans son salon et l'épingle en haut du salon.
+	 * Le bot doit avoir le droit de modifier l'état du salon (c'est le cas s'il l'a créé).
+	 */
+	public function addWidget(Project $project, string $widgetUrl): void {
+		$roomId = $project->getMatrixRoomId();
+		if (!$roomId || !$this->isConfigured()) {
+			throw new ValidationException('Aucun salon Element n\'est associé à ce projet');
+		}
+		$widgetId = 'gestionprojets_' . $project->getId();
+		$room = '/rooms/' . rawurlencode($roomId) . '/state/';
+		$this->call('PUT', $room . 'im.vector.modular.widgets/' . rawurlencode($widgetId), [
+			'id' => $widgetId,
+			'type' => 'm.custom',
+			'name' => 'Projet : ' . $project->getName(),
+			'url' => $widgetUrl,
+			'data' => ['title' => (string)$project->getName()],
+			'creatorUserId' => $this->whoami(),
+			'waitForIframeLoad' => true,
+		]);
+		// Épinglage en haut du salon (Element web / desktop)
+		$this->call('PUT', $room . 'io.element.widgets.layout/', [
+			'widgets' => [$widgetId => ['container' => 'top', 'index' => 0, 'width' => 100, 'height' => 45]],
+		]);
+	}
+
+	public function removeWidget(Project $project): void {
+		$roomId = $project->getMatrixRoomId();
+		if (!$roomId || !$this->isConfigured()) {
+			return;
+		}
+		try {
+			$this->call('PUT', '/rooms/' . rawurlencode($roomId) . '/state/im.vector.modular.widgets/'
+				. rawurlencode('gestionprojets_' . $project->getId()), []);
+		} catch (\Throwable $e) {
+			$this->logger->info('Suppression du widget Matrix impossible : ' . $e->getMessage());
+		}
+	}
+
 	public function unlinkRoom(Project $project): void {
+		$this->removeWidget($project);
 		$project->setMatrixRoomId(null);
 		$this->projectMapper->update($project);
 	}

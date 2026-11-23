@@ -21,6 +21,8 @@ return [
 		['name' => 'project#duplicate', 'url' => '/api/v1/projects/{id}/duplicate', 'verb' => 'POST'],
 		['name' => 'project#talk', 'url' => '/api/v1/projects/{id}/talk', 'verb' => 'POST'],
 		['name' => 'project#matrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'POST'],
+		['name' => 'project#matrixWidget', 'url' => '/api/v1/projects/{id}/matrix/widget', 'verb' => 'POST'],
+		['name' => 'project#regenerateWidget', 'url' => '/api/v1/projects/{id}/widget-token', 'verb' => 'POST'],
 		['name' => 'project#unlinkMatrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'DELETE'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
@@ -76,6 +78,9 @@ return [
 		['name' => 'resource#workload', 'url' => '/api/v1/resources/workload', 'verb' => 'GET'],
 		['name' => 'resource#update', 'url' => '/api/v1/resources/{id}', 'verb' => 'PUT'],
 		['name' => 'resource#destroy', 'url' => '/api/v1/resources/{id}', 'verb' => 'DELETE'],
+
+		// Widget public de synthèse (salons Element / Matrix)
+		['name' => 'widget#show', 'url' => '/widget/{token}', 'verb' => 'GET'],
 
 		// Flux iCalendar public
 		['name' => 'calendar#feed', 'url' => '/ical/{token}', 'verb' => 'GET'],

@@ -78,6 +78,12 @@
 					:label="t('gestionprojets', 'Identifiant Matrix des utilisateurs ({uid} = identifiant Nextcloud)')" />
 				<NcTextField :value.sync="settings.matrix_element_url"
 					:label="t('gestionprojets', 'URL Element externe (facultatif, si l\'app Element n\'est pas installée)')" />
+				<NcCheckboxRadioSwitch :checked.sync="settings.matrix_widget">
+					{{ t('gestionprojets', 'Épingler un widget de synthèse du projet (lecture seule) dans les salons') }}
+				</NcCheckboxRadioSwitch>
+				<p class="gp-hint">
+					{{ t('gestionprojets', 'Le widget est accessible par un lien secret propre à chaque projet (avancement, jalons, échéances, tâches terminées) afin de s\'afficher dans Element quel que soit son domaine. Il ne montre ni description, ni commentaire, ni fichier.') }}
+				</p>
 				<p>{{ t('gestionprojets', 'Événements publiés dans les salons') }}</p>
 				<div class="gp-admin__days">
 					<NcCheckboxRadioSwitch v-for="ev in matrixEvents"

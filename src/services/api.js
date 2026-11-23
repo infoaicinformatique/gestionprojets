@@ -16,6 +16,8 @@ export const api = {
 	projectStats: (id) => unwrap(axios.get(base(`/projects/${id}/stats`))),
 	createTalkRoom: (id) => unwrap(axios.post(base(`/projects/${id}/talk`))),
 	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
+	addMatrixWidget: (id) => unwrap(axios.post(base(`/projects/${id}/matrix/widget`))),
+	regenerateWidget: (id) => unwrap(axios.post(base(`/projects/${id}/widget-token`))),
 	unlinkMatrix: (id) => unwrap(axios.delete(base(`/projects/${id}/matrix`))),
 	regenerateCalendar: (id) => unwrap(axios.post(base(`/projects/${id}/calendar-token`))),
 	projectEvents: (id, params = {}) => unwrap(axios.get(base(`/projects/${id}/events`), { params })),
