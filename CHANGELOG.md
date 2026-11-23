@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.9.0 — 2026-11-23
+
+- **Cospend** : projet de dépenses créé ou associé, équipe ajoutée comme membres et partages selon le rôle ;
+  dépenses ajoutées au coût du projet (indicateur coût / budget, santé, rapport par e-mail), carte Dépenses dans la
+  synthèse, dépenses saisies depuis une tâche et rattachées à celle-ci
+
 ## 1.8.0 — 2026-11-23
 
 - **Text** : éditeur riche des descriptions de tâches et de projets ; documents de projet créés à partir de modèles

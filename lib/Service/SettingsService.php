@@ -29,6 +29,7 @@ class SettingsService {
 		'notes_integration' => true,
 		'photos_integration' => true,
 		'text_integration' => true,
+		'cospend_integration' => true,
 		'collectives_integration' => true,
 		'forms_integration' => true,
 		'tables_integration' => true,

@@ -67,6 +67,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.text_integration">
 				{{ t('gestionprojets', 'Text : éditeur riche des descriptions et documents de projet à partir de modèles') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.cospend_integration">
+				{{ t('gestionprojets', 'Cospend : dépenses du projet ajoutées au coût et au budget, saisie depuis les tâches') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.photos_integration">
 				{{ t('gestionprojets', 'Photos : album collaboratif du projet partagé avec l\'équipe') }}
 			</NcCheckboxRadioSwitch>

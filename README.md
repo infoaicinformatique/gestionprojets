@@ -75,7 +75,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
 | Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
-| Formulaires | Formulaire de demandes par projet : chaque réponse crée une tâche |
+| Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
 | Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact |
 | Mail | Rapport d'avancement par e-mail, écriture à l'équipe via Mail, création de tâches depuis un e-mail |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
@@ -83,6 +83,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
+| Cospend | Dépenses du projet ajoutées au coût et au budget, saisies depuis les tâches ; équipe synchronisée |
 | Photos | Album collaboratif du projet alimenté par les images jointes, partagé avec l'équipe |
 | Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
@@ -109,7 +110,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
   « Projet : … » ; l'événement devient une tâche du projet (titre, dates, contenu de l'e-mail en description).
   La création d'événements dans l'application Agenda crée de même une tâche.
 
-## Intégration Formulaires
+## Intégration Formulaires (Forms)
 
 - **Créer un formulaire de demandes** (menu ⋯ du projet) : un formulaire « Demandes – <projet> » est créé avec les
   questions Objet de la demande, Description, Priorité et Échéance souhaitée, et partagé (droit de répondre) avec
@@ -188,6 +189,24 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration Cospend
+
+- **Suivi des dépenses** (menu ⋯ du projet, gestionnaires) : « Créer le suivi des dépenses » crée un projet Cospend
+  du même nom, avec des catégories adaptées (prestations, matériel, logiciels et licences, déplacements, hébergement
+  et repas, impression et communication, divers) et la devise de l'application ; on peut aussi associer un projet
+  Cospend existant auquel on a accès.
+- **Équipe synchronisée** : chaque personne de l'équipe (groupes développés) devient membre du projet Cospend, qui lui
+  est partagé selon son rôle (gestionnaire : mainteneur, membre : participant, lecteur : observateur).
+  « Synchroniser l'équipe avec Cospend » ajoute les nouveaux venus.
+- **Coût du projet** : les dépenses (hors remboursements entre membres) s'ajoutent au coût du temps passé dans
+  l'indicateur coût / budget et la santé du projet. La synthèse affiche une carte **Dépenses** (total, part du budget,
+  répartition par catégorie, dernières dépenses) et le rapport d'avancement par e-mail mentionne les dépenses.
+- **Dépenses d'une tâche** (onglet Temps de la tâche) : « Ajouter » enregistre une dépense dans Cospend avec le lien
+  de la tâche en commentaire, ce qui la rattache à la tâche. Par défaut elle est imputée à celui qui l'a payée
+  (pas de dette entre collègues) ; on peut la répartir entre plusieurs membres.
+
+![Dépenses du projet](docs/screenshots/expenses.png)
 
 ## Intégration Text et Photos
 

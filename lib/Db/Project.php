@@ -36,6 +36,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setPhotosAlbum(string|null $photosAlbum)
  * @method string|null getPhotosOwner()
  * @method void setPhotosOwner(string|null $photosOwner)
+ * @method string|null getCospendProjectId()
+ * @method void setCospendProjectId(string|null $cospendProjectId)
  * @method int|null getFormId()
  * @method void setFormId(int|null $formId)
  * @method string|null getFormHash()
@@ -83,6 +85,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $formId = null;
 	protected $photosAlbum = null;
 	protected $photosOwner = null;
+	protected $cospendProjectId = null;
 	protected $formHash = null;
 	protected $tableId = null;
 	protected $collectivePath = null;
@@ -111,6 +114,7 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('formId', 'integer');
 		$this->addType('photosAlbum', 'string');
 		$this->addType('photosOwner', 'string');
+		$this->addType('cospendProjectId', 'string');
 		$this->addType('formHash', 'string');
 		$this->addType('tableId', 'integer');
 		$this->addType('collectivePath', 'string');
@@ -140,6 +144,7 @@ class Project extends Entity implements JsonSerializable {
 			'formId' => $this->formId,
 			'photosAlbum' => $this->photosAlbum,
 			'photosOwner' => $this->photosOwner,
+			'cospendProjectId' => $this->cospendProjectId,
 			'tableId' => $this->tableId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,

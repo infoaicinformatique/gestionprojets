@@ -19,6 +19,7 @@
 - Talk : conversation par projet avec bot de publication des événements
 - Text : éditeur riche des descriptions et documents de projet à partir de modèles
 - Photos : galerie et album collaboratif du projet
+- Cospend : dépenses du projet intégrées au coût et au budget, saisies depuis les tâches
 - Tâches : liste de tâches CalDAV par projet (application Tâches), modifiable
 - Notes : notes de projet et comptes rendus, actions converties en tâches
 - Contacts : parties prenantes du projet, projets en commun dans le menu contact
@@ -29,7 +30,7 @@
 - Deck : import d'un tableau et synchronisation d'un projet vers un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.8.0</version>
+	<version>1.9.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>

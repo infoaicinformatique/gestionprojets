@@ -29,6 +29,7 @@ class ReportService {
 		private IUserManager $userManager,
 		private IMailer $mailer,
 		private Defaults $defaults,
+		private CospendService $cospend,
 	) {
 	}
 
@@ -93,6 +94,13 @@ class ReportService {
 		$item('Avancement : ' . (int)$s['progress'] . ' %' . $planned, 'Avancement : <strong>' . (int)$s['progress'] . ' %</strong>' . $planned);
 		$item('Tâches terminées : ' . (int)$s['done'] . ' / ' . (int)$s['total']);
 		$item('En retard : ' . (int)$s['overdue'] . ' · bloquées : ' . (int)$s['blocked']);
+		$expenses = $this->cospend->getExpenses($project);
+		if ($expenses !== null) {
+			$currency = $expenses['currency'] === 'EUR' ? '€' : (string)$expenses['currency'];
+			$money = static fn (float $v) => number_format($v, 2, ',', "\u{202F}") . "\u{00A0}" . $currency;
+			$budget = $project->getBudget() ? ' (' . (int)round($expenses['total'] / (float)$project->getBudget() * 100) . ' % du budget de ' . $money((float)$project->getBudget()) . ')' : '';
+			$item('Dépenses : ' . $money($expenses['total']) . $budget, 'Dépenses : <strong>' . htmlspecialchars($money($expenses['total'])) . '</strong>' . htmlspecialchars($budget));
+		}
 
 		$section = function (string $title, array $items, callable $line) use ($t, $item): void {
 			if ($items === []) {

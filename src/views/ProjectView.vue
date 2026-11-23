@@ -113,6 +113,30 @@
 							</template>
 							{{ t('gestionprojets', 'Dissocier le formulaire') }}
 						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.cospendEnabled && !project.cospendProjectId" :close-after-click="true" :disabled="cospendSyncing" @click="createCospend">
+							<template #icon>
+								<CashMultipleIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer le suivi des dépenses (Cospend)') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.cospendEnabled && !project.cospendProjectId" :close-after-click="true" @click="showCospendPicker = true">
+							<template #icon>
+								<LinkVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Associer un projet Cospend existant…') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && store.config.cospendEnabled && project.cospendProjectId" :close-after-click="true" :disabled="cospendSyncing" @click="syncCospend">
+							<template #icon>
+								<AccountSyncIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Synchroniser l\'équipe avec Cospend') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.cospendProjectId" :close-after-click="true" @click="unlinkCospend">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier le projet Cospend') }}
+						</NcActionButton>
 						<NcActionButton v-if="store.config.photosEnabled && project.isFolderOwner" :close-after-click="true" :disabled="photosSyncing" @click="syncPhotos">
 							<template #icon>
 								<ImageAlbumIcon :size="20" />
@@ -274,6 +298,23 @@
 				</div>
 			</div>
 		</NcDialog>
+		<NcDialog v-if="showCospendPicker" :name="t('gestionprojets', 'Associer un projet Cospend')" @closing="showCospendPicker = false">
+			<div class="gp-modal">
+				<p class="gp-muted">
+					{{ t('gestionprojets', 'Les dépenses du projet Cospend s\'ajouteront au coût du projet. L\'équipe y sera ajoutée comme membres.') }}
+				</p>
+				<NcSelect v-model="pickedCospend"
+					:options="cospendProjects"
+					label="name"
+					:loading="cospendLoading"
+					:input-label="t('gestionprojets', 'Projet Cospend')" />
+				<div class="gp-modal__actions">
+					<NcButton type="primary" :disabled="!pickedCospend" @click="linkCospend">
+						{{ t('gestionprojets', 'Associer') }}
+					</NcButton>
+				</div>
+			</div>
+		</NcDialog>
 		<DeckImportModal v-if="showDeckImport" :project-id="project.id" @close="showDeckImport = false" @done="onDeckImported" />
 		<ProjectFormModal v-if="showEdit" :project="project" @close="showEdit = false" @saved="showEdit = false" />
 	</div>
@@ -320,6 +361,8 @@ import ReportModal from '../components/ReportModal.vue'
 import EmailIcon from 'vue-material-design-icons/Email.vue'
 import AppsIcon from 'vue-material-design-icons/Apps.vue'
 import ImageAlbumIcon from 'vue-material-design-icons/ImageAlbum.vue'
+import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
+import { createProject as createCospendProject, listProjects as listCospendProjects, syncTeam as syncCospendTeam } from '../services/cospend.js'
 import { createAlbum, addImages } from '../services/photos.js'
 import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
 import EmailFastIcon from 'vue-material-design-icons/EmailFast.vue'
@@ -357,7 +400,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -367,7 +410,7 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false, photosSyncing: false }
+		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false, photosSyncing: false, cospendSyncing: false, showCospendPicker: false, cospendProjects: [], cospendLoading: false, pickedCospend: null }
 	},
 	computed: {
 		project() {
@@ -391,6 +434,7 @@ export default {
 			const c = store.config
 			return [
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
+				p.cospendUrl && c.cospendEnabled && { id: 'cospend', label: this.t('gestionprojets', 'Dépenses (Cospend)'), href: p.cospendUrl, icon: CashMultipleIcon },
 				p.photosUrl && c.photosEnabled && { id: 'photos', label: this.t('gestionprojets', 'Album Photos'), href: p.photosUrl, icon: ImageAlbumIcon },
 				p.collectiveUrl && c.collectivesEnabled && { id: 'collectives', label: this.t('gestionprojets', 'Documentation (Collectives)'), href: p.collectiveUrl, icon: BookOpenPageVariantIcon },
 				p.deckUrl && c.deckEnabled && { id: 'deck', label: this.t('gestionprojets', 'Tableau Deck'), href: p.deckUrl, icon: CardsIcon },
@@ -433,6 +477,12 @@ export default {
 			this.formsLoading = true
 			listForms().then((list) => { this.forms = list }).catch(() => showError(this.t('gestionprojets', 'Impossible de lire les formulaires')))
 				.finally(() => { this.formsLoading = false })
+		},
+		showCospendPicker(v) {
+			if (!v) return
+			this.cospendLoading = true
+			listCospendProjects().then((list) => { this.cospendProjects = list }).catch(() => showError(this.t('gestionprojets', 'Impossible de lire les projets Cospend')))
+				.finally(() => { this.cospendLoading = false })
 		},
 		showCollectivePicker(v) {
 			if (v) listCollectives().then((list) => { this.collectives = list }).catch(() => showError(this.t('gestionprojets', 'Impossible de lire les collectifs')))
@@ -550,6 +600,59 @@ export default {
 			} finally {
 				this.tableSyncing = false
 			}
+		},
+		/**
+		 * Ajoute l'équipe au projet Cospend (membres et partages) puis l'associe au projet.
+		 */
+		async attachCospend(cospendId, created) {
+			this.cospendSyncing = true
+			try {
+				const team = await api.getTeam(store.project.id)
+				const { members } = await syncCospendTeam(cospendId, team)
+				store.project = await api.setCospend(store.project.id, cospendId)
+				showSuccess(created
+					? this.t('gestionprojets', 'Projet Cospend créé et partagé avec l\'équipe ({n} membres)', { n: team.length })
+					: this.n('gestionprojets', 'Projet Cospend associé ({n} membre ajouté)', 'Projet Cospend associé ({n} membres ajoutés)', members, { n: members }))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Association du projet Cospend impossible')))
+			} finally {
+				this.cospendSyncing = false
+			}
+		},
+		async createCospend() {
+			let id
+			try {
+				id = await createCospendProject(store.project, store.config.currency)
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Création du projet Cospend impossible')))
+				return
+			}
+			await this.attachCospend(id, true)
+		},
+		async linkCospend() {
+			const p = this.pickedCospend
+			this.showCospendPicker = false
+			this.pickedCospend = null
+			await this.attachCospend(p.id, false)
+		},
+		async syncCospend() {
+			this.cospendSyncing = true
+			try {
+				const { members, shares } = await syncCospendTeam(store.project.cospendProjectId, await api.getTeam(store.project.id))
+				showSuccess(members || shares
+					? this.t('gestionprojets', 'Cospend : {m} membre(s) et {s} partage(s) ajoutés', { m: members, s: shares })
+					: this.t('gestionprojets', 'Cospend : l\'équipe est déjà à jour'))
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation avec Cospend impossible')))
+			} finally {
+				this.cospendSyncing = false
+			}
+		},
+		async unlinkCospend() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier le projet Cospend ? Ses dépenses ne seront plus comptées dans le coût du projet. Il n\'est pas supprimé.'))) return
+			store.project = await api.setCospend(store.project.id, null)
+			actions.touch()
 		},
 		async createCollective() {
 			try {
