@@ -23,6 +23,13 @@ class SettingsService {
 		'hours_per_day' => 7.0,
 		'working_days' => [1, 2, 3, 4, 5],
 		'reminder_days' => 1,
+		// Intégration Element / Matrix
+		'matrix_enabled' => false,
+		'matrix_homeserver' => '',
+		'matrix_user_template' => '@{uid}:example.com',
+		'matrix_element_url' => '',
+		'matrix_events' => ['task_created', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+			'member_added', 'task_overdue', 'project_status'],
 	];
 
 	public function __construct(
@@ -57,15 +64,34 @@ class SettingsService {
 				is_float($default) => max(0.5, min(24.0, (float)$v)),
 				is_int($default) => max(0, (int)$v),
 				is_array($default) => array_values(array_filter((array)$v, static fn ($x) => $x !== '' && $x !== null)),
-				default => trim((string)$v) !== '' ? trim((string)$v) : $default,
+				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') ? trim((string)$v) : $default,
 			};
 		}
 		$current['working_days'] = array_values(array_unique(array_map('intval', array_filter(
 			$current['working_days'], static fn ($d) => (int)$d >= 0 && (int)$d <= 6
 		))));
 		$current['folder_root'] = trim(str_replace(['..', '\\'], '', (string)$current['folder_root']), '/') ?: 'Projets';
+		$current['matrix_homeserver'] = rtrim((string)$current['matrix_homeserver'], '/');
+		if (array_key_exists('matrix_token', $values) && is_string($values['matrix_token']) && $values['matrix_token'] !== '') {
+			// Le jeton est stocké à part, marqué sensible, et n'est jamais renvoyé au navigateur
+			$this->appConfig->setValueString(Application::APP_ID, 'matrix_token', trim($values['matrix_token']), false, true);
+		}
+		if (!empty($values['matrix_token_clear'])) {
+			$this->appConfig->deleteKey(Application::APP_ID, 'matrix_token');
+		}
 		$this->appConfig->setValueString(Application::APP_ID, 'settings', json_encode($current));
-		return $current;
+		return $this->getPublic();
+	}
+
+	/**
+	 * Paramètres renvoyés à l'interface d'administration (sans le jeton Matrix).
+	 */
+	public function getPublic(): array {
+		return $this->getAll() + ['matrix_token_set' => $this->getMatrixToken() !== ''];
+	}
+
+	public function getMatrixToken(): string {
+		return $this->appConfig->getValueString(Application::APP_ID, 'matrix_token', '');
 	}
 
 	public function canCreateProjects(string $userId): bool {

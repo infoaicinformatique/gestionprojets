@@ -31,6 +31,7 @@ class MemberService {
 		private EventService $events,
 		private NotificationService $notifications,
 		private ITimeFactory $time,
+		private MatrixService $matrix,
 	) {
 	}
 
@@ -69,6 +70,7 @@ class MemberService {
 		]);
 		$recipients = $type === 'user' ? [$principal] : $this->principals->expandMembers([$member]);
 		$this->notifications->notify($recipients, 'member_added', $project, null, $userId, ['role' => $role]);
+		$this->matrix->syncMembers($project, $recipients);
 		return $data;
 	}
 

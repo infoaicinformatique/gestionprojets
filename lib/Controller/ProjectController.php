@@ -79,6 +79,16 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function matrix(int $id, ?string $room = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setupMatrixRoom($id, $this->uid(), $room));
+	}
+
+	#[NoAdminRequired]
+	public function unlinkMatrix(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->unlinkMatrixRoom($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
 	public function regenerateCalendar(int $id): JSONResponse {
 		return $this->handle(fn () => ['calendarUrl' => $this->projects->regenerateCalendarToken($id, $this->uid())]);
 	}

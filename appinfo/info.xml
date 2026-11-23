@@ -15,8 +15,9 @@
 - Pièces jointes stockées dans Nextcloud Files (dossier de projet partagé automatiquement)
 - Commentaires, notifications, flux d'activité, widget Tableau de bord, recherche unifiée,
   aperçus de liens (Smart Picker), salon Talk par projet et flux iCalendar
+- Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.0.0</version>
+	<version>1.1.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>

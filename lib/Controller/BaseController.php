@@ -6,6 +6,7 @@ namespace OCA\GestionProjets\Controller;
 
 use Closure;
 use OCA\GestionProjets\AppInfo\Application;
+use OCA\GestionProjets\Exception\ExternalServiceException;
 use OCA\GestionProjets\Exception\ForbiddenException;
 use OCA\GestionProjets\Exception\NotFoundException;
 use OCA\GestionProjets\Exception\ValidationException;
@@ -45,6 +46,9 @@ abstract class BaseController extends Controller {
 			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		} catch (ValidationException|\InvalidArgumentException $e) {
 			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (ExternalServiceException $e) {
+			$this->logger->warning($e->getMessage(), ['exception' => $e, 'app' => Application::APP_ID]);
+			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_BAD_GATEWAY);
 		} catch (\Throwable $e) {
 			$this->logger->error($e->getMessage(), ['exception' => $e, 'app' => Application::APP_ID]);
 			return new JSONResponse(['message' => 'Erreur interne du serveur'], Http::STATUS_INTERNAL_SERVER_ERROR);

@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.1.0 — 2026-11-23
+
+- Intégration **Element / Matrix** : création ou association d'un salon par projet, invitation automatique
+  des membres (groupes compris), publication des événements choisis (tâches, statuts, commentaires,
+  pièces jointes, membres, retards et échéances), ouverture du salon dans l'app Element de Nextcloud
+- Paramètres d'administration Matrix avec test de connexion ; jeton stocké comme valeur sensible
+- Statut des phases déduit de leurs sous-tâches
+
 ## 1.0.0 — 2026-11-23
 
 Première version.

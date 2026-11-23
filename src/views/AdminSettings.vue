@@ -62,6 +62,39 @@
 				{{ t('gestionprojets', 'Permettre la création d\'une conversation Talk par projet') }}
 			</NcCheckboxRadioSwitch>
 
+			<h3>{{ t('gestionprojets', 'Element / Matrix') }}</h3>
+			<p class="gp-hint">
+				{{ t('gestionprojets', 'Un compte « bot » Matrix crée un salon par projet, y invite les membres et y publie les événements choisis. Les salons s\'ouvrent dans l\'application Element de Nextcloud si elle est installée.') }}
+			</p>
+			<NcCheckboxRadioSwitch :checked.sync="settings.matrix_enabled">
+				{{ t('gestionprojets', 'Activer l\'intégration Element / Matrix') }}
+			</NcCheckboxRadioSwitch>
+			<template v-if="settings.matrix_enabled">
+				<NcTextField :value.sync="settings.matrix_homeserver"
+					:label="t('gestionprojets', 'URL du serveur Matrix (ex. https://matrix.exemple.fr)')" />
+				<NcPasswordField :value.sync="matrixToken"
+					:label="settings.matrix_token_set ? t('gestionprojets', 'Jeton d\'accès du bot (déjà enregistré — laisser vide pour le conserver)') : t('gestionprojets', 'Jeton d\'accès du bot')" />
+				<NcTextField :value.sync="settings.matrix_user_template"
+					:label="t('gestionprojets', 'Identifiant Matrix des utilisateurs ({uid} = identifiant Nextcloud)')" />
+				<NcTextField :value.sync="settings.matrix_element_url"
+					:label="t('gestionprojets', 'URL Element externe (facultatif, si l\'app Element n\'est pas installée)')" />
+				<p>{{ t('gestionprojets', 'Événements publiés dans les salons') }}</p>
+				<div class="gp-admin__days">
+					<NcCheckboxRadioSwitch v-for="ev in matrixEvents"
+						:key="ev.id"
+						:checked="settings.matrix_events.includes(ev.id)"
+						@update:checked="toggleEvent(ev.id, $event)">
+						{{ ev.label }}
+					</NcCheckboxRadioSwitch>
+				</div>
+				<div class="gp-admin__row">
+					<NcButton :disabled="testing" @click="testMatrix">
+						{{ t('gestionprojets', 'Tester la connexion') }}
+					</NcButton>
+					<span v-if="testResult" :class="testResult.ok ? 'gp-ok' : 'gp-ko'">{{ testResult.text }}</span>
+				</div>
+			</template>
+
 			<NcButton type="primary" :disabled="saving" @click="save">
 				{{ t('gestionprojets', 'Enregistrer') }}
 			</NcButton>
@@ -70,19 +103,36 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcSettingsSection, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcPasswordField, NcSelect, NcSettingsSection, NcTextField } from '@nextcloud/vue'
 import { loadState } from '@nextcloud/initial-state'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { api, errorMessage } from '../services/api.js'
 
 export default {
 	name: 'AdminSettings',
-	components: { NcButton, NcCheckboxRadioSwitch, NcSelect, NcSettingsSection, NcTextField },
+	components: { NcButton, NcCheckboxRadioSwitch, NcPasswordField, NcSelect, NcSettingsSection, NcTextField },
 	data() {
 		return {
 			settings: loadState('gestionprojets', 'admin-settings'),
 			groups: loadState('gestionprojets', 'groups', []),
 			saving: false,
+			testing: false,
+			testResult: null,
+			matrixToken: '',
+			matrixEvents: [
+				{ id: 'task_created', label: 'Tâche créée' },
+				{ id: 'task_status', label: 'Changement de statut' },
+				{ id: 'task_rescheduled', label: 'Replanification' },
+				{ id: 'task_assigned', label: 'Affectation' },
+				{ id: 'task_deleted', label: 'Tâche supprimée' },
+				{ id: 'comment_added', label: 'Commentaire' },
+				{ id: 'attachment_added', label: 'Pièce jointe' },
+				{ id: 'time_logged', label: 'Temps saisi' },
+				{ id: 'member_added', label: 'Nouveau membre' },
+				{ id: 'project_status', label: 'Statut du projet' },
+				{ id: 'task_due', label: 'Échéance proche' },
+				{ id: 'task_overdue', label: 'Tâche en retard' },
+			],
 			days: [
 				{ id: 1, label: 'Lundi' }, { id: 2, label: 'Mardi' }, { id: 3, label: 'Mercredi' }, { id: 4, label: 'Jeudi' },
 				{ id: 5, label: 'Vendredi' }, { id: 6, label: 'Samedi' }, { id: 0, label: 'Dimanche' },
@@ -96,10 +146,32 @@ export default {
 			else set.delete(id)
 			this.settings.working_days = [...set]
 		},
+		toggleEvent(id, on) {
+			const set = new Set(this.settings.matrix_events)
+			if (on) set.add(id)
+			else set.delete(id)
+			this.settings.matrix_events = [...set]
+		},
+		async testMatrix() {
+			this.testing = true
+			this.testResult = null
+			try {
+				await this.save()
+				const r = await api.testMatrix()
+				this.testResult = { ok: true, text: this.t('gestionprojets', 'Connexion réussie : {id}', { id: r.userId }) }
+			} catch (e) {
+				this.testResult = { ok: false, text: errorMessage(e, this.t('gestionprojets', 'Connexion impossible')) }
+			} finally {
+				this.testing = false
+			}
+		},
 		async save() {
 			this.saving = true
 			try {
-				this.settings = await api.saveAdminSettings(this.settings)
+				const data = { ...this.settings }
+				if (this.matrixToken) data.matrix_token = this.matrixToken
+				this.settings = await api.saveAdminSettings(data)
+				this.matrixToken = ''
 				showSuccess(this.t('gestionprojets', 'Paramètres enregistrés'))
 			} catch (e) {
 				showError(errorMessage(e))
@@ -144,6 +216,16 @@ export default {
 		align-self: flex-start;
 		margin-top: 16px;
 	}
+}
+
+.gp-ok {
+	color: var(--color-success-text, #2d7b41);
+	align-self: center;
+}
+
+.gp-ko {
+	color: var(--color-error-text, #c9302c);
+	align-self: center;
 }
 
 .gp-hint {

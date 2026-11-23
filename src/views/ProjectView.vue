@@ -29,6 +29,12 @@
 					</div>
 				</div>
 				<div class="gp-project__actions">
+					<NcButton v-if="project.matrixUrl" type="secondary" :href="project.matrixUrl" target="_blank">
+						<template #icon>
+							<MatrixIcon :size="20" />
+						</template>
+						{{ t('gestionprojets', 'Element') }}
+					</NcButton>
 					<NcButton v-if="project.talkUrl" type="secondary" :href="project.talkUrl" target="_blank">
 						<template #icon>
 							<ChatIcon :size="20" />
@@ -53,6 +59,24 @@
 								<ChatPlusIcon :size="20" />
 							</template>
 							{{ t('gestionprojets', 'Créer une conversation Talk') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.matrixAvailable && !project.matrixRoomId" :close-after-click="true" @click="createMatrix">
+							<template #icon>
+								<MatrixIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer un salon Element') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.matrixAvailable && !project.matrixRoomId" :close-after-click="true" @click="linkMatrix">
+							<template #icon>
+								<LinkVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Associer un salon Element existant…') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.matrixRoomId" :close-after-click="true" @click="unlinkMatrix">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier le salon Element') }}
 						</NcActionButton>
 						<NcActionButton v-if="project.calendarUrl" :close-after-click="true" @click="copyCalendar">
 							<template #icon>
@@ -119,6 +143,9 @@ import CalendarRangeIcon from 'vue-material-design-icons/CalendarRange.vue'
 import AccountIcon from 'vue-material-design-icons/Account.vue'
 import ChatIcon from 'vue-material-design-icons/Chat.vue'
 import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
+import MatrixIcon from 'vue-material-design-icons/Matrix.vue'
+import LinkVariantIcon from 'vue-material-design-icons/LinkVariant.vue'
+import LinkVariantOffIcon from 'vue-material-design-icons/LinkVariantOff.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
 import PencilIcon from 'vue-material-design-icons/Pencil.vue'
 import CalendarExportIcon from 'vue-material-design-icons/CalendarExport.vue'
@@ -161,7 +188,7 @@ export default {
 	name: 'ProjectView',
 	components: {
 		NcActionButton, NcActions, NcButton, NcEmptyContent, NcLoadingIcon, StatusBadge, ProjectFormModal,
-		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
 	props: {
@@ -241,6 +268,30 @@ export default {
 			} catch (e) {
 				showError(errorMessage(e))
 			}
+		},
+		async createMatrix() {
+			try {
+				store.project = await api.setupMatrix(this.project.id)
+				showSuccess(this.t('gestionprojets', 'Salon Element créé, les membres y ont été invités'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async linkMatrix() {
+			const room = window.prompt(this.t('gestionprojets', 'Identifiant (!abc:serveur) ou alias (#salon:serveur) du salon Element :'))
+			if (!room) return
+			try {
+				store.project = await api.setupMatrix(this.project.id, room.trim())
+				showSuccess(this.t('gestionprojets', 'Salon Element associé'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async unlinkMatrix() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier le salon Element ? Le salon n\'est pas supprimé, mais les événements n\'y seront plus publiés.'))) return
+			store.project = await api.unlinkMatrix(this.project.id)
 		},
 		async copyCalendar() {
 			try {

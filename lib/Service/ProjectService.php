@@ -57,6 +57,7 @@ class ProjectService {
 		private ITimeFactory $time,
 		private IDBConnection $db,
 		private LoggerInterface $logger,
+		private MatrixService $matrix,
 	) {
 	}
 
@@ -85,6 +86,7 @@ class ProjectService {
 		$data['talkUrl'] = $p->getTalkToken()
 			? $this->urlGenerator->getAbsoluteURL('/index.php/call/' . $p->getTalkToken())
 			: null;
+		$data['matrixUrl'] = $this->matrix->roomUrl($p, $userId);
 		return $data;
 	}
 
@@ -100,6 +102,7 @@ class ProjectService {
 			$data['calendarUrl'] = $this->getCalendarUrl($project);
 		}
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
+		$data['matrixAvailable'] = $this->matrix->isConfigured();
 		return $data;
 	}
 
@@ -421,6 +424,26 @@ class ProjectService {
 			$this->events->log($project, null, $userId, 'talk_created', []);
 		}
 		return $this->serialize($project, $userId);
+	}
+
+	/**
+	 * Crée ou associe le salon Element / Matrix du projet.
+	 */
+	public function setupMatrixRoom(int $id, string $userId, ?string $existingRoom): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if ($existingRoom !== null && trim($existingRoom) !== '') {
+			$this->matrix->linkRoom($project, $existingRoom);
+		} elseif (!$project->getMatrixRoomId()) {
+			$this->matrix->createRoom($project);
+		}
+		$this->events->log($project, null, $userId, 'matrix_linked', ['roomId' => $project->getMatrixRoomId()], false);
+		return $this->getDetail($id, $userId);
+	}
+
+	public function unlinkMatrixRoom(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$this->matrix->unlinkRoom($project);
+		return $this->getDetail($id, $userId);
 	}
 
 	public function getCalendarUrl(Project $project): string {

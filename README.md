@@ -72,8 +72,35 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Recherche unifiée | Projets et tâches |
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
 | Talk | Création d'une conversation par projet avec tous les membres |
+| **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Agenda | Abonnement iCalendar (lien secret) aux tâches et jalons d'un projet |
 | Tâches de fond | Rappels d'échéance quotidiens |
+
+## Intégration Element / Matrix
+
+L'application peut associer à chaque projet un **salon Matrix**, consultable dans l'application Nextcloud
+**Element** (`riotchat`) ou dans n'importe quel client Matrix.
+
+- **Créer un salon Element** (menu ⋯ du projet) : le salon est créé et tous les membres du projet y sont
+  invités (les membres des groupes compris). Les personnes ajoutées plus tard au projet sont invitées automatiquement.
+- **Associer un salon existant** : indiquer son identifiant (`!abc:serveur`) ou son alias (`#salon:serveur`).
+- Les événements choisis par l'administrateur sont **publiés dans le salon** : tâche créée, changement de statut,
+  affectation, commentaire, pièce jointe, nouveau membre, statut du projet, tâches en retard ou proches de l'échéance…
+  Chaque message contient un lien vers la tâche.
+- Le bouton **Element** de l'en-tête du projet ouvre directement le salon dans l'app Element de Nextcloud si elle
+  est installée, sinon dans l'Element configuré, sinon via matrix.to.
+
+### Configuration
+1. Sur le serveur Matrix (Synapse…), créer un compte dédié, par exemple `@projets:exemple.fr`, et récupérer son
+   jeton d'accès (Element → Paramètres → Aide et à propos → Avancé → *Jeton d'accès*, ou via l'API de connexion).
+2. Dans *Paramètres d'administration → Gestion de projets → Element / Matrix* :
+   - activer l'intégration, saisir l'URL du serveur Matrix et le jeton (stocké comme valeur sensible, jamais
+     renvoyé au navigateur) ;
+   - définir le modèle d'identifiant Matrix des utilisateurs, `@{uid}:exemple.fr` par défaut. C'est le cas
+     habituel lorsque Synapse authentifie les utilisateurs via le même LDAP ou via Nextcloud (OIDC) ;
+   - choisir les événements à publier, puis cliquer sur **Tester la connexion**.
+3. Si le serveur Matrix est sur le réseau local, Nextcloud doit être autorisé à le joindre :
+   `occ config:system:set allow_local_remote_servers --value=true --type=boolean`.
 
 ## Prérequis
 - Nextcloud **30 à 33**

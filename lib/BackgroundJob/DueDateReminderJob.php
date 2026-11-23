@@ -8,6 +8,7 @@ use OCA\GestionProjets\Db\AssignmentMapper;
 use OCA\GestionProjets\Db\ProjectMapper;
 use OCA\GestionProjets\Db\ResourceMapper;
 use OCA\GestionProjets\Db\TaskMapper;
+use OCA\GestionProjets\Service\MatrixService;
 use OCA\GestionProjets\Service\NotificationService;
 use OCA\GestionProjets\Service\SettingsService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -27,6 +28,7 @@ class DueDateReminderJob extends TimedJob {
 		private ResourceMapper $resourceMapper,
 		private NotificationService $notifications,
 		private SettingsService $settings,
+		private MatrixService $matrix,
 	) {
 		parent::__construct($time);
 		$this->setInterval(3600);
@@ -58,10 +60,11 @@ class DueDateReminderJob extends TimedJob {
 					$users[] = (string)$r->getUserId();
 				}
 			}
+			$subject = $task->getEndDate() < $today ? 'task_overdue' : 'task_due';
 			if ($users !== []) {
-				$subject = $task->getEndDate() < $today ? 'task_overdue' : 'task_due';
 				$this->notifications->notify($users, $subject, $project, $task, '');
 			}
+			$this->matrix->publish($project, $task, '', $subject, []);
 			$task->setRemindedAt($this->time->getTime());
 			$this->taskMapper->update($task);
 		}

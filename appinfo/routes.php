@@ -20,6 +20,8 @@ return [
 		['name' => 'project#stats', 'url' => '/api/v1/projects/{id}/stats', 'verb' => 'GET'],
 		['name' => 'project#duplicate', 'url' => '/api/v1/projects/{id}/duplicate', 'verb' => 'POST'],
 		['name' => 'project#talk', 'url' => '/api/v1/projects/{id}/talk', 'verb' => 'POST'],
+		['name' => 'project#matrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'POST'],
+		['name' => 'project#unlinkMatrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'DELETE'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
 
@@ -80,6 +82,7 @@ return [
 
 		// Administration
 		['name' => 'settings#get', 'url' => '/api/v1/admin/settings', 'verb' => 'GET'],
+		['name' => 'settings#testMatrix', 'url' => '/api/v1/admin/matrix/test', 'verb' => 'POST'],
 		['name' => 'settings#update', 'url' => '/api/v1/admin/settings', 'verb' => 'PUT'],
 	],
 ];

@@ -15,6 +15,8 @@ export const api = {
 	duplicateProject: (id, name, shiftDays) => unwrap(axios.post(base(`/projects/${id}/duplicate`), { name, shiftDays })),
 	projectStats: (id) => unwrap(axios.get(base(`/projects/${id}/stats`))),
 	createTalkRoom: (id) => unwrap(axios.post(base(`/projects/${id}/talk`))),
+	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
+	unlinkMatrix: (id) => unwrap(axios.delete(base(`/projects/${id}/matrix`))),
 	regenerateCalendar: (id) => unwrap(axios.post(base(`/projects/${id}/calendar-token`))),
 	projectEvents: (id, params = {}) => unwrap(axios.get(base(`/projects/${id}/events`), { params })),
 
@@ -82,6 +84,7 @@ export const api = {
 
 	// Administration
 	getAdminSettings: () => unwrap(axios.get(base('/admin/settings'))),
+	testMatrix: () => unwrap(axios.post(base('/admin/matrix/test'))),
 	saveAdminSettings: (data) => unwrap(axios.put(base('/admin/settings'), data)),
 }
 

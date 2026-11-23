@@ -42,6 +42,7 @@ class PageController extends Controller {
 			'hoursPerDay' => $settings['hours_per_day'],
 			'workingDays' => $settings['working_days'],
 			'talkEnabled' => $settings['enable_talk'] && $this->talkBroker->hasBackend(),
+			'matrixEnabled' => (bool)$settings['matrix_enabled'],
 		]);
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');
 		$response = new TemplateResponse(Application::APP_ID, 'main');

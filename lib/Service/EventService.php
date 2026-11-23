@@ -33,6 +33,7 @@ class EventService {
 		private IURLGenerator $urlGenerator,
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
+		private MatrixService $matrix,
 	) {
 	}
 
@@ -55,6 +56,8 @@ class EventService {
 		if ($publish) {
 			$this->publishActivity($project, $task, $userId, $action, $details);
 		}
+		// Publication dans le salon Element / Matrix du projet (selon les événements configurés)
+		$this->matrix->publish($project, $task, $userId, $action, $details);
 		return $event;
 	}
 

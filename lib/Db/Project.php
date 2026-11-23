@@ -32,6 +32,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFolderId(int|null $folderId)
  * @method string|null getFolderOwner()
  * @method void setFolderOwner(string|null $folderOwner)
+ * @method string|null getMatrixRoomId()
+ * @method void setMatrixRoomId(string|null $matrixRoomId)
  * @method string|null getTalkToken()
  * @method void setTalkToken(string|null $talkToken)
  * @method string|null getCalendarToken()
@@ -56,6 +58,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $folderId = null;
 	protected $folderOwner = null;
 	protected $talkToken = null;
+	protected $matrixRoomId = null;
 	protected $calendarToken = null;
 	protected $archived = null;
 	protected $createdAt = null;
@@ -74,6 +77,7 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('folderId', 'integer');
 		$this->addType('folderOwner', 'string');
 		$this->addType('talkToken', 'string');
+		$this->addType('matrixRoomId', 'string');
 		$this->addType('calendarToken', 'string');
 		$this->addType('archived', 'boolean');
 		$this->addType('createdAt', 'integer');
@@ -94,6 +98,7 @@ class Project extends Entity implements JsonSerializable {
 			'ownerId' => $this->ownerId,
 			'folderId' => $this->folderId,
 			'talkToken' => $this->talkToken,
+			'matrixRoomId' => $this->matrixRoomId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,
 			'updatedAt' => $this->updatedAt,

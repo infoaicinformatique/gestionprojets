@@ -25,7 +25,7 @@ class Admin implements ISettings {
 		foreach ($this->groupManager->search('', 200) as $g) {
 			$groups[] = ['id' => $g->getGID(), 'displayName' => $g->getDisplayName()];
 		}
-		$this->initialState->provideInitialState('admin-settings', $this->settings->getAll());
+		$this->initialState->provideInitialState('admin-settings', $this->settings->getPublic());
 		$this->initialState->provideInitialState('groups', $groups);
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-admin');
 		return new TemplateResponse(Application::APP_ID, 'admin');
