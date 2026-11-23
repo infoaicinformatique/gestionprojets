@@ -100,6 +100,8 @@ class ProjectService {
 		$data['labels'] = array_map(static fn ($l) => $l->jsonSerialize(), $this->labelMapper->findBy('project_id', $id));
 		$data['folderPath'] = $this->folders->getFolderPathFor($project, $userId);
 		$data['folderId'] = $project->getFolderId();
+		// Seul le propriétaire du dossier peut ajouter ses fichiers à un album Photos
+		$data['isFolderOwner'] = $project->getFolderOwner() === $userId;
 		if ($data['role'] === PermissionService::ROLE_MANAGER) {
 			$data['calendarUrl'] = $this->getCalendarUrl($project);
 			if ($this->settings->get('matrix_widget')) {
@@ -116,6 +118,13 @@ class ProjectService {
 		$data['formUrl'] = $project->getFormHash() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/forms/' . $project->getFormHash()) : null;
 		$data['formResultsUrl'] = $project->getFormHash() && $data['role'] === PermissionService::ROLE_MANAGER
 			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/forms/' . $project->getFormHash() . '/results') : null;
+		if ($project->getPhotosAlbum()) {
+			// Le propriétaire de l'album le voit dans « Albums », les autres dans « Albums partagés »
+			$data['photosUrl'] = $project->getPhotosOwner() === $userId
+				? $this->urlGenerator->getAbsoluteURL('/index.php/apps/photos/albums/' . rawurlencode((string)$project->getPhotosAlbum()))
+				: $this->urlGenerator->getAbsoluteURL('/index.php/apps/photos/sharedalbums/'
+					. rawurlencode($project->getPhotosAlbum() . ' (' . $project->getPhotosOwner() . ')'));
+		}
 		$data['tableUrl'] = $project->getTableId() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/tables/#/table/' . $project->getTableId()) : null;
 		$data['collectiveUrl'] = $project->getCollectiveId()
 			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/collectives/' . rawurlencode((string)$project->getCollectivePath()))
@@ -533,6 +542,18 @@ class ProjectService {
 		if ($formId) {
 			$this->events->log($project, null, $userId, 'form_linked', [], false);
 		}
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Associe (ou dissocie) l'album collaboratif Photos du projet.
+	 */
+	public function setPhotosAlbum(int $id, string $userId, ?string $album): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MEMBER);
+		$album = $album !== null ? mb_substr(trim($album), 0, 255) : null;
+		$project->setPhotosAlbum($album ?: null);
+		$project->setPhotosOwner($album ? $userId : null);
+		$this->projectMapper->update($project);
 		return $this->getDetail($id, $userId);
 	}
 

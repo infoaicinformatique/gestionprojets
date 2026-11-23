@@ -109,6 +109,11 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function photos(int $id, ?string $album = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setPhotosAlbum($id, $this->uid(), $album));
+	}
+
+	#[NoAdminRequired]
 	public function table(int $id, ?int $tableId = null): JSONResponse {
 		return $this->handle(fn () => $this->projects->setTable($id, $this->uid(), $tableId));
 	}

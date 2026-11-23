@@ -27,6 +27,7 @@ class PageController extends Controller {
 		private IUserSession $userSession,
 		private IBroker $talkBroker,
 		private \OCP\App\IAppManager $appManager,
+		private \OCP\EventDispatcher\IEventDispatcher $dispatcher,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -52,12 +53,20 @@ class PageController extends Controller {
 			'tasksEnabled' => $settings['calendar_integration'] && $settings['tasks_integration'],
 			'tasksAppEnabled' => $this->appManager->isEnabledForUser('tasks'),
 			'notesEnabled' => $settings['notes_integration'] && $this->appManager->isEnabledForUser('notes'),
+			'photosEnabled' => $settings['photos_integration'] && $this->appManager->isEnabledForUser('photos'),
+			'textEnabled' => $settings['text_integration'] && $this->appManager->isEnabledForUser('text'),
 			'mailEnabled' => $this->appManager->isEnabledForUser('mail'),
 			'contactsEnabled' => $this->appManager->isEnabledForUser('contacts'),
 			'formsEnabled' => $settings['forms_integration'] && $this->appManager->isEnabledForUser('forms'),
 			'tablesEnabled' => $settings['tables_integration'] && $this->appManager->isEnabledForUser('tables'),
 			'calendarAppEnabled' => $this->appManager->isEnabledForUser('calendar'),
 		]);
+		// Visionneuse (images, PDF, vidéos, documents) et éditeur riche de l'application Text, s'ils sont installés
+		foreach (['OCA\\Viewer\\Event\\LoadViewer', 'OCA\\Text\\Event\\LoadEditor'] as $eventClass) {
+			if (class_exists($eventClass)) {
+				$this->dispatcher->dispatchTyped(new $eventClass());
+			}
+		}
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');
 		$response = new TemplateResponse(Application::APP_ID, 'main');
 		$csp = new ContentSecurityPolicy();

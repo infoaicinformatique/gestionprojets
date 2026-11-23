@@ -64,6 +64,12 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.tasks_integration" :disabled="!settings.calendar_integration">
 				{{ t('gestionprojets', 'Tâches : publier aussi une liste de tâches CalDAV par projet (application Tâches, modifiable)') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.text_integration">
+				{{ t('gestionprojets', 'Text : éditeur riche des descriptions et documents de projet à partir de modèles') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.photos_integration">
+				{{ t('gestionprojets', 'Photos : album collaboratif du projet partagé avec l\'équipe') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.notes_integration">
 				{{ t('gestionprojets', 'Notes : onglet Notes du projet et conversion des actions en tâches') }}
 			</NcCheckboxRadioSwitch>

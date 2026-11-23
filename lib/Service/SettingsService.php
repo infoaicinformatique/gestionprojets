@@ -27,6 +27,8 @@ class SettingsService {
 		'deck_integration' => true,
 		'tasks_integration' => true,
 		'notes_integration' => true,
+		'photos_integration' => true,
+		'text_integration' => true,
 		'collectives_integration' => true,
 		'forms_integration' => true,
 		'tables_integration' => true,
