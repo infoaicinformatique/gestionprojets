@@ -29,6 +29,8 @@ export const api = {
 	createWhiteboard: (id, title, template, taskId = null) => unwrap(axios.post(base(`/projects/${id}/whiteboards`), { title, template, taskId })),
 	createDocument: (id, title, template, taskId = null) => unwrap(axios.post(base(`/projects/${id}/documents`), { title, template, taskId })),
 	setNewsFeeds: (id, feeds) => unwrap(axios.put(base(`/projects/${id}/news-feeds`), { feeds })),
+	getMeetings: (id) => unwrap(axios.get(base(`/projects/${id}/meetings`))),
+	createMeeting: (id, data) => unwrap(axios.post(base(`/projects/${id}/meetings`), data)),
 	createMap: (id) => unwrap(axios.post(base(`/projects/${id}/map`))),
 	unlinkMap: (id) => unwrap(axios.delete(base(`/projects/${id}/map`))),
 	getPlaces: (id) => unwrap(axios.get(base(`/projects/${id}/places`))),

@@ -4,6 +4,9 @@
 		<p class="gp-muted">
 			{{ t('gestionprojets', 'Clients, fournisseurs, partenaires… issus de vos carnets d\'adresses Nextcloud (Contacts). Ils peuvent recevoir le rapport d\'avancement par e-mail.') }}
 		</p>
+		<p v-if="store.config.contactsAddressbook" class="gp-muted">
+			📇 {{ t('gestionprojets', 'Ils forment le carnet d\'adresses « Projet : {name} », visible dans Contacts et synchronisé sur vos téléphones et logiciels (CardDAV).', { name: projectName }) }}
+		</p>
 		<div v-if="canManage" class="gp-stake__add">
 			<NcSelect v-model="picked"
 				class="gp-stake__picker"
@@ -108,6 +111,9 @@ export default {
 		},
 		subject() {
 			return projectSubject(store.project)
+		},
+		projectName() {
+			return store.project?.name || ''
 		},
 	},
 	created() {

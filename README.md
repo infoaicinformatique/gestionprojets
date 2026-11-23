@@ -76,7 +76,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
 | Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
-| Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact |
+| Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact ; carnet d'adresses CardDAV par projet |
 | Mail / Webmail | Rapport d'avancement par e-mail, écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
@@ -94,9 +94,31 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Cospend | Dépenses du projet ajoutées au coût et au budget, saisies depuis les tâches ; équipe synchronisée |
 | Photos | Album collaboratif du projet alimenté par les images jointes, partagé avec l'équipe |
 | Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
+| Agenda (réunions) | Réunions planifiées depuis le projet dans l'agenda de l'organisateur, invitations envoyées par Nextcloud, prochaines réunions dans la synthèse |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
 | Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
+
+## Réunions (Agenda) et carnet d'adresses (Contacts)
+
+### Réunions du projet
+- Carte **Réunions** de la synthèse → **Planifier une réunion** : objet, date et heure, durée, lieu ou réunion en ligne
+  dans la conversation Talk du projet, ordre du jour, invités (équipe cochée, parties prenantes au choix).
+- La réunion est enregistrée dans **l'agenda personnel** de l'organisateur ; Nextcloud envoie les **invitations**
+  (iMIP) : les comptes Nextcloud la reçoivent dans leur agenda, les personnes extérieures par e-mail, et chacun répond
+  avec son propre agenda. La description contient le lien du projet (et de la conversation Talk).
+- La carte liste les **prochaines réunions du projet** présentes dans vos agendas (90 jours), que vous en soyez
+  l'organisateur ou un invité, avec un lien vers l'événement dans l'application Agenda.
+
+![Réunions du projet](docs/screenshots/meetings.png)
+
+### Carnet d'adresses du projet
+- Chaque projet fournit un carnet d'adresses CardDAV **« Projet : <nom> »** (lecture seule) avec ses **parties
+  prenantes** (nom, e-mail, téléphone, organisation, rôle, notes, lien du projet). Il apparaît dans l'application
+  **Contacts** (groupes « Partie prenante » et nom du projet) et se synchronise sur les téléphones et logiciels
+  (DAVx⁵, iOS, Thunderbird…) comme les autres carnets.
+- Option d'administration : y ajouter l'**équipe** du projet (téléphone, organisation et fonction du profil s'ils
+  ne sont pas privés). Désactivée par défaut, car les comptes figurent déjà dans le carnet « Comptes ».
 
 ## Intégration Mail et Contacts
 

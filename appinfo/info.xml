@@ -22,6 +22,7 @@
 - Analytics : source de données « Gestion de projets » (portefeuille, tâches, temps, dépenses) pour tableaux de bord et graphiques
 - Recognize : étiquettes détectées sur les images du projet, filtre par étiquette dans la galerie
 - News : veille du projet (flux RSS suivis par l'équipe dans News), articles transformés en tâches
+- Agenda : réunions du projet avec invitations ; Contacts : carnet d'adresses CardDAV par projet
 - Talk : commandes du bot (!tâche, !statut, !mes-tâches), tâche à partir d'un message
 - Files : « Joindre à un projet… » et onglet « Projets » de la barre latérale
 - Whiteboard : tableaux blancs collaboratifs du projet (brainstorming, rétrospective, Kanban et frise générés à partir des tâches)
@@ -40,7 +41,7 @@
 - Deck : import d'un tableau et synchronisation d'un projet vers un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.15.0</version>
+	<version>1.16.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>
@@ -82,6 +83,9 @@
 		<calendar-plugins>
 			<plugin>OCA\GestionProjets\DAV\CalendarPlugin</plugin>
 		</calendar-plugins>
+		<address-book-plugins>
+			<plugin>OCA\GestionProjets\DAV\AddressBookPlugin</plugin>
+		</address-book-plugins>
 	</sabre>
 	<navigations>
 		<navigation>

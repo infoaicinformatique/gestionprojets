@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.16.0 — 2026-11-24
+
+- **Agenda** : réunions du projet planifiées dans l'agenda personnel de l'organisateur avec invitations envoyées par
+  Nextcloud (équipe, parties prenantes, lien Talk) ; carte « Réunions » avec les prochaines réunions du projet
+- **Contacts** : carnet d'adresses CardDAV « Projet : <nom> » en lecture seule (parties prenantes, équipe en option),
+  visible dans Contacts et synchronisé sur les appareils
+
 ## 1.15.0 — 2026-11-24
 
 - **Talk** : commandes du bot dans la conversation du projet (`!tâche`, `!statut`, `!mes-tâches`, `!aide`) ;
