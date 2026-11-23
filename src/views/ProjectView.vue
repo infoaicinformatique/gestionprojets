@@ -81,7 +81,7 @@
 							<template #icon>
 								<EmailIcon :size="20" />
 							</template>
-							{{ store.config.mailEnabled ? t('gestionprojets', 'Écrire à l\'équipe (Mail)') : t('gestionprojets', 'Écrire à l\'équipe') }}
+							{{ store.config.webmailEnabled ? t('gestionprojets', 'Écrire à l\'équipe (Webmail)') : store.config.mailEnabled ? t('gestionprojets', 'Écrire à l\'équipe (Mail)') : t('gestionprojets', 'Écrire à l\'équipe') }}
 						</NcActionButton>
 						<NcActionButton v-if="canManage && project.talkUrl" :close-after-click="true" @click="syncTalk">
 							<template #icon>

@@ -4,6 +4,7 @@
 
 - **News** : flux de veille du projet gérés par les gestionnaires, abonnement de chaque membre dans News (dossier
   « Projet - <nom> »), derniers articles dans la synthèse, création de tâche à partir d'un article
+- **Webmail Exchange** : « Écrire à l'équipe » et « Écrire » ouvrent le webmail (application `webmail`) s'il est installé
 - Correctif : date de clôture des sondages
 
 ## 1.12.0 — 2026-11-24
