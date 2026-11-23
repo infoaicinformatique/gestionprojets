@@ -26,6 +26,7 @@ class PageController extends Controller {
 		private ResourceService $resources,
 		private IUserSession $userSession,
 		private IBroker $talkBroker,
+		private \OCP\App\IAppManager $appManager,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -43,6 +44,9 @@ class PageController extends Controller {
 			'workingDays' => $settings['working_days'],
 			'talkEnabled' => $settings['enable_talk'] && $this->talkBroker->hasBackend(),
 			'matrixEnabled' => (bool)$settings['matrix_enabled'],
+			'deckEnabled' => $settings['deck_integration'] && $this->appManager->isEnabledForUser('deck'),
+			'calendarEnabled' => (bool)$settings['calendar_integration'],
+			'calendarAppEnabled' => $this->appManager->isEnabledForUser('calendar'),
 		]);
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');
 		$response = new TemplateResponse(Application::APP_ID, 'main');

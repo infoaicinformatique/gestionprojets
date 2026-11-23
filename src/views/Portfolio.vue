@@ -7,6 +7,12 @@
 				label="label"
 				:reduce="(s) => s.id"
 				:clearable="false" />
+			<NcButton v-if="store.config.canCreateProjects && store.config.deckEnabled" @click="showDeckImport = true">
+				<template #icon>
+					<CardsIcon :size="20" />
+				</template>
+				{{ t('gestionprojets', 'Depuis Deck') }}
+			</NcButton>
 			<NcButton v-if="store.config.canCreateProjects" type="primary" @click="showNew = true">
 				<template #icon>
 					<PlusIcon :size="20" />
@@ -97,6 +103,7 @@
 			</router-link>
 		</div>
 
+		<DeckImportModal v-if="showDeckImport" @close="showDeckImport = false" @done="(id) => { showDeckImport = false; $router.push({ name: 'project', params: { id } }) }" />
 		<ProjectFormModal v-if="showNew" @close="showNew = false" @saved="created" />
 	</div>
 </template>
@@ -108,17 +115,20 @@ import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ProgressBar from '../components/ProgressBar.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
+import DeckImportModal from '../components/DeckImportModal.vue'
+import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import { store } from '../store/index.js'
 import { PROJECT_STATUSES, ROLES } from '../utils/constants.js'
 import { formatDate, todayISO } from '../utils/dates.js'
 
 export default {
 	name: 'Portfolio',
-	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal },
+	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon },
 	data() {
 		return {
 			store,
 			showNew: false,
+			showDeckImport: false,
 			today: todayISO(),
 			statusFilter: 'open',
 			statusOptions: [

@@ -16,8 +16,8 @@
 				{{ t('gestionprojets', 'Aujourd\'hui') }}
 			</NcButton>
 			<span class="spacer" />
-			<span v-if="store.project.calendarUrl" class="gp-muted gp-cal__hint">
-				{{ t('gestionprojets', 'Astuce : abonnez-vous au calendrier du projet dans l\'application Agenda (menu ⋯ du projet).') }}
+			<span v-if="store.config.calendarEnabled" class="gp-muted gp-cal__hint">
+				{{ t('gestionprojets', 'Ce projet apparaît automatiquement dans l\'application Agenda et dans vos clients CalDAV (« Projet : {name} ») ; déplacer un événement y replanifie la tâche.', { name: store.project.name }) }}
 			</span>
 		</div>
 		<div class="gp-cal__grid">

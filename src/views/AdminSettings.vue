@@ -58,6 +58,12 @@
 			</div>
 
 			<h3>{{ t('gestionprojets', 'Intégrations') }}</h3>
+			<NcCheckboxRadioSwitch :checked.sync="settings.calendar_integration">
+				{{ t('gestionprojets', 'Agenda : publier un agenda CalDAV par projet pour ses membres (modifiable par glisser-déposer)') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :checked.sync="settings.deck_integration">
+				{{ t('gestionprojets', 'Deck : import de tableaux et synchronisation des projets vers Deck') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.enable_talk">
 				{{ t('gestionprojets', 'Permettre la création d\'une conversation Talk par projet') }}
 			</NcCheckboxRadioSwitch>

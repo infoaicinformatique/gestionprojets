@@ -94,6 +94,11 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function deck(int $id, ?int $boardId = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setDeckBoard($id, $this->uid(), $boardId));
+	}
+
+	#[NoAdminRequired]
 	public function unlinkMatrix(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->unlinkMatrixRoom($id, $this->uid()));
 	}

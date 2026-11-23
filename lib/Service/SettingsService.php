@@ -23,6 +23,8 @@ class SettingsService {
 		'hours_per_day' => 7.0,
 		'working_days' => [1, 2, 3, 4, 5],
 		'reminder_days' => 1,
+		'calendar_integration' => true,
+		'deck_integration' => true,
 		// Intégration Element / Matrix
 		'matrix_enabled' => false,
 		'matrix_homeserver' => '',
