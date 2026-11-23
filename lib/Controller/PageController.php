@@ -66,6 +66,7 @@ class PageController extends Controller {
 			'cospendEnabled' => $settings['cospend_integration'] && $this->appManager->isEnabledForUser('cospend'),
 			'textEnabled' => $settings['text_integration'] && $this->appManager->isEnabledForUser('text'),
 			'mailEnabled' => $this->appManager->isEnabledForUser('mail'),
+			'webmailEnabled' => $this->appManager->isEnabledForUser('webmail'),
 			'contactsEnabled' => $this->appManager->isEnabledForUser('contacts'),
 			'formsEnabled' => $settings['forms_integration'] && $this->appManager->isEnabledForUser('forms'),
 			'tablesEnabled' => $settings['tables_integration'] && $this->appManager->isEnabledForUser('tables'),

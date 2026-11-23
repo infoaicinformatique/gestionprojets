@@ -77,7 +77,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
 | Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
 | Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact |
-| Mail | Rapport d'avancement par e-mail, écriture à l'équipe via Mail, création de tâches depuis un e-mail |
+| Mail / Webmail | Rapport d'avancement par e-mail, écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
@@ -111,11 +111,19 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
   et les parties prenantes, ajoutez un message. Le rapport (avancement réel/prévu, retards, échéances, jalons, tâches
   terminées, lien vers le projet) est envoyé par le serveur de messagerie de Nextcloud, destinataires en copie cachée ;
   les réponses reviennent à l'expéditeur.
-- **Écrire à l'équipe** et **Écrire** à une partie prenante : ouvre l'éditeur de l'application **Mail** de Nextcloud
-  pré-rempli (destinataires, objet « [CODE] Projet », lien), ou votre client de messagerie si Mail n'est pas installé.
+- **Écrire à l'équipe** et **Écrire** à une partie prenante : ouvre un nouveau message pré-rempli (destinataires,
+  objet « [CODE] Projet », lien) dans le **webmail Exchange** (application `webmail`) s'il est installé, sinon dans
+  l'application **Mail** de Nextcloud, sinon dans votre client de messagerie.
+- **Webmail Exchange** : « ⋯ Plus » → « Une tâche de projet… » sur un message crée une tâche dans un projet (objet,
+  expéditeur, texte, lien vers le message) et range ses pièces jointes dans le dossier partagé du projet (`E-mails`),
+  rattachées à la tâche.
 - **Créer une tâche depuis un e-mail** : dans Mail, l'action « Créer un événement » permet de choisir l'agenda
   « Projet : … » ; l'événement devient une tâche du projet (titre, dates, contenu de l'e-mail en description).
   La création d'événements dans l'application Agenda crée de même une tâche.
+
+### Chat (Element)
+Le panneau « Nextcloud » des salons du chat Element (dépôt `element`) propose une tuile **Projets** : projets en cours,
+tâches ouvertes par statut, partage d'un lien dans le salon et création d'une tâche annoncée dans le salon.
 
 ## Intégration Formulaires (Forms)
 
