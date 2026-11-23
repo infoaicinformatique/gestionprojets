@@ -114,6 +114,11 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function bookmarks(int $id, ?int $folderId = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setBookmarks($id, $this->uid(), $folderId));
+	}
+
+	#[NoAdminRequired]
 	public function cospend(int $id, ?string $cospendId = null): JSONResponse {
 		return $this->handle(fn () => $this->projects->setCospend($id, $this->uid(), $cospendId));
 	}

@@ -38,6 +38,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setPhotosOwner(string|null $photosOwner)
  * @method string|null getCospendProjectId()
  * @method void setCospendProjectId(string|null $cospendProjectId)
+ * @method int|null getBookmarksFolderId()
+ * @method void setBookmarksFolderId(int|null $bookmarksFolderId)
+ * @method string|null getBookmarksOwner()
+ * @method void setBookmarksOwner(string|null $bookmarksOwner)
  * @method int|null getFormId()
  * @method void setFormId(int|null $formId)
  * @method string|null getFormHash()
@@ -86,6 +90,8 @@ class Project extends Entity implements JsonSerializable {
 	protected $photosAlbum = null;
 	protected $photosOwner = null;
 	protected $cospendProjectId = null;
+	protected $bookmarksFolderId = null;
+	protected $bookmarksOwner = null;
 	protected $formHash = null;
 	protected $tableId = null;
 	protected $collectivePath = null;
@@ -115,6 +121,8 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('photosAlbum', 'string');
 		$this->addType('photosOwner', 'string');
 		$this->addType('cospendProjectId', 'string');
+		$this->addType('bookmarksFolderId', 'integer');
+		$this->addType('bookmarksOwner', 'string');
 		$this->addType('formHash', 'string');
 		$this->addType('tableId', 'integer');
 		$this->addType('collectivePath', 'string');
@@ -145,6 +153,8 @@ class Project extends Entity implements JsonSerializable {
 			'photosAlbum' => $this->photosAlbum,
 			'photosOwner' => $this->photosOwner,
 			'cospendProjectId' => $this->cospendProjectId,
+			'bookmarksFolderId' => $this->bookmarksFolderId,
+			'bookmarksOwner' => $this->bookmarksOwner,
 			'tableId' => $this->tableId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,

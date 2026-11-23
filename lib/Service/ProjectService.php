@@ -61,6 +61,7 @@ class ProjectService {
 		private TalkService $talk,
 		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
 		private CospendService $cospend,
+		private \OCA\GestionProjets\Db\CredentialMapper $credentialMapper,
 	) {
 	}
 
@@ -126,6 +127,9 @@ class ProjectService {
 				: $this->urlGenerator->getAbsoluteURL('/index.php/apps/photos/sharedalbums/'
 					. rawurlencode($project->getPhotosAlbum() . ' (' . $project->getPhotosOwner() . ')'));
 		}
+		$data['bookmarksUrl'] = $project->getBookmarksFolderId()
+			? $this->urlGenerator->getAbsoluteURL('/index.php/apps/bookmarks/folders/' . $project->getBookmarksFolderId())
+			: null;
 		$data['cospendUrl'] = $project->getCospendProjectId() ? $this->cospend->projectUrl((string)$project->getCospendProjectId()) : null;
 		$data['tableUrl'] = $project->getTableId() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/tables/#/table/' . $project->getTableId()) : null;
 		$data['collectiveUrl'] = $project->getCollectiveId()
@@ -286,6 +290,7 @@ class ProjectService {
 			$this->eventMapper->deleteBy('project_id', $id);
 			$this->labelMapper->deleteBy('project_id', $id);
 			$this->stakeholderMapper->deleteBy('project_id', $id);
+			$this->credentialMapper->deleteBy('project_id', $id);
 			$this->taskMapper->deleteByProject($id);
 			$this->memberMapper->deleteByProject($id);
 			$this->projectMapper->delete($project);
@@ -606,6 +611,21 @@ class ProjectService {
 		}
 		usort($users, static fn ($a, $b) => strcasecmp($a['displayName'], $b['displayName']));
 		return $users;
+	}
+
+	/**
+	 * Associe (ou dissocie) le dossier de signets du projet (application Bookmarks).
+	 */
+	public function setBookmarks(int $id, string $userId, ?int $folderId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$had = $project->getBookmarksFolderId();
+		$project->setBookmarksFolderId($folderId ?: null);
+		$project->setBookmarksOwner($folderId ? $userId : null);
+		$this->projectMapper->update($project);
+		if ($folderId && !$had) {
+			$this->events->log($project, null, $userId, 'bookmarks_linked', [], false);
+		}
+		return $this->getDetail($id, $userId);
 	}
 
 	/**

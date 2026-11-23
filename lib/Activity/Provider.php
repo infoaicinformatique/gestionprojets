@@ -82,6 +82,8 @@ class Provider implements IProvider {
 			'form_linked' => $l->t($you . ' associé un formulaire de demandes au projet {project}'),
 			'form_submission' => $l->t('{user} a soumis la demande {task} via le formulaire du projet {project}'),
 			'report_sent' => $l->t($you . ' envoyé un rapport d\'avancement du projet {project} par e-mail'),
+			'credential_added' => $l->t($you . ' ajouté l\'accès « %s » au projet {project}', [(string)($p['label'] ?? '')]),
+			'bookmarks_linked' => $l->t($you . ' créé le dossier de signets du projet {project}'),
 			'stakeholder_added' => $l->t($you . ' ajouté la partie prenante %s au projet {project}', [(string)($p['name'] ?? '')]),
 			'talk_created' => $l->t($you . ' créé une conversation Talk pour {project}'),
 			'task_created' => $l->t($you . ' créé la tâche {task} dans {project}'),

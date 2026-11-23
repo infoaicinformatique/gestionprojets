@@ -54,6 +54,8 @@ class PageController extends Controller {
 			'tasksAppEnabled' => $this->appManager->isEnabledForUser('tasks'),
 			'notesEnabled' => $settings['notes_integration'] && $this->appManager->isEnabledForUser('notes'),
 			'photosEnabled' => $settings['photos_integration'] && $this->appManager->isEnabledForUser('photos'),
+			'bookmarksEnabled' => $settings['bookmarks_integration'] && $this->appManager->isEnabledForUser('bookmarks'),
+			'passwordsEnabled' => $settings['passwords_integration'] && $this->appManager->isEnabledForUser('passwords'),
 			'cospendEnabled' => $settings['cospend_integration'] && $this->appManager->isEnabledForUser('cospend'),
 			'textEnabled' => $settings['text_integration'] && $this->appManager->isEnabledForUser('text'),
 			'mailEnabled' => $this->appManager->isEnabledForUser('mail'),

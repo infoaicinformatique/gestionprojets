@@ -83,6 +83,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
+| Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
+| Passwords | Accès du projet rangés dans Passwords et partagés avec l'équipe, copie en un clic, sans que le secret transite par l'application |
 | Cospend | Dépenses du projet ajoutées au coût et au budget, saisies depuis les tâches ; équipe synchronisée |
 | Photos | Album collaboratif du projet alimenté par les images jointes, partagé avec l'équipe |
 | Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
@@ -189,6 +191,30 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration Bookmarks et Passwords
+
+Onglet **Liens et accès** du projet.
+
+### Bookmarks
+- **Dossier de signets du projet** (gestionnaires) : « Projet - <nom> » dans Bookmarks, partagé avec les membres et
+  groupes du projet (écriture pour les membres, lecture pour les lecteurs). Le bouton de partage ajoute les nouveaux venus.
+- Les membres ajoutent et retirent des liens depuis l'onglet (l'adresse peut être saisie sans `https://`) ; ils
+  apparaissent aussi dans Bookmarks, les extensions de navigateur et les applications mobiles de Bookmarks.
+
+### Passwords
+- **Ajouter un accès** : libellé, adresse, identifiant et mot de passe (saisi ou généré par Passwords). L'accès est
+  créé dans le coffre Passwords de l'utilisateur puis **partagé en lecture** avec chaque personne de l'équipe.
+- **Copier l'identifiant / le mot de passe** : chacun lit sa copie dans son propre coffre et la copie dans le
+  presse-papiers. **Les secrets ne transitent que entre le navigateur et Passwords** : Gestion de projets ne garde que
+  le libellé, l'adresse et les identifiants techniques du mot de passe et des partages.
+- Le propriétaire peut partager l'accès avec les nouveaux membres ; le propriétaire et les gestionnaires peuvent le
+  retirer du projet (le mot de passe reste dans Passwords).
+
+> Passwords n'accepte que les connexions HTTPS. Le partage vers un nouveau destinataire est finalisé par la tâche de
+> fond de Passwords (cron) : l'accès devient copiable par le destinataire après son passage.
+
+![Liens et accès](docs/screenshots/links.png)
 
 ## Intégration Cospend
 
