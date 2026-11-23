@@ -32,6 +32,8 @@ class SettingsService {
 		'cospend_integration' => true,
 		'bookmarks_integration' => true,
 		'maps_integration' => true,
+		'analytics_integration' => true,
+		'recognize_integration' => true,
 		'polls_integration' => true,
 		'passwords_integration' => true,
 		'collectives_integration' => true,

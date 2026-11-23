@@ -7,6 +7,12 @@
 				label="label"
 				:reduce="(s) => s.id"
 				:clearable="false" />
+			<NcButton v-if="store.config.analyticsEnabled" :href="analyticsUrl" target="_blank" :title="t('gestionprojets', 'Créez des rapports avec la source de données « Gestion de projets »')">
+				<template #icon>
+					<ChartBoxIcon :size="20" />
+				</template>
+				{{ t('gestionprojets', 'Analytics') }}
+			</NcButton>
 			<NcButton v-if="store.config.canCreateProjects && store.config.deckEnabled" @click="showDeckImport = true">
 				<template #icon>
 					<CardsIcon :size="20" />
@@ -117,13 +123,15 @@ import ProgressBar from '../components/ProgressBar.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
 import DeckImportModal from '../components/DeckImportModal.vue'
 import CardsIcon from 'vue-material-design-icons/Cards.vue'
+import ChartBoxIcon from 'vue-material-design-icons/ChartBox.vue'
+import { generateUrl } from '@nextcloud/router'
 import { store } from '../store/index.js'
 import { PROJECT_STATUSES, ROLES } from '../utils/constants.js'
 import { formatDate, todayISO } from '../utils/dates.js'
 
 export default {
 	name: 'Portfolio',
-	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon },
+	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon, ChartBoxIcon },
 	data() {
 		return {
 			store,
@@ -139,6 +147,9 @@ export default {
 		}
 	},
 	computed: {
+		analyticsUrl() {
+			return generateUrl('/apps/analytics/')
+		},
 		active() {
 			return store.projects.filter((p) => !p.archived && ['planned', 'active', 'on_hold'].includes(p.status))
 		},

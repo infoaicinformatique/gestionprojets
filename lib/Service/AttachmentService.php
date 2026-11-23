@@ -29,6 +29,7 @@ class AttachmentService {
 		private EventService $events,
 		private IURLGenerator $urlGenerator,
 		private ITimeFactory $time,
+		private TagService $tags,
 	) {
 	}
 
@@ -61,7 +62,14 @@ class AttachmentService {
 			? array_filter($this->attachmentMapper->findBy('task_id', $taskId, 'created_at', 'DESC'),
 				static fn (Attachment $a) => (int)$a->getProjectId() === $projectId)
 			: $this->attachmentMapper->findBy('project_id', $projectId, 'created_at', 'DESC');
-		return array_values(array_map(fn (Attachment $a) => $this->serialize($a, $userId), $list));
+		$items = array_values(array_map(fn (Attachment $a) => $this->serialize($a, $userId), $list));
+		// Étiquettes collaboratives (dont celles de Recognize) des fichiers accessibles
+		$tags = $this->tags->forFiles(array_map(static fn ($i) => $i['accessible'] ? (int)$i['fileId'] : 0, $items));
+		foreach ($items as &$item) {
+			$item['tags'] = $tags[(int)$item['fileId']]['tags'] ?? [];
+			$item['analysed'] = $tags[(int)$item['fileId']]['analysed'] ?? false;
+		}
+		return $items;
 	}
 
 	/**
