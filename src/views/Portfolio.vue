@@ -1,0 +1,228 @@
+<template>
+	<div class="gp-page">
+		<div class="gp-page__header">
+			<h2>{{ t('gestionprojets', 'Portefeuille de projets') }}</h2>
+			<NcSelect :aria-label-combobox="t('gestionprojets', 'Filtrer les projets')" v-model="statusFilter"
+				:options="statusOptions"
+				label="label"
+				:reduce="(s) => s.id"
+				:clearable="false" />
+			<NcButton v-if="store.config.canCreateProjects" type="primary" @click="showNew = true">
+				<template #icon>
+					<PlusIcon :size="20" />
+				</template>
+				{{ t('gestionprojets', 'Nouveau projet') }}
+			</NcButton>
+		</div>
+
+		<div v-if="store.projectsLoaded && store.projects.length" class="gp-kpis">
+			<div class="gp-kpi">
+				<div class="gp-kpi__value">
+					{{ active.length }}
+				</div>
+				<div class="gp-kpi__label">
+					{{ t('gestionprojets', 'Projets en cours') }}
+				</div>
+			</div>
+			<div class="gp-kpi">
+				<div class="gp-kpi__value">
+					{{ totals.tasks }}
+				</div>
+				<div class="gp-kpi__label">
+					{{ t('gestionprojets', 'Tâches au total') }}
+				</div>
+			</div>
+			<div class="gp-kpi gp-kpi--success">
+				<div class="gp-kpi__value">
+					{{ totals.done }}
+				</div>
+				<div class="gp-kpi__label">
+					{{ t('gestionprojets', 'Tâches terminées') }}
+				</div>
+			</div>
+			<div class="gp-kpi" :class="{ 'gp-kpi--error': totals.overdue }">
+				<div class="gp-kpi__value">
+					{{ totals.overdue }}
+				</div>
+				<div class="gp-kpi__label">
+					{{ t('gestionprojets', 'Tâches en retard') }}
+				</div>
+			</div>
+		</div>
+
+		<div v-if="!store.projectsLoaded" class="gp-center">
+			<NcLoadingIcon :size="48" />
+		</div>
+		<NcEmptyContent v-else-if="!store.projects.length"
+			class="gp-empty"
+			:name="t('gestionprojets', 'Bienvenue dans la gestion de projets')"
+			:description="t('gestionprojets', 'Créez votre premier projet : planning Gantt, Kanban, ressources, pièces jointes et suivi du temps, le tout intégré à Nextcloud.')">
+			<template #icon>
+				<ChartGanttIcon />
+			</template>
+			<template v-if="store.config.canCreateProjects" #action>
+				<NcButton type="primary" @click="showNew = true">
+					{{ t('gestionprojets', 'Créer un projet') }}
+				</NcButton>
+			</template>
+		</NcEmptyContent>
+		<div v-else class="gp-grid">
+			<router-link v-for="p in filtered"
+				:key="p.id"
+				:to="{ name: 'project', params: { id: p.id } }"
+				class="gp-card gp-pcard"
+				:style="{ '--pc': p.color }">
+				<div class="gp-pcard__top">
+					<span class="gp-pcard__code">{{ p.code }}</span>
+					<StatusBadge :status="p.status" kind="project" />
+				</div>
+				<h3>{{ p.name }}</h3>
+				<p class="gp-pcard__desc gp-muted">
+					{{ excerpt(p.description) }}
+				</p>
+				<ProgressBar :value="p.progress || 0" :color="p.color" />
+				<div class="gp-pcard__meta">
+					<span>{{ t('gestionprojets', '{done}/{total} tâches', { done: p.stats.done, total: p.stats.total }) }}</span>
+					<span v-if="p.stats.overdue" class="gp-overdue">{{ n('gestionprojets', '{n} en retard', '{n} en retard', p.stats.overdue, { n: p.stats.overdue }) }}</span>
+					<span v-if="p.endDate" :class="{ 'gp-overdue': p.endDate < today && p.status !== 'completed' }">
+						{{ t('gestionprojets', 'Fin : {d}', { d: formatDate(p.endDate) }) }}
+					</span>
+				</div>
+				<div class="gp-pcard__foot">
+					<NcAvatar :user="p.ownerId" :display-name="p.ownerDisplayName" :size="22" :show-user-status="false" />
+					<span class="gp-muted">{{ p.ownerDisplayName }}</span>
+					<span class="spacer" />
+					<span class="gp-muted">{{ roleLabel(p.role) }}</span>
+				</div>
+			</router-link>
+		</div>
+
+		<ProjectFormModal v-if="showNew" @close="showNew = false" @saved="created" />
+	</div>
+</template>
+
+<script>
+import { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import PlusIcon from 'vue-material-design-icons/Plus.vue'
+import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import ProgressBar from '../components/ProgressBar.vue'
+import ProjectFormModal from '../components/ProjectFormModal.vue'
+import { store } from '../store/index.js'
+import { PROJECT_STATUSES, ROLES } from '../utils/constants.js'
+import { formatDate, todayISO } from '../utils/dates.js'
+
+export default {
+	name: 'Portfolio',
+	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal },
+	data() {
+		return {
+			store,
+			showNew: false,
+			today: todayISO(),
+			statusFilter: 'open',
+			statusOptions: [
+				{ id: 'open', label: this.t('gestionprojets', 'Projets ouverts') },
+				{ id: 'all', label: this.t('gestionprojets', 'Tous les projets') },
+				...PROJECT_STATUSES,
+			],
+		}
+	},
+	computed: {
+		active() {
+			return store.projects.filter((p) => !p.archived && ['planned', 'active', 'on_hold'].includes(p.status))
+		},
+		filtered() {
+			const list = store.projects.filter((p) => !p.archived)
+			if (this.statusFilter === 'all') return list
+			if (this.statusFilter === 'open') return this.active
+			return list.filter((p) => p.status === this.statusFilter)
+		},
+		totals() {
+			return this.active.reduce((acc, p) => ({
+				tasks: acc.tasks + (p.stats?.total || 0),
+				done: acc.done + (p.stats?.done || 0),
+				overdue: acc.overdue + (p.stats?.overdue || 0),
+			}), { tasks: 0, done: 0, overdue: 0 })
+		},
+	},
+	methods: {
+		formatDate,
+		excerpt(text) {
+			const s = (text || '').replace(/[#*_>`[\]]/g, '').trim()
+			return s.length > 140 ? s.slice(0, 140) + '…' : s
+		},
+		roleLabel(role) {
+			return ROLES.find((r) => r.id === role)?.label || ''
+		},
+		created(project) {
+			this.showNew = false
+			this.$router.push({ name: 'project', params: { id: project.id } })
+		},
+	},
+}
+</script>
+
+<style scoped lang="scss">
+.gp-center {
+	display: flex;
+	justify-content: center;
+	padding: 60px;
+}
+
+.gp-pcard {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	border-top: 4px solid var(--pc);
+	color: inherit;
+	transition: box-shadow .15s, transform .15s;
+
+	&:hover {
+		box-shadow: 0 4px 14px var(--color-box-shadow);
+		transform: translateY(-1px);
+	}
+
+	h3 {
+		margin: 0;
+	}
+
+	&__top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 20px;
+	}
+
+	&__code {
+		font-size: 12px;
+		color: var(--color-text-maxcontrast);
+		font-weight: bold;
+	}
+
+	&__desc {
+		margin: 0;
+		font-size: 13px;
+		min-height: 36px;
+	}
+
+	&__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		font-size: 12px;
+	}
+
+	&__foot {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+		margin-top: auto;
+
+		.spacer {
+			flex: 1;
+		}
+	}
+}
+</style>

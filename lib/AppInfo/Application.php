@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\AppInfo;
+
+use OCA\GestionProjets\Dashboard\MyTasksWidget;
+use OCA\GestionProjets\Listener\CommentsEntityListener;
+use OCA\GestionProjets\Listener\GroupDeletedListener;
+use OCA\GestionProjets\Listener\UserDeletedListener;
+use OCA\GestionProjets\Notification\Notifier;
+use OCA\GestionProjets\Reference\ProjectReferenceProvider;
+use OCA\GestionProjets\Search\ProjectSearchProvider;
+use OCA\GestionProjets\Search\TaskSearchProvider;
+use OCP\AppFramework\App;
+use OCP\AppFramework\Bootstrap\IBootContext;
+use OCP\AppFramework\Bootstrap\IBootstrap;
+use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\Comments\CommentsEntityEvent;
+use OCP\Group\Events\GroupDeletedEvent;
+use OCP\User\Events\UserDeletedEvent;
+
+class Application extends App implements IBootstrap {
+	public const APP_ID = 'gestionprojets';
+
+	/** Type d'objet utilisé pour les commentaires et l'activité */
+	public const COMMENT_OBJECT_TYPE = 'gestionprojets_task';
+
+	public function __construct(array $urlParams = []) {
+		parent::__construct(self::APP_ID, $urlParams);
+	}
+
+	public function register(IRegistrationContext $context): void {
+		$context->registerNotifierService(Notifier::class);
+		$context->registerDashboardWidget(MyTasksWidget::class);
+		$context->registerSearchProvider(ProjectSearchProvider::class);
+		$context->registerSearchProvider(TaskSearchProvider::class);
+		$context->registerReferenceProvider(ProjectReferenceProvider::class);
+
+		$context->registerEventListener(CommentsEntityEvent::class, CommentsEntityListener::class);
+		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
+		$context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
+	}
+
+	public function boot(IBootContext $context): void {
+	}
+}

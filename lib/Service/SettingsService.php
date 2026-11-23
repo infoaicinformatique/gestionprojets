@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Service;
+
+use OCA\GestionProjets\AppInfo\Application;
+use OCP\IAppConfig;
+use OCP\IGroupManager;
+use OCP\IUserManager;
+
+/**
+ * Paramètres d'administration de l'application.
+ */
+class SettingsService {
+	public const DEFAULTS = [
+		'creator_groups' => [],
+		'folder_root' => 'Projets',
+		'create_folder' => true,
+		'share_folder' => true,
+		'enable_talk' => true,
+		'currency' => 'EUR',
+		'hours_per_day' => 7.0,
+		'working_days' => [1, 2, 3, 4, 5],
+		'reminder_days' => 1,
+		// Intégration Element / Matrix
+		'matrix_enabled' => false,
+		'matrix_homeserver' => '',
+		'matrix_user_template' => '@{uid}:example.com',
+		'matrix_element_url' => '',
+		'matrix_events' => ['task_created', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+			'member_added', 'task_overdue', 'project_status'],
+	];
+
+	public function __construct(
+		private IAppConfig $appConfig,
+		private IGroupManager $groupManager,
+		private IUserManager $userManager,
+	) {
+	}
+
+	public function getAll(): array {
+		$raw = $this->appConfig->getValueString(Application::APP_ID, 'settings', '');
+		$data = $raw !== '' ? json_decode($raw, true) : [];
+		if (!is_array($data)) {
+			$data = [];
+		}
+		return array_merge(self::DEFAULTS, array_intersect_key($data, self::DEFAULTS));
+	}
+
+	public function get(string $key): mixed {
+		return $this->getAll()[$key] ?? null;
+	}
+
+	public function update(array $values): array {
+		$current = $this->getAll();
+		foreach (self::DEFAULTS as $key => $default) {
+			if (!array_key_exists($key, $values)) {
+				continue;
+			}
+			$v = $values[$key];
+			$current[$key] = match (true) {
+				is_bool($default) => (bool)$v,
+				is_float($default) => max(0.5, min(24.0, (float)$v)),
+				is_int($default) => max(0, (int)$v),
+				is_array($default) => array_values(array_filter((array)$v, static fn ($x) => $x !== '' && $x !== null)),
+				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') ? trim((string)$v) : $default,
+			};
+		}
+		$current['working_days'] = array_values(array_unique(array_map('intval', array_filter(
+			$current['working_days'], static fn ($d) => (int)$d >= 0 && (int)$d <= 6
+		))));
+		$current['folder_root'] = trim(str_replace(['..', '\\'], '', (string)$current['folder_root']), '/') ?: 'Projets';
+		$current['matrix_homeserver'] = rtrim((string)$current['matrix_homeserver'], '/');
+		if (array_key_exists('matrix_token', $values) && is_string($values['matrix_token']) && $values['matrix_token'] !== '') {
+			// Le jeton est stocké à part, marqué sensible, et n'est jamais renvoyé au navigateur
+			$this->appConfig->setValueString(Application::APP_ID, 'matrix_token', trim($values['matrix_token']), false, true);
+		}
+		if (!empty($values['matrix_token_clear'])) {
+			$this->appConfig->deleteKey(Application::APP_ID, 'matrix_token');
+		}
+		$this->appConfig->setValueString(Application::APP_ID, 'settings', json_encode($current));
+		return $this->getPublic();
+	}
+
+	/**
+	 * Paramètres renvoyés à l'interface d'administration (sans le jeton Matrix).
+	 */
+	public function getPublic(): array {
+		return $this->getAll() + ['matrix_token_set' => $this->getMatrixToken() !== ''];
+	}
+
+	public function getMatrixToken(): string {
+		return $this->appConfig->getValueString(Application::APP_ID, 'matrix_token', '');
+	}
+
+	public function canCreateProjects(string $userId): bool {
+		$groups = $this->get('creator_groups');
+		if (!is_array($groups) || $groups === [] || $this->groupManager->isAdmin($userId)) {
+			return true;
+		}
+		$user = $this->userManager->get($userId);
+		if ($user === null) {
+			return false;
+		}
+		$userGroups = $this->groupManager->getUserGroupIds($user);
+		return array_intersect($groups, $userGroups) !== [];
+	}
+}

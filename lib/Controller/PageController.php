@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Controller;
+
+use OCA\GestionProjets\AppInfo\Application;
+use OCA\GestionProjets\Service\ResourceService;
+use OCA\GestionProjets\Service\SettingsService;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
+use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
+use OCP\IRequest;
+use OCP\IUserSession;
+use OCP\Talk\IBroker;
+use OCP\Util;
+
+class PageController extends Controller {
+	public function __construct(
+		IRequest $request,
+		private IInitialState $initialState,
+		private SettingsService $settings,
+		private ResourceService $resources,
+		private IUserSession $userSession,
+		private IBroker $talkBroker,
+	) {
+		parent::__construct(Application::APP_ID, $request);
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function index(): TemplateResponse {
+		$uid = $this->userSession->getUser()?->getUID() ?? '';
+		$settings = $this->settings->getAll();
+		$this->initialState->provideInitialState('config', [
+			'canCreateProjects' => $this->settings->canCreateProjects($uid),
+			'canManageResources' => $this->resources->canManage($uid),
+			'currency' => $settings['currency'],
+			'hoursPerDay' => $settings['hours_per_day'],
+			'workingDays' => $settings['working_days'],
+			'talkEnabled' => $settings['enable_talk'] && $this->talkBroker->hasBackend(),
+			'matrixEnabled' => (bool)$settings['matrix_enabled'],
+		]);
+		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');
+		$response = new TemplateResponse(Application::APP_ID, 'main');
+		$csp = new ContentSecurityPolicy();
+		$csp->addAllowedImageDomain('data:');
+		$csp->addAllowedImageDomain('blob:');
+		$response->setContentSecurityPolicy($csp);
+		return $response;
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function project(int $id): TemplateResponse {
+		return $this->index();
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function projectView(int $id, string $view): TemplateResponse {
+		return $this->index();
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function task(int $id, int $taskId): TemplateResponse {
+		return $this->index();
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function section(string $section): TemplateResponse {
+		return $this->index();
+	}
+}

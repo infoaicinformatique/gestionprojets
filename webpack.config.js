@@ -1,0 +1,20 @@
+const path = require('path')
+const webpackConfig = require('@nextcloud/webpack-vue-config')
+
+webpackConfig.entry = {
+	main: path.join(__dirname, 'src', 'main.js'),
+	admin: path.join(__dirname, 'src', 'admin.js'),
+}
+
+// vue-loader 15 (Vue 2) importe un export par défaut des styles : on passe style-loader
+// et css-loader en CommonJS pour éviter des avertissements « export 'default' not found ».
+const LOADERS = ['style-loader', 'css-loader']
+for (const rule of webpackConfig.module.rules) {
+	if (!Array.isArray(rule.use)) continue
+	rule.use = rule.use.map((u) => (LOADERS.includes(u) ? { loader: u, options: { esModule: false } } : u))
+}
+
+// Avertissement connu et sans effet de vue-loader 15 avec css-loader 7 (styles injectés normalement)
+webpackConfig.ignoreWarnings = [...(webpackConfig.ignoreWarnings || []), /export 'default' \(imported as 'style0'\) was not found/]
+
+module.exports = webpackConfig

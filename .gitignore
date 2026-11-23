@@ -1,0 +1,11 @@
+/vendor/
+/node_modules/
+/js/
+/css/*.css
+!/css/dashboard.css
+/build/
+.phpunit.result.cache
+.php-cs-fixer.cache
+*.log
+.DS_Store
+*.tar.gz

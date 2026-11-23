@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>gestionprojets</id>
+	<name>Gestion de projets</name>
+	<summary>Gestion de projets avancée : Gantt, Kanban, ressources, pièces jointes et suivi du temps</summary>
+	<description><![CDATA[**Gestion de projets** est une application de gestion de projets complète, intégrée nativement à Nextcloud.
+
+- Projets avec membres (utilisateurs et groupes Nextcloud, LDAP/AD compris) et rôles
+- Tâches hiérarchiques (phases, tâches, sous-tâches, jalons), checklists, étiquettes, priorités
+- Diagramme de Gantt interactif avec dépendances (FS, SS, FF, SF), décalage, chemin critique
+- Tableau Kanban, vue liste/WBS, calendrier et timeline d'activité complète
+- Gestion des ressources (personnes et matériel), capacités, affectations et plan de charge
+- Suivi du temps passé, budget et coûts
+- Pièces jointes stockées dans Nextcloud Files (dossier de projet partagé automatiquement)
+- Commentaires, notifications, flux d'activité, widget Tableau de bord, recherche unifiée,
+  aperçus de liens (Smart Picker), salon Talk par projet et flux iCalendar
+- Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
+]]></description>
+	<version>1.1.0</version>
+	<licence>agpl</licence>
+	<author>AIC Informatique</author>
+	<namespace>GestionProjets</namespace>
+	<types>
+		<prevent_group_restriction/>
+	</types>
+	<category>organization</category>
+	<category>office</category>
+	<bugs>https://github.com/infoaicinformatique/gestionprojets/issues</bugs>
+	<repository type="git">https://github.com/infoaicinformatique/gestionprojets</repository>
+	<dependencies>
+		<php min-version="8.1"/>
+		<nextcloud min-version="30" max-version="33"/>
+	</dependencies>
+	<background-jobs>
+		<job>OCA\GestionProjets\BackgroundJob\DueDateReminderJob</job>
+	</background-jobs>
+	<settings>
+		<admin>OCA\GestionProjets\Settings\Admin</admin>
+		<admin-section>OCA\GestionProjets\Settings\AdminSection</admin-section>
+	</settings>
+	<activity>
+		<settings>
+			<setting>OCA\GestionProjets\Activity\Setting\ProjectSetting</setting>
+			<setting>OCA\GestionProjets\Activity\Setting\TaskSetting</setting>
+		</settings>
+		<filters>
+			<filter>OCA\GestionProjets\Activity\Filter</filter>
+		</filters>
+		<providers>
+			<provider>OCA\GestionProjets\Activity\Provider</provider>
+		</providers>
+	</activity>
+	<navigations>
+		<navigation>
+			<name>Projets</name>
+			<route>gestionprojets.page.index</route>
+			<icon>app.svg</icon>
+			<order>8</order>
+		</navigation>
+	</navigations>
+</info>

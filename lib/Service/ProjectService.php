@@ -1,0 +1,557 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Service;
+
+use OCA\GestionProjets\Db\AssignmentMapper;
+use OCA\GestionProjets\Db\AttachmentMapper;
+use OCA\GestionProjets\Db\ChecklistItemMapper;
+use OCA\GestionProjets\Db\DependencyMapper;
+use OCA\GestionProjets\Db\EventMapper;
+use OCA\GestionProjets\Db\LabelMapper;
+use OCA\GestionProjets\Db\Member;
+use OCA\GestionProjets\Db\MemberMapper;
+use OCA\GestionProjets\Db\Project;
+use OCA\GestionProjets\Db\ProjectMapper;
+use OCA\GestionProjets\Db\ResourceMapper;
+use OCA\GestionProjets\Db\Task;
+use OCA\GestionProjets\Db\TaskLabelMapper;
+use OCA\GestionProjets\Db\TaskMapper;
+use OCA\GestionProjets\Db\TimeEntryMapper;
+use OCA\GestionProjets\Exception\ForbiddenException;
+use OCA\GestionProjets\Exception\ValidationException;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Comments\ICommentsManager;
+use OCP\IDBConnection;
+use OCP\IURLGenerator;
+use OCP\Security\ISecureRandom;
+use OCP\Talk\IBroker;
+use Psr\Log\LoggerInterface;
+
+class ProjectService {
+	public const STATUSES = ['planned', 'active', 'on_hold', 'completed', 'cancelled'];
+
+	public function __construct(
+		private ProjectMapper $projectMapper,
+		private MemberMapper $memberMapper,
+		private TaskMapper $taskMapper,
+		private AssignmentMapper $assignmentMapper,
+		private DependencyMapper $dependencyMapper,
+		private AttachmentMapper $attachmentMapper,
+		private TimeEntryMapper $timeEntryMapper,
+		private EventMapper $eventMapper,
+		private LabelMapper $labelMapper,
+		private TaskLabelMapper $taskLabelMapper,
+		private ChecklistItemMapper $checklistMapper,
+		private ResourceMapper $resourceMapper,
+		private PermissionService $permissions,
+		private PrincipalService $principals,
+		private FolderService $folders,
+		private EventService $events,
+		private SettingsService $settings,
+		private ICommentsManager $commentsManager,
+		private IBroker $talkBroker,
+		private IURLGenerator $urlGenerator,
+		private ISecureRandom $random,
+		private ITimeFactory $time,
+		private IDBConnection $db,
+		private LoggerInterface $logger,
+		private MatrixService $matrix,
+	) {
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function listForUser(string $userId): array {
+		$roles = $this->permissions->getRoles($userId);
+		$projects = $this->projectMapper->findByIds(array_keys($roles));
+		$today = $this->time->getDateTime()->format('Y-m-d');
+		$out = [];
+		foreach ($projects as $p) {
+			$data = $this->serialize($p, $userId, $roles[(int)$p->getId()] ?? null);
+			$data['stats'] = $this->computeTaskStats($this->taskMapper->findByProject((int)$p->getId()), $today);
+			$data['progress'] = $data['stats']['progress'];
+			$out[] = $data;
+		}
+		return $out;
+	}
+
+	public function serialize(Project $p, string $userId, ?string $role = null): array {
+		$data = $p->jsonSerialize();
+		$data['role'] = $role ?? $this->permissions->getRole($p, $userId);
+		$data['ownerDisplayName'] = $this->principals->getUserDisplayName($p->getOwnerId());
+		$data['hasFolder'] = (bool)$p->getFolderId();
+		$data['talkUrl'] = $p->getTalkToken()
+			? $this->urlGenerator->getAbsoluteURL('/index.php/call/' . $p->getTalkToken())
+			: null;
+		$data['matrixUrl'] = $this->matrix->roomUrl($p, $userId);
+		return $data;
+	}
+
+	public function getDetail(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId);
+		$data = $this->serialize($project, $userId);
+		$data['members'] = array_map(fn (Member $m) => $this->principals->serializeMember($m),
+			$this->memberMapper->findByProject($id));
+		$data['labels'] = array_map(static fn ($l) => $l->jsonSerialize(), $this->labelMapper->findBy('project_id', $id));
+		$data['folderPath'] = $this->folders->getFolderPathFor($project, $userId);
+		$data['folderId'] = $project->getFolderId();
+		if ($data['role'] === PermissionService::ROLE_MANAGER) {
+			$data['calendarUrl'] = $this->getCalendarUrl($project);
+		}
+		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
+		$data['matrixAvailable'] = $this->matrix->isConfigured();
+		return $data;
+	}
+
+	public function create(string $userId, array $input): Project {
+		if (!$this->settings->canCreateProjects($userId)) {
+			throw new ForbiddenException('Vous n\'êtes pas autorisé à créer des projets');
+		}
+		$project = new Project();
+		$project->setOwnerId($userId);
+		$project->setStatus('planned');
+		$project->setColor('#0082c9');
+		$project->setArchived(false);
+		$this->applyInput($project, $input, true);
+		$now = $this->time->getTime();
+		$project->setCreatedAt($now);
+		$project->setUpdatedAt($now);
+		$project->setCalendarToken($this->random->generate(32, ISecureRandom::CHAR_ALPHANUMERIC));
+
+		$this->folders->createProjectFolder($project);
+		$project = $this->projectMapper->insert($project);
+
+		$owner = new Member();
+		$owner->setProjectId((int)$project->getId());
+		$owner->setType('user');
+		$owner->setPrincipal($userId);
+		$owner->setRole(PermissionService::ROLE_MANAGER);
+		$owner->setCreatedAt($now);
+		$this->memberMapper->insert($owner);
+		$this->permissions->clearCache();
+
+		$this->events->log($project, null, $userId, 'project_created', ['name' => $project->getName()]);
+		return $project;
+	}
+
+	public function update(int $id, string $userId, array $input): Project {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$oldName = $project->getName();
+		$oldStatus = $project->getStatus();
+		$changes = $this->applyInput($project, $input, false);
+		if ($changes === []) {
+			return $project;
+		}
+		$project->setUpdatedAt($this->time->getTime());
+		$project = $this->projectMapper->update($project);
+		if ($oldName !== $project->getName()) {
+			$this->folders->renameProjectFolder($project);
+			$this->projectMapper->update($project);
+		}
+		$action = in_array('status', $changes, true) && $oldStatus !== $project->getStatus() ? 'project_status' : 'project_updated';
+		$action = in_array('archived', $changes, true) ? ($project->getArchived() ? 'project_archived' : 'project_restored') : $action;
+		$this->events->log($project, null, $userId, $action, ['fields' => $changes, 'status' => $project->getStatus()]);
+		return $project;
+	}
+
+	/**
+	 * @return string[] champs modifiés
+	 */
+	private function applyInput(Project $project, array $input, bool $creating): array {
+		$changes = [];
+		if ($creating || array_key_exists('name', $input)) {
+			$name = trim((string)($input['name'] ?? ''));
+			if ($name === '') {
+				throw new ValidationException('Le nom du projet est obligatoire');
+			}
+			if ($name !== $project->getName()) {
+				$project->setName(mb_substr($name, 0, 255));
+				$changes[] = 'name';
+			}
+		}
+		foreach (['code' => 32, 'description' => 100000] as $field => $max) {
+			if (array_key_exists($field, $input)) {
+				$v = $input[$field] === null ? null : mb_substr(trim((string)$input[$field]), 0, $max);
+				$setter = 'set' . ucfirst($field);
+				$getter = 'get' . ucfirst($field);
+				if ($v !== $project->$getter()) {
+					$project->$setter($v);
+					$changes[] = $field;
+				}
+			}
+		}
+		if (array_key_exists('color', $input) && preg_match('/^#[0-9a-fA-F]{6}$/', (string)$input['color'])) {
+			if ($input['color'] !== $project->getColor()) {
+				$project->setColor((string)$input['color']);
+				$changes[] = 'color';
+			}
+		}
+		if (array_key_exists('status', $input)) {
+			if (!in_array($input['status'], self::STATUSES, true)) {
+				throw new ValidationException('Statut de projet invalide');
+			}
+			if ($input['status'] !== $project->getStatus()) {
+				$project->setStatus($input['status']);
+				$changes[] = 'status';
+			}
+		}
+		foreach (['startDate', 'endDate'] as $field) {
+			if (array_key_exists($field, $input)) {
+				$v = $input[$field] ?: null;
+				if ($v !== null && !SchedulingService::isValidDate($v)) {
+					throw new ValidationException('Date invalide');
+				}
+				$getter = 'get' . ucfirst($field);
+				if ($v !== $project->$getter()) {
+					$project->{'set' . ucfirst($field)}($v);
+					$changes[] = $field;
+				}
+			}
+		}
+		if ($project->getStartDate() && $project->getEndDate() && $project->getEndDate() < $project->getStartDate()) {
+			throw new ValidationException('La date de fin doit être postérieure à la date de début');
+		}
+		if (array_key_exists('budget', $input)) {
+			$v = $input['budget'] === null || $input['budget'] === '' ? null : max(0.0, (float)$input['budget']);
+			if ($v !== $project->getBudget()) {
+				$project->setBudget($v);
+				$changes[] = 'budget';
+			}
+		}
+		if (!$creating && array_key_exists('archived', $input) && (bool)$input['archived'] !== (bool)$project->getArchived()) {
+			$project->setArchived((bool)$input['archived']);
+			$changes[] = 'archived';
+		}
+		return $changes;
+	}
+
+	public function delete(int $id, string $userId): void {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if ($project->getOwnerId() !== $userId) {
+			throw new ForbiddenException('Seul le propriétaire peut supprimer le projet');
+		}
+		$this->deleteProjectData($project);
+	}
+
+	/**
+	 * Supprime un projet et toutes ses données (les fichiers restent dans Nextcloud Files).
+	 */
+	public function deleteProjectData(Project $project): void {
+		$id = (int)$project->getId();
+		foreach ($this->memberMapper->findByProject($id) as $m) {
+			$this->folders->unshare($m);
+		}
+		$tasks = $this->taskMapper->findByProject($id);
+		$taskIds = array_map(static fn (Task $t) => (int)$t->getId(), $tasks);
+
+		$this->db->beginTransaction();
+		try {
+			$this->assignmentMapper->deleteByIn('task_id', $taskIds);
+			$this->taskLabelMapper->deleteByIn('task_id', $taskIds);
+			$this->checklistMapper->deleteByIn('task_id', $taskIds);
+			$this->dependencyMapper->deleteBy('project_id', $id);
+			$this->attachmentMapper->deleteBy('project_id', $id);
+			$this->timeEntryMapper->deleteBy('project_id', $id);
+			$this->eventMapper->deleteBy('project_id', $id);
+			$this->labelMapper->deleteBy('project_id', $id);
+			$this->taskMapper->deleteByProject($id);
+			$this->memberMapper->deleteByProject($id);
+			$this->projectMapper->delete($project);
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
+		foreach ($taskIds as $tid) {
+			try {
+				$this->commentsManager->deleteCommentsAtObject(\OCA\GestionProjets\AppInfo\Application::COMMENT_OBJECT_TYPE, (string)$tid);
+			} catch (\Throwable) {
+			}
+		}
+		if ($project->getTalkToken()) {
+			try {
+				$this->talkBroker->deleteConversation((string)$project->getTalkToken());
+			} catch (\Throwable) {
+			}
+		}
+	}
+
+	/**
+	 * Statistiques des tâches (hors phases).
+	 *
+	 * @param Task[] $tasks
+	 */
+	public function computeTaskStats(array $tasks, string $today): array {
+		$parentIds = [];
+		foreach ($tasks as $t) {
+			if ($t->getParentId()) {
+				$parentIds[(int)$t->getParentId()] = true;
+			}
+		}
+		$stats = ['total' => 0, 'done' => 0, 'inProgress' => 0, 'overdue' => 0, 'blocked' => 0, 'milestones' => 0, 'progress' => 0];
+		$weighted = 0.0;
+		$weights = 0.0;
+		foreach ($tasks as $t) {
+			if (isset($parentIds[(int)$t->getId()]) || $t->getStatus() === 'cancelled') {
+				continue;
+			}
+			if ($t->getType() === 'milestone') {
+				$stats['milestones']++;
+			}
+			$stats['total']++;
+			$status = $t->getStatus();
+			if ($status === 'done') {
+				$stats['done']++;
+			} elseif ($status === 'in_progress' || $status === 'review') {
+				$stats['inProgress']++;
+			} elseif ($status === 'blocked') {
+				$stats['blocked']++;
+			}
+			if ($status !== 'done' && $t->getEndDate() && $t->getEndDate() < $today) {
+				$stats['overdue']++;
+			}
+			$w = 1.0;
+			if ($t->getEstimatedHours()) {
+				$w = max(0.1, (float)$t->getEstimatedHours());
+			} elseif ($t->getStartDate() && $t->getEndDate()) {
+				$w = max(1, SchedulingService::toDay($t->getEndDate()) - SchedulingService::toDay($t->getStartDate()) + 1);
+			}
+			$weights += $w;
+			$weighted += $w * ($status === 'done' ? 100 : (int)$t->getProgress());
+		}
+		$stats['progress'] = $weights > 0 ? (int)round($weighted / $weights) : 0;
+		return $stats;
+	}
+
+	/**
+	 * Tableau de bord détaillé du projet.
+	 */
+	public function getStats(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId);
+		$tasks = $this->taskMapper->findByProject($id);
+		$today = $this->time->getDateTime()->format('Y-m-d');
+		$stats = $this->computeTaskStats($tasks, $today);
+
+		$byStatus = [];
+		$byPriority = [0 => 0, 1 => 0, 2 => 0, 3 => 0];
+		$estimated = 0.0;
+		$upcoming = [];
+		$in14 = (new \DateTimeImmutable($today))->modify('+14 days')->format('Y-m-d');
+		foreach ($tasks as $t) {
+			$byStatus[$t->getStatus()] = ($byStatus[$t->getStatus()] ?? 0) + 1;
+			$byPriority[(int)$t->getPriority()] = ($byPriority[(int)$t->getPriority()] ?? 0) + 1;
+			$estimated += (float)$t->getEstimatedHours();
+			if ($t->getStatus() !== 'done' && $t->getEndDate() && $t->getEndDate() <= $in14) {
+				$upcoming[] = $t->jsonSerialize();
+			}
+		}
+		usort($upcoming, static fn ($a, $b) => strcmp((string)$a['endDate'], (string)$b['endDate']));
+
+		// Temps passé et coût
+		$entries = $this->timeEntryMapper->findForProject($id);
+		$spent = 0.0;
+		$cost = 0.0;
+		$rates = [];
+		foreach ($this->resourceMapper->findAll() as $r) {
+			if ($r->getUserId()) {
+				$rates[$r->getUserId()] = (float)$r->getCostRate();
+			}
+		}
+		$byUser = [];
+		foreach ($entries as $e) {
+			$spent += (float)$e->getHours();
+			$cost += (float)$e->getHours() * ($rates[$e->getUserId()] ?? 0.0);
+			$byUser[$e->getUserId()] = ($byUser[$e->getUserId()] ?? 0) + (float)$e->getHours();
+		}
+		$timeByUser = [];
+		foreach ($byUser as $uid => $h) {
+			$timeByUser[] = ['userId' => $uid, 'displayName' => $this->principals->getUserDisplayName((string)$uid), 'hours' => round($h, 2)];
+		}
+		usort($timeByUser, static fn ($a, $b) => $b['hours'] <=> $a['hours']);
+
+		// Avancement prévu (selon les dates du projet) pour indicateur de santé
+		$planned = null;
+		if ($project->getStartDate() && $project->getEndDate()) {
+			$s = SchedulingService::toDay($project->getStartDate());
+			$e = SchedulingService::toDay($project->getEndDate());
+			$n = SchedulingService::toDay($today);
+			$planned = $e > $s ? (int)max(0, min(100, round(($n - $s) / ($e - $s) * 100))) : 100;
+		}
+		$health = 'good';
+		if ($stats['overdue'] > 0 || ($planned !== null && $stats['progress'] + 15 < $planned)) {
+			$health = 'warning';
+		}
+		if (($planned !== null && $stats['progress'] + 30 < $planned) || ($project->getBudget() && $cost > (float)$project->getBudget())) {
+			$health = 'critical';
+		}
+
+		return [
+			'tasks' => $stats,
+			'byStatus' => $byStatus,
+			'byPriority' => $byPriority,
+			'estimatedHours' => round($estimated, 2),
+			'spentHours' => round($spent, 2),
+			'cost' => round($cost, 2),
+			'budget' => $project->getBudget(),
+			'currency' => $this->settings->get('currency'),
+			'plannedProgress' => $planned,
+			'health' => $health,
+			'upcoming' => array_slice($upcoming, 0, 10),
+			'timeByUser' => $timeByUser,
+			'attachments' => count($this->attachmentMapper->findBy('project_id', $id)),
+		];
+	}
+
+	public function createTalkRoom(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if (!$this->settings->get('enable_talk') || !$this->talkBroker->hasBackend()) {
+			throw new ValidationException('Nextcloud Talk n\'est pas disponible');
+		}
+		if (!$project->getTalkToken()) {
+			$moderators = [];
+			foreach ($this->principals->expandMembers($this->memberMapper->findByProject($id)) as $uid) {
+				$user = $this->principals->getUser($uid);
+				if ($user !== null) {
+					$moderators[] = $user;
+				}
+			}
+			$conversation = $this->talkBroker->createConversation((string)$project->getName(), $moderators);
+			$project->setTalkToken($conversation->getId());
+			$this->projectMapper->update($project);
+			$this->events->log($project, null, $userId, 'talk_created', []);
+		}
+		return $this->serialize($project, $userId);
+	}
+
+	/**
+	 * Crée ou associe le salon Element / Matrix du projet.
+	 */
+	public function setupMatrixRoom(int $id, string $userId, ?string $existingRoom): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if ($existingRoom !== null && trim($existingRoom) !== '') {
+			$this->matrix->linkRoom($project, $existingRoom);
+		} elseif (!$project->getMatrixRoomId()) {
+			$this->matrix->createRoom($project);
+		}
+		$this->events->log($project, null, $userId, 'matrix_linked', ['roomId' => $project->getMatrixRoomId()], false);
+		return $this->getDetail($id, $userId);
+	}
+
+	public function unlinkMatrixRoom(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$this->matrix->unlinkRoom($project);
+		return $this->getDetail($id, $userId);
+	}
+
+	public function getCalendarUrl(Project $project): string {
+		if (!$project->getCalendarToken()) {
+			$project->setCalendarToken($this->random->generate(32, ISecureRandom::CHAR_ALPHANUMERIC));
+			$this->projectMapper->update($project);
+		}
+		return $this->urlGenerator->linkToRouteAbsolute('gestionprojets.calendar.feed', ['token' => $project->getCalendarToken()]);
+	}
+
+	public function regenerateCalendarToken(int $id, string $userId): string {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$project->setCalendarToken($this->random->generate(32, ISecureRandom::CHAR_ALPHANUMERIC));
+		$this->projectMapper->update($project);
+		return $this->getCalendarUrl($project);
+	}
+
+	/**
+	 * Duplique un projet (structure des tâches, dépendances, étiquettes et membres).
+	 */
+	public function duplicate(int $id, string $userId, string $name, int $shiftDays = 0): Project {
+		$source = $this->permissions->requireRole($id, $userId);
+		$copy = $this->create($userId, [
+			'name' => $name,
+			'description' => $source->getDescription(),
+			'color' => $source->getColor(),
+			'code' => $source->getCode(),
+			'budget' => $source->getBudget(),
+			'startDate' => $this->shift($source->getStartDate(), $shiftDays),
+			'endDate' => $this->shift($source->getEndDate(), $shiftDays),
+		]);
+		$cid = (int)$copy->getId();
+		$labelMap = [];
+		foreach ($this->labelMapper->findBy('project_id', $id) as $l) {
+			$nl = new \OCA\GestionProjets\Db\Label();
+			$nl->setProjectId($cid);
+			$nl->setName($l->getName());
+			$nl->setColor($l->getColor());
+			$labelMap[(int)$l->getId()] = (int)$this->labelMapper->insert($nl)->getId();
+		}
+		$tasks = $this->taskMapper->findByProject($id);
+		$idMap = [];
+		// Insertion dans l'ordre parent → enfant
+		$pending = $tasks;
+		$now = $this->time->getTime();
+		$guard = 0;
+		while ($pending !== [] && $guard++ < 100) {
+			$next = [];
+			foreach ($pending as $t) {
+				$pid = $t->getParentId();
+				if ($pid && !isset($idMap[(int)$pid])) {
+					$next[] = $t;
+					continue;
+				}
+				$n = new Task();
+				$n->setProjectId($cid);
+				$n->setParentId($pid ? $idMap[(int)$pid] : null);
+				foreach (['title', 'description', 'type', 'priority', 'estimatedHours', 'color', 'sortOrder'] as $f) {
+					$n->{'set' . ucfirst($f)}($t->{'get' . ucfirst($f)}());
+				}
+				$n->setStatus('todo');
+				$n->setProgress(0);
+				$n->setStartDate($this->shift($t->getStartDate(), $shiftDays));
+				$n->setEndDate($this->shift($t->getEndDate(), $shiftDays));
+				$n->setCreatedBy($userId);
+				$n->setCreatedAt($now);
+				$n->setUpdatedAt($now);
+				$idMap[(int)$t->getId()] = (int)$this->taskMapper->insert($n)->getId();
+			}
+			$pending = $next;
+		}
+		foreach ($this->dependencyMapper->findBy('project_id', $id) as $d) {
+			if (!isset($idMap[(int)$d->getPredecessorId()], $idMap[(int)$d->getSuccessorId()])) {
+				continue;
+			}
+			$nd = new \OCA\GestionProjets\Db\Dependency();
+			$nd->setProjectId($cid);
+			$nd->setPredecessorId($idMap[(int)$d->getPredecessorId()]);
+			$nd->setSuccessorId($idMap[(int)$d->getSuccessorId()]);
+			$nd->setType($d->getType());
+			$nd->setLagDays($d->getLagDays());
+			$this->dependencyMapper->insert($nd);
+		}
+		$taskIds = array_keys($idMap);
+		foreach ($this->taskLabelMapper->findByIn('task_id', $taskIds) as $tl) {
+			if (!isset($labelMap[(int)$tl->getLabelId()])) {
+				continue;
+			}
+			$n = new \OCA\GestionProjets\Db\TaskLabel();
+			$n->setTaskId($idMap[(int)$tl->getTaskId()]);
+			$n->setLabelId($labelMap[(int)$tl->getLabelId()]);
+			$this->taskLabelMapper->insert($n);
+		}
+		foreach ($this->checklistMapper->findByIn('task_id', $taskIds) as $c) {
+			$n = new \OCA\GestionProjets\Db\ChecklistItem();
+			$n->setTaskId($idMap[(int)$c->getTaskId()]);
+			$n->setTitle($c->getTitle());
+			$n->setDone(false);
+			$n->setSortOrder($c->getSortOrder());
+			$this->checklistMapper->insert($n);
+		}
+		return $copy;
+	}
+
+	private function shift(?string $date, int $days): ?string {
+		if (!$date || $days === 0) {
+			return $date;
+		}
+		return SchedulingService::fromDay(SchedulingService::toDay($date) + $days);
+	}
+}

@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+	'routes' => [
+		// Pages (l'application Vue gère la navigation côté client)
+		['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
+		['name' => 'page#project', 'url' => '/projects/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+		['name' => 'page#task', 'url' => '/projects/{id}/tasks/{taskId}', 'verb' => 'GET', 'requirements' => ['id' => '\d+', 'taskId' => '\d+']],
+		['name' => 'page#projectView', 'url' => '/projects/{id}/{view}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+		['name' => 'page#section', 'url' => '/s/{section}', 'verb' => 'GET'],
+
+		// Projets
+		['name' => 'project#index', 'url' => '/api/v1/projects', 'verb' => 'GET'],
+		['name' => 'project#create', 'url' => '/api/v1/projects', 'verb' => 'POST'],
+		['name' => 'project#show', 'url' => '/api/v1/projects/{id}', 'verb' => 'GET'],
+		['name' => 'project#update', 'url' => '/api/v1/projects/{id}', 'verb' => 'PUT'],
+		['name' => 'project#destroy', 'url' => '/api/v1/projects/{id}', 'verb' => 'DELETE'],
+		['name' => 'project#stats', 'url' => '/api/v1/projects/{id}/stats', 'verb' => 'GET'],
+		['name' => 'project#duplicate', 'url' => '/api/v1/projects/{id}/duplicate', 'verb' => 'POST'],
+		['name' => 'project#talk', 'url' => '/api/v1/projects/{id}/talk', 'verb' => 'POST'],
+		['name' => 'project#matrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'POST'],
+		['name' => 'project#unlinkMatrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'DELETE'],
+		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
+		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
+
+		// Membres, recherche d'utilisateurs/groupes, étiquettes
+		['name' => 'member#principals', 'url' => '/api/v1/principals', 'verb' => 'GET'],
+		['name' => 'member#create', 'url' => '/api/v1/projects/{id}/members', 'verb' => 'POST'],
+		['name' => 'member#update', 'url' => '/api/v1/projects/{id}/members/{memberId}', 'verb' => 'PUT'],
+		['name' => 'member#destroy', 'url' => '/api/v1/projects/{id}/members/{memberId}', 'verb' => 'DELETE'],
+		['name' => 'member#transfer', 'url' => '/api/v1/projects/{id}/transfer', 'verb' => 'POST'],
+		['name' => 'member#createLabel', 'url' => '/api/v1/projects/{id}/labels', 'verb' => 'POST'],
+		['name' => 'member#updateLabel', 'url' => '/api/v1/labels/{labelId}', 'verb' => 'PUT'],
+		['name' => 'member#destroyLabel', 'url' => '/api/v1/labels/{labelId}', 'verb' => 'DELETE'],
+
+		// Tâches
+		['name' => 'task#mine', 'url' => '/api/v1/my-tasks', 'verb' => 'GET'],
+		['name' => 'task#index', 'url' => '/api/v1/projects/{id}/tasks', 'verb' => 'GET'],
+		['name' => 'task#create', 'url' => '/api/v1/projects/{id}/tasks', 'verb' => 'POST'],
+		['name' => 'task#reorder', 'url' => '/api/v1/projects/{id}/tasks/reorder', 'verb' => 'POST'],
+		['name' => 'task#show', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'GET'],
+		['name' => 'task#update', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'PUT'],
+		['name' => 'task#destroy', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'DELETE'],
+		['name' => 'task#createDependency', 'url' => '/api/v1/projects/{id}/dependencies', 'verb' => 'POST'],
+		['name' => 'task#updateDependency', 'url' => '/api/v1/dependencies/{depId}', 'verb' => 'PUT'],
+		['name' => 'task#destroyDependency', 'url' => '/api/v1/dependencies/{depId}', 'verb' => 'DELETE'],
+		['name' => 'task#createChecklistItem', 'url' => '/api/v1/tasks/{taskId}/checklist', 'verb' => 'POST'],
+		['name' => 'task#updateChecklistItem', 'url' => '/api/v1/checklist/{itemId}', 'verb' => 'PUT'],
+		['name' => 'task#destroyChecklistItem', 'url' => '/api/v1/checklist/{itemId}', 'verb' => 'DELETE'],
+
+		// Pièces jointes
+		['name' => 'attachment#index', 'url' => '/api/v1/projects/{id}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#upload', 'url' => '/api/v1/projects/{id}/attachments/upload', 'verb' => 'POST'],
+		['name' => 'attachment#link', 'url' => '/api/v1/projects/{id}/attachments/link', 'verb' => 'POST'],
+		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
+		['name' => 'attachment#destroy', 'url' => '/api/v1/attachments/{id}', 'verb' => 'DELETE'],
+
+		// Commentaires
+		['name' => 'comment#index', 'url' => '/api/v1/tasks/{taskId}/comments', 'verb' => 'GET'],
+		['name' => 'comment#create', 'url' => '/api/v1/tasks/{taskId}/comments', 'verb' => 'POST'],
+		['name' => 'comment#update', 'url' => '/api/v1/tasks/{taskId}/comments/{commentId}', 'verb' => 'PUT'],
+		['name' => 'comment#destroy', 'url' => '/api/v1/tasks/{taskId}/comments/{commentId}', 'verb' => 'DELETE'],
+
+		// Suivi du temps
+		['name' => 'time#index', 'url' => '/api/v1/projects/{id}/time-entries', 'verb' => 'GET'],
+		['name' => 'time#forTask', 'url' => '/api/v1/tasks/{taskId}/time-entries', 'verb' => 'GET'],
+		['name' => 'time#create', 'url' => '/api/v1/tasks/{taskId}/time-entries', 'verb' => 'POST'],
+		['name' => 'time#update', 'url' => '/api/v1/time-entries/{id}', 'verb' => 'PUT'],
+		['name' => 'time#destroy', 'url' => '/api/v1/time-entries/{id}', 'verb' => 'DELETE'],
+
+		// Ressources et plan de charge
+		['name' => 'resource#index', 'url' => '/api/v1/resources', 'verb' => 'GET'],
+		['name' => 'resource#create', 'url' => '/api/v1/resources', 'verb' => 'POST'],
+		['name' => 'resource#workload', 'url' => '/api/v1/resources/workload', 'verb' => 'GET'],
+		['name' => 'resource#update', 'url' => '/api/v1/resources/{id}', 'verb' => 'PUT'],
+		['name' => 'resource#destroy', 'url' => '/api/v1/resources/{id}', 'verb' => 'DELETE'],
+
+		// Flux iCalendar public
+		['name' => 'calendar#feed', 'url' => '/ical/{token}', 'verb' => 'GET'],
+
+		// Administration
+		['name' => 'settings#get', 'url' => '/api/v1/admin/settings', 'verb' => 'GET'],
+		['name' => 'settings#testMatrix', 'url' => '/api/v1/admin/matrix/test', 'verb' => 'POST'],
+		['name' => 'settings#update', 'url' => '/api/v1/admin/settings', 'verb' => 'PUT'],
+	],
+];

@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Db;
+
+use JsonSerializable;
+use OCP\AppFramework\Db\Entity;
+
+/**
+ * Table gp_tasks
+ *
+ * @method int|null getProjectId()
+ * @method void setProjectId(int|null $projectId)
+ * @method int|null getParentId()
+ * @method void setParentId(int|null $parentId)
+ * @method string|null getTitle()
+ * @method void setTitle(string|null $title)
+ * @method string|null getDescription()
+ * @method void setDescription(string|null $description)
+ * @method string|null getType()
+ * @method void setType(string|null $type)
+ * @method string|null getStatus()
+ * @method void setStatus(string|null $status)
+ * @method int|null getPriority()
+ * @method void setPriority(int|null $priority)
+ * @method string|null getStartDate()
+ * @method void setStartDate(string|null $startDate)
+ * @method string|null getEndDate()
+ * @method void setEndDate(string|null $endDate)
+ * @method int|null getProgress()
+ * @method void setProgress(int|null $progress)
+ * @method float|null getEstimatedHours()
+ * @method void setEstimatedHours(float|null $estimatedHours)
+ * @method string|null getColor()
+ * @method void setColor(string|null $color)
+ * @method int|null getSortOrder()
+ * @method void setSortOrder(int|null $sortOrder)
+ * @method string|null getCreatedBy()
+ * @method void setCreatedBy(string|null $createdBy)
+ * @method int|null getCreatedAt()
+ * @method void setCreatedAt(int|null $createdAt)
+ * @method int|null getUpdatedAt()
+ * @method void setUpdatedAt(int|null $updatedAt)
+ * @method int|null getCompletedAt()
+ * @method void setCompletedAt(int|null $completedAt)
+ * @method int|null getRemindedAt()
+ * @method void setRemindedAt(int|null $remindedAt)
+ */
+class Task extends Entity implements JsonSerializable {
+	protected $projectId = null;
+	protected $parentId = null;
+	protected $title = null;
+	protected $description = null;
+	protected $type = null;
+	protected $status = null;
+	protected $priority = null;
+	protected $startDate = null;
+	protected $endDate = null;
+	protected $progress = null;
+	protected $estimatedHours = null;
+	protected $color = null;
+	protected $sortOrder = null;
+	protected $createdBy = null;
+	protected $createdAt = null;
+	protected $updatedAt = null;
+	protected $completedAt = null;
+	protected $remindedAt = null;
+
+	public function __construct() {
+		$this->addType('projectId', 'integer');
+		$this->addType('parentId', 'integer');
+		$this->addType('title', 'string');
+		$this->addType('description', 'string');
+		$this->addType('type', 'string');
+		$this->addType('status', 'string');
+		$this->addType('priority', 'integer');
+		$this->addType('startDate', 'string');
+		$this->addType('endDate', 'string');
+		$this->addType('progress', 'integer');
+		$this->addType('estimatedHours', 'float');
+		$this->addType('color', 'string');
+		$this->addType('sortOrder', 'integer');
+		$this->addType('createdBy', 'string');
+		$this->addType('createdAt', 'integer');
+		$this->addType('updatedAt', 'integer');
+		$this->addType('completedAt', 'integer');
+		$this->addType('remindedAt', 'integer');
+	}
+
+	public function jsonSerialize(): array {
+		return [
+			'id' => $this->id,
+			'projectId' => $this->projectId,
+			'parentId' => $this->parentId,
+			'title' => $this->title,
+			'description' => $this->description,
+			'type' => $this->type,
+			'status' => $this->status,
+			'priority' => $this->priority,
+			'startDate' => $this->startDate,
+			'endDate' => $this->endDate,
+			'progress' => $this->progress,
+			'estimatedHours' => $this->estimatedHours,
+			'color' => $this->color,
+			'sortOrder' => $this->sortOrder,
+			'createdBy' => $this->createdBy,
+			'createdAt' => $this->createdAt,
+			'updatedAt' => $this->updatedAt,
+			'completedAt' => $this->completedAt,
+		];
+	}
+}

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Lint
+        run: composer run lint
+      - name: Psalm
+        run: vendor/bin/psalm --no-cache --threads=2 --no-progress
+      - name: Tests unitaires
+        run: vendor/bin/phpunit -c tests/phpunit.xml
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Archive installable
+        run: make appstore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gestionprojets-archive
+          path: build/*.tar.gz

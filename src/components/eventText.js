@@ -1,0 +1,51 @@
+import { statusOf, projectStatusOf } from '../utils/constants.js'
+import { formatDate } from '../utils/dates.js'
+
+const FIELD_LABELS = {
+	name: 'nom', title: 'titre', description: 'description', code: 'code', color: 'couleur', status: 'statut',
+	startDate: 'début', endDate: 'fin', budget: 'budget', priority: 'priorité', progress: 'avancement',
+	estimatedHours: 'charge estimée', type: 'type', parentId: 'parent', labels: 'étiquettes',
+}
+
+/**
+ * Texte lisible d'un événement de la timeline du projet.
+ */
+export function eventText(e) {
+	const d = e.details || {}
+	const task = d.taskTitle ? `« ${d.taskTitle} »` : ''
+	switch (e.action) {
+	case 'project_created': return `a créé le projet`
+	case 'project_updated': return `a modifié le projet (${(d.fields || []).map((f) => FIELD_LABELS[f] || f).join(', ')})`
+	case 'project_status': return `a passé le projet au statut « ${projectStatusOf(d.status).label} »`
+	case 'project_archived': return `a archivé le projet`
+	case 'project_restored': return `a désarchivé le projet`
+	case 'member_added': return `a ajouté ${d.memberName} à l'équipe`
+	case 'member_removed': return `a retiré ${d.memberName} de l'équipe`
+	case 'member_role': return `a modifié le rôle de ${d.memberName}`
+	case 'owner_changed': return `a transféré la propriété à ${d.ownerName}`
+	case 'matrix_linked': return `a associé un salon Element au projet`
+	case 'talk_created': return `a créé la conversation Talk du projet`
+	case 'task_created': return `a créé ${d.type === 'milestone' ? 'le jalon' : d.type === 'phase' ? 'la phase' : 'la tâche'} ${task}`
+	case 'task_updated': return `a modifié ${task} (${(d.fields || []).map((f) => FIELD_LABELS[f] || f).join(', ')})`
+	case 'task_status': return `a passé ${task} de « ${statusOf(d.from).label} » à « ${statusOf(d.to).label} »`
+	case 'task_rescheduled': return `a replanifié ${task} : ${formatDate(d.toStart)} → ${formatDate(d.toEnd)}`
+		+ (d.shifted ? ` (${d.shifted} tâche(s) dépendante(s) décalée(s))` : '')
+	case 'task_deleted': return `a supprimé ${task}` + (d.count > 1 ? ` et ${d.count - 1} sous-tâche(s)` : '')
+	case 'task_assigned': return `a affecté ${d.resourceName} à ${task}`
+	case 'comment_added': return `a commenté ${task}`
+	case 'attachment_added': return `a joint « ${d.fileName} »` + (task ? ` à ${task}` : '')
+	case 'attachment_removed': return `a retiré la pièce jointe « ${d.fileName} »`
+	case 'time_logged': return `a saisi ${String(d.hours).replace('.', ',')} h sur ${task}`
+	case 'checklist_done': return `a coché « ${d.item} » dans ${task}`
+	case 'dependency_added': return `a lié ${task} à « ${d.predecessorTitle} » (${d.type})`
+	default: return e.action
+	}
+}
+
+export const EVENT_ICONS = {
+	project_created: '🚀', project_updated: '✏️', project_status: '🏷️', project_archived: '📦', project_restored: '📤',
+	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬',
+	task_created: '➕', task_updated: '✏️', task_status: '🔄', task_rescheduled: '📅', task_deleted: '🗑️',
+	task_assigned: '🎯', comment_added: '💬', attachment_added: '📎', attachment_removed: '📎', time_logged: '⏱️',
+	checklist_done: '☑️', dependency_added: '🔗',
+}

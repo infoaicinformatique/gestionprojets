@@ -1,0 +1,262 @@
+// Styles communs de l'application Gestion de projets
+
+#content-vue.app-gestionprojets,
+.app-gestionprojets {
+	.app-content {
+		overflow: auto;
+	}
+}
+
+.gp-page {
+	padding: 16px 24px 48px 56px;
+	min-height: 100%;
+	box-sizing: border-box;
+
+	@media (max-width: 1024px) {
+		padding: 12px 12px 48px 52px;
+	}
+
+	&__header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+		margin-bottom: 16px;
+
+		h2 {
+			margin: 0;
+			font-size: 22px;
+			font-weight: bold;
+			flex: 1 1 auto;
+			min-width: 200px;
+		}
+	}
+}
+
+.gp-muted {
+	color: var(--color-text-maxcontrast);
+}
+
+.gp-card {
+	background: var(--color-main-background);
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	padding: 16px;
+	box-sizing: border-box;
+
+	h3 {
+		margin: 0 0 12px;
+		font-size: 16px;
+		font-weight: bold;
+	}
+}
+
+.gp-grid {
+	display: grid;
+	gap: 16px;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.gp-kpis {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	margin-bottom: 16px;
+}
+
+.gp-kpi {
+	background: var(--color-background-hover);
+	border-radius: var(--border-radius-large);
+	padding: 12px 16px;
+
+	&__value {
+		font-size: 24px;
+		font-weight: bold;
+		line-height: 1.3;
+	}
+
+	&__label {
+		color: var(--color-text-maxcontrast);
+		font-size: 13px;
+	}
+
+	&--warning .gp-kpi__value { color: var(--color-warning-text, #a37200); }
+	&--error .gp-kpi__value { color: var(--color-error-text, #c9302c); }
+	&--success .gp-kpi__value { color: var(--color-success-text, #2d7b41); }
+}
+
+.gp-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 600;
+	white-space: nowrap;
+	color: #fff;
+	background: var(--gp-badge-color, #888);
+
+	&--outline {
+		color: var(--gp-badge-color, #888);
+		background: transparent;
+		border: 1px solid var(--gp-badge-color, #888);
+	}
+}
+
+.gp-progress {
+	position: relative;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--color-background-darker);
+	overflow: hidden;
+	min-width: 60px;
+
+	&__bar {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: 3px;
+		background: var(--color-primary-element);
+		transition: width .3s ease;
+	}
+}
+
+.gp-modal {
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+
+	h2 {
+		margin: 0 0 4px;
+	}
+
+	&__actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+		margin-top: 8px;
+	}
+}
+
+.gp-form-row {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+
+	> * {
+		flex: 1 1 160px;
+	}
+}
+
+.gp-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+
+	> span {
+		font-size: 13px;
+		color: var(--color-text-maxcontrast);
+	}
+
+	input, textarea, select {
+		width: 100%;
+		margin: 0;
+	}
+
+	textarea {
+		min-height: 80px;
+		resize: vertical;
+	}
+}
+
+.gp-colors {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.gp-color {
+	width: 28px;
+	height: 28px;
+	min-height: 28px;
+	padding: 0;
+	border-radius: 50%;
+	border: 2px solid transparent;
+	cursor: pointer;
+
+	&.selected {
+		border-color: var(--color-main-text);
+		box-shadow: 0 0 0 2px var(--color-main-background) inset;
+	}
+}
+
+.gp-empty {
+	margin-top: 10vh;
+}
+
+.gp-table {
+	width: 100%;
+	border-collapse: collapse;
+
+	th, td {
+		padding: 6px 8px;
+		border-bottom: 1px solid var(--color-border);
+		text-align: left;
+		vertical-align: middle;
+	}
+
+	th {
+		color: var(--color-text-maxcontrast);
+		font-weight: normal;
+		font-size: 13px;
+		white-space: nowrap;
+		position: sticky;
+		top: 0;
+		background: var(--color-main-background);
+		z-index: 1;
+	}
+
+	tbody tr:hover {
+		background: var(--color-background-hover);
+	}
+
+	.num {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+.gp-toolbar {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+
+	.spacer {
+		flex: 1 1 auto;
+	}
+}
+
+.gp-overdue {
+	color: var(--color-error-text, #c9302c);
+	font-weight: 600;
+}
+
+.gp-label-chip {
+	display: inline-block;
+	padding: 0 6px;
+	border-radius: 4px;
+	font-size: 11px;
+	line-height: 16px;
+	color: #fff;
+	margin-right: 3px;
+	max-width: 120px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: middle;
+}

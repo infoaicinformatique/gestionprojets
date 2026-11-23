@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\GestionProjets\Controller;
+
+use OCA\GestionProjets\Service\EventService;
+use OCA\GestionProjets\Service\PermissionService;
+use OCA\GestionProjets\Service\ProjectService;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\IRequest;
+use OCP\IUserSession;
+use Psr\Log\LoggerInterface;
+
+class ProjectController extends BaseController {
+	public function __construct(
+		IRequest $request,
+		IUserSession $userSession,
+		LoggerInterface $logger,
+		private ProjectService $projects,
+		private PermissionService $permissions,
+		private EventService $events,
+	) {
+		parent::__construct($request, $userSession, $logger);
+	}
+
+	#[NoAdminRequired]
+	public function index(): JSONResponse {
+		return $this->handle(fn () => $this->projects->listForUser($this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function show(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->getDetail($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function create(): JSONResponse {
+		return $this->handle(function () {
+			$project = $this->projects->create($this->uid(), $this->input());
+			return $this->projects->getDetail((int)$project->getId(), $this->uid());
+		}, Http::STATUS_CREATED);
+	}
+
+	#[NoAdminRequired]
+	public function update(int $id): JSONResponse {
+		return $this->handle(function () use ($id) {
+			$this->projects->update($id, $this->uid(), $this->input());
+			return $this->projects->getDetail($id, $this->uid());
+		});
+	}
+
+	#[NoAdminRequired]
+	public function destroy(int $id): JSONResponse {
+		return $this->handle(function () use ($id) {
+			$this->projects->delete($id, $this->uid());
+			return ['status' => 'ok'];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function stats(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->getStats($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function duplicate(int $id, string $name = '', int $shiftDays = 0): JSONResponse {
+		return $this->handle(function () use ($id, $name, $shiftDays) {
+			$copy = $this->projects->duplicate($id, $this->uid(), $name !== '' ? $name : 'Copie', $shiftDays);
+			return $this->projects->getDetail((int)$copy->getId(), $this->uid());
+		}, Http::STATUS_CREATED);
+	}
+
+	#[NoAdminRequired]
+	public function talk(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->createTalkRoom($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function matrix(int $id, ?string $room = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setupMatrixRoom($id, $this->uid(), $room));
+	}
+
+	#[NoAdminRequired]
+	public function unlinkMatrix(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->unlinkMatrixRoom($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function regenerateCalendar(int $id): JSONResponse {
+		return $this->handle(fn () => ['calendarUrl' => $this->projects->regenerateCalendarToken($id, $this->uid())]);
+	}
+
+	/**
+	 * Timeline d'activité du projet (ou d'une tâche).
+	 */
+	#[NoAdminRequired]
+	public function events(int $id, ?int $taskId = null, ?int $before = null, int $limit = 50): JSONResponse {
+		return $this->handle(function () use ($id, $taskId, $before, $limit) {
+			$this->permissions->requireRole($id, $this->uid());
+			return $this->events->list($id, $taskId, $before, $limit);
+		});
+	}
+}
