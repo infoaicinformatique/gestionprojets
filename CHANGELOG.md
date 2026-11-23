@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## 1.13.0 — 2026-11-24
+
+- **News** : flux de veille du projet gérés par les gestionnaires, abonnement de chaque membre dans News (dossier
+  « Projet - <nom> »), derniers articles dans la synthèse, création de tâche à partir d'un article
+- Correctif : date de clôture des sondages
+
+## 1.12.0 — 2026-11-24
+
+- **Analytics** : source de données « Gestion de projets » (portefeuille, tâches par statut, temps par personne et
+  par mois, dépenses Cospend, images par étiquette) limitée aux projets de l'utilisateur, modèles de rapport,
+  bouton Analytics dans le portefeuille
+- **Recognize** : étiquettes des images (dont celles de Recognize) sur les pièces jointes, filtre par étiquette,
+  suivi des images en attente d'analyse
+
 ## 1.11.0 — 2026-11-24
 
 - **Maps** : carte du projet créée dans le dossier du projet (visible par l'équipe dans « Mes cartes »), carte Lieux

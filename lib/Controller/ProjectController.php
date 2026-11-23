@@ -113,6 +113,14 @@ class ProjectController extends BaseController {
 		return $this->handle(fn () => $this->projects->setPhotosAlbum($id, $this->uid(), $album));
 	}
 
+	/**
+	 * @param list<array{url?: string, title?: string}> $feeds
+	 */
+	#[NoAdminRequired]
+	public function newsFeeds(int $id, array $feeds = []): JSONResponse {
+		return $this->handle(fn () => $this->projects->setNewsFeeds($id, $this->uid(), $feeds));
+	}
+
 	#[NoAdminRequired]
 	public function createMap(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->createMap($id, $this->uid()));

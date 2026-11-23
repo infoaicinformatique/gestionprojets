@@ -58,18 +58,37 @@
 		<p v-else-if="!items.length" class="gp-muted">
 			{{ t('gestionprojets', 'Aucune pièce jointe') }}
 		</p>
-		<div v-else-if="mode === 'gallery'" class="gp-gallery">
-			<button v-for="a in images"
+		<div v-if="!loading && items.length && allTags.length" class="gp-tags-filter">
+			<TagMultipleIcon :size="18" />
+			<button v-for="tag in allTags"
+				:key="tag.name"
+				class="gp-tag"
+				:class="{ active: tagFilter === tag.name }"
+				:aria-pressed="tagFilter === tag.name ? 'true' : 'false'"
+				@click="tagFilter = tagFilter === tag.name ? null : tag.name">
+				{{ tag.name }} <span>{{ tag.count }}</span>
+			</button>
+		</div>
+		<p v-if="!loading && recognizeHint" class="gp-muted gp-recognize-hint">
+			<CreationIcon :size="16" />
+			{{ recognizeHint }}
+		</p>
+		<div v-if="loading" />
+		<div v-else-if="mode === 'gallery' && items.length" class="gp-gallery">
+			<button v-for="a in filteredImages"
 				:key="a.id"
 				class="gp-gallery__item"
 				:title="a.fileName"
 				@click="open(a, $event)">
 				<img :src="thumb(a)" :alt="a.fileName" loading="lazy">
+				<span v-if="a.tags && a.tags.length" class="gp-gallery__tags">
+					<span v-for="tag in a.tags.slice(0, 3)" :key="tag">{{ tag }}</span>
+				</span>
 				<span class="gp-gallery__name">{{ a.fileName }}</span>
 			</button>
 		</div>
-		<ul v-else class="gp-attachments__list">
-			<li v-for="a in items" :key="a.id" class="gp-att">
+		<ul v-else-if="items.length" class="gp-attachments__list">
+			<li v-for="a in filteredItems" :key="a.id" class="gp-att">
 				<img v-if="a.previewUrl && !broken[a.id]"
 					:src="a.previewUrl"
 					class="gp-att__thumb"
@@ -90,6 +109,9 @@
 							· <a href="#" @click.prevent="openTask(a.taskId)">{{ taskTitle(a.taskId) }}</a>
 						</template>
 						<template v-if="a.mode === 'link'"> · {{ t('gestionprojets', 'lié') }}</template>
+					</span>
+					<span v-if="a.tags && a.tags.length" class="gp-att__tags">
+						<span v-for="tag in a.tags" :key="tag" class="gp-tag gp-tag--small">{{ tag }}</span>
 					</span>
 				</div>
 				<NcActions>
@@ -139,13 +161,15 @@ import DocumentModal from './DocumentModal.vue'
 import FileDocumentPlusIcon from 'vue-material-design-icons/FileDocumentPlus.vue'
 import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
+import TagMultipleIcon from 'vue-material-design-icons/TagMultiple.vue'
+import CreationIcon from 'vue-material-design-icons/Creation.vue'
 import { formatSize, relativeTime } from '../utils/dates.js'
 
 export default {
 	name: 'AttachmentList',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcLoadingIcon,
-		UploadIcon, FolderIcon, FileIcon, DownloadIcon, LinkOffIcon, DeleteIcon, DocumentModal, FileDocumentPlusIcon, ImageMultipleIcon, FormatListBulletedIcon,
+		UploadIcon, FolderIcon, FileIcon, DownloadIcon, LinkOffIcon, DeleteIcon, DocumentModal, FileDocumentPlusIcon, ImageMultipleIcon, FormatListBulletedIcon, TagMultipleIcon, CreationIcon,
 	},
 	props: {
 		projectId: { type: Number, required: true },
@@ -154,11 +178,33 @@ export default {
 		compact: { type: Boolean, default: false },
 	},
 	data() {
-		return { store, items: [], loading: true, uploading: false, progress: 0, dragOver: false, broken: {}, showDocument: false, mode: 'list' }
+		return { store, items: [], loading: true, uploading: false, progress: 0, dragOver: false, broken: {}, showDocument: false, mode: 'list', tagFilter: null }
 	},
 	computed: {
 		canEdit() {
 			return getters.canEdit()
+		},
+		/** Étiquettes présentes (dont celles de Recognize), par nombre de fichiers */
+		allTags() {
+			const counts = {}
+			for (const a of this.items) for (const tag of a.tags || []) counts[tag] = (counts[tag] || 0) + 1
+			return Object.entries(counts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+		},
+		filteredItems() {
+			return this.tagFilter ? this.items.filter((a) => (a.tags || []).includes(this.tagFilter)) : this.items
+		},
+		filteredImages() {
+			return this.tagFilter ? this.images.filter((a) => (a.tags || []).includes(this.tagFilter)) : this.images
+		},
+		recognizeHint() {
+			if (!store.config.recognizeEnabled || this.compact || !this.images.length) return null
+			if (!store.config.recognizeTagging) {
+				return this.t('gestionprojets', 'Recognize est installé mais la reconnaissance d\'images n\'est pas activée (réglages d\'administration de Recognize).')
+			}
+			const pending = this.images.filter((a) => !a.analysed).length
+			return pending
+				? this.n('gestionprojets', '{n} image en attente d\'analyse par Recognize', '{n} images en attente d\'analyse par Recognize', pending, { n: pending })
+				: null
 		},
 		images() {
 			return this.items.filter((a) => (a.mimetype || '').startsWith('image/') && a.previewUrl)
@@ -347,6 +393,78 @@ export default {
 .gp-viewmode {
 	display: flex;
 	gap: 2px;
+}
+
+.gp-tags-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.gp-tag {
+	padding: 2px 10px;
+	margin: 0;
+	min-height: 0;
+	border: 1px solid var(--color-border-dark);
+	border-radius: 12px;
+	background: var(--color-main-background);
+	font-size: 13px;
+	cursor: pointer;
+
+	span {
+		color: var(--color-text-maxcontrast);
+		margin-left: 2px;
+	}
+
+	&.active {
+		border-color: var(--color-primary-element);
+		background: var(--color-primary-element);
+		color: var(--color-primary-element-text);
+
+		span {
+			color: inherit;
+		}
+	}
+
+	&--small {
+		padding: 0 8px;
+		font-size: 12px;
+		cursor: default;
+	}
+}
+
+.gp-att__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 2px;
+}
+
+.gp-recognize-hint {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+
+.gp-gallery__tags {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	right: 6px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+
+	span {
+		padding: 1px 6px;
+		border-radius: 8px;
+		font-size: 11px;
+		color: #fff;
+		background: rgba(0, 0, 0, .55);
+	}
 }
 
 .gp-gallery {

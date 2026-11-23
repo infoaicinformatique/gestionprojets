@@ -17,6 +17,7 @@
 	</projectFiles>
 	<stubs>
 		<file name="tests/stubs/oca_dav.php" />
+		<file name="tests/stubs/oca_analytics.php" />
 	</stubs>
 	<extraFiles>
 		<directory name="vendor/nextcloud/ocp" />

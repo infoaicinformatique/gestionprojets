@@ -43,6 +43,8 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
 		// Application Formulaires (facultative) : référence par nom de classe, sans dépendance
 		$context->registerEventListener(FormSubmittedListener::EVENT, FormSubmittedListener::class);
+		// Source de données pour l'application Analytics (par nom de classe : Analytics est facultative)
+		$context->registerEventListener('OCA\\Analytics\\Datasource\\DatasourceEvent', \OCA\GestionProjets\Listener\AnalyticsDatasourceListener::class);
 	}
 
 	public function boot(IBootContext $context): void {

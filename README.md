@@ -83,6 +83,9 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
+| Analytics | Source de données « Gestion de projets » : portefeuille, tâches par statut, temps, dépenses, étiquettes |
+| Recognize | Étiquettes détectées sur les images du projet, filtre par étiquette, suivi des analyses |
+| News | Veille du projet : flux RSS/Atom suivis par chaque membre dans News, articles dans la synthèse, transformés en tâches |
 | Maps | Carte du projet (dossier du projet) visible par l'équipe dans « Mes cartes », lieux du projet dans la synthèse |
 | Polls | Sondages du projet (date de réunion, décision) partagés avec l'équipe ; résultat transformé en jalon ou en tâche |
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
@@ -193,6 +196,50 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration News
+
+- **Flux de veille du projet** (carte Veille de la synthèse, roue dentée, gestionnaires) : blog du client, actualités
+  du secteur, publications techniques… (adresses RSS ou Atom, 30 au maximum).
+- Les abonnements de News sont personnels : **Suivre la veille dans News** crée, pour chaque membre, un dossier
+  « Projet - <nom> » dans son application News et l'abonne aux flux du projet. Les flux ajoutés plus tard au projet
+  sont suivis automatiquement à l'ouverture de la synthèse.
+- La carte affiche les derniers articles (non lus en gras, marqués lus à l'ouverture) ; **Créer une tâche** transforme
+  un article en tâche avec son lien.
+
+![Veille du projet](docs/screenshots/news.png)
+
+## Intégration Analytics et Recognize
+
+### Analytics
+Gestion de projets apparaît comme **source de données** dans Analytics (« Nouveau rapport » → type de données
+« Gestion de projets »). Jeux de données proposés, pour tous les projets accessibles ou un projet choisi :
+
+| Données | Colonnes |
+|---|---|
+| Portefeuille : indicateurs par projet | Projet · Indicateur (avancement, tâches, retards, heures, coût, budget) · Valeur |
+| Tâches par statut | Projet · Statut · Tâches |
+| Temps passé par personne | Personne · Projet · Heures |
+| Temps passé par mois | Mois · Projet · Heures |
+| Dépenses par catégorie (Cospend) | Catégorie · Projet · Montant |
+| Images par étiquette (Recognize) | Étiquette · Projet · Fichiers |
+
+Chaque rapport ne contient que les projets auxquels son propriétaire a accès. L'horodatage du chargement permet de
+constituer un historique (par exemple l'avancement semaine après semaine) avec les chargements planifiés d'Analytics.
+Trois modèles de rapport sont fournis (tâches par statut, temps par personne, temps par mois) et le portefeuille
+propose un bouton **Analytics**.
+
+![Rapport Analytics](docs/screenshots/analytics.png)
+
+### Recognize
+- Les **étiquettes posées par Recognize** (objets, paysages, documents, lieux…) — et les étiquettes collaboratives
+  ajoutées à la main — s'affichent sur les pièces jointes (liste et galerie).
+- **Filtre par étiquette** au-dessus des pièces jointes (avec le nombre de fichiers), par exemple pour retrouver
+  toutes les photos de chantier ou tous les documents scannés du projet.
+- Suivi de l'analyse : nombre d'images **en attente d'analyse** par Recognize, ou rappel si la reconnaissance
+  d'images n'est pas activée dans les réglages de Recognize.
+
+![Étiquettes Recognize](docs/screenshots/recognize.png)
 
 ## Intégration Maps et Polls
 

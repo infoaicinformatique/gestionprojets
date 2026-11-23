@@ -28,6 +28,7 @@ class PageController extends Controller {
 		private IBroker $talkBroker,
 		private \OCP\App\IAppManager $appManager,
 		private \OCP\EventDispatcher\IEventDispatcher $dispatcher,
+		private \OCA\GestionProjets\Service\TagService $tags,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -54,6 +55,10 @@ class PageController extends Controller {
 			'tasksAppEnabled' => $this->appManager->isEnabledForUser('tasks'),
 			'notesEnabled' => $settings['notes_integration'] && $this->appManager->isEnabledForUser('notes'),
 			'photosEnabled' => $settings['photos_integration'] && $this->appManager->isEnabledForUser('photos'),
+			'analyticsEnabled' => $settings['analytics_integration'] && $this->appManager->isEnabledForUser('analytics'),
+			'recognizeEnabled' => $this->tags->recognizeInstalled() && $this->appManager->isEnabledForUser('recognize'),
+			'recognizeTagging' => $this->tags->recognizeTagging(),
+			'newsEnabled' => $settings['news_integration'] && $this->appManager->isEnabledForUser('news'),
 			'mapsEnabled' => $settings['maps_integration'] && $this->appManager->isEnabledForUser('maps'),
 			'pollsEnabled' => $settings['polls_integration'] && $this->appManager->isEnabledForUser('polls'),
 			'bookmarksEnabled' => $settings['bookmarks_integration'] && $this->appManager->isEnabledForUser('bookmarks'),
