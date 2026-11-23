@@ -96,6 +96,8 @@ avancement réel et prévu, tâches terminées, retards, tâches bloquées, jalo
 dans la semaine, avec des boutons « Ouvrir le projet » et « Planning (Gantt) ». Il se rafraîchit toutes les 5 minutes
 et suit le thème clair ou sombre.
 
+![Widget de projet](docs/screenshots/widget.png)
+
 - Le widget est en **lecture seule** et n'affiche ni description, ni commentaire, ni fichier.
 - Il est servi par un **lien secret propre au projet** et non par la session Nextcloud : dans une iframe Element,
   les navigateurs n'envoient pas les cookies de Nextcloud, et un widget authentifié n'afficherait qu'une page de
