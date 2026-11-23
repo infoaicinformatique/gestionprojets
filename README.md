@@ -86,6 +86,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Analytics | Source de données « Gestion de projets » : portefeuille, tâches par statut, temps, dépenses, étiquettes |
 | Recognize | Étiquettes détectées sur les images du projet, filtre par étiquette, suivi des analyses |
 | News | Veille du projet : flux RSS/Atom suivis par chaque membre dans News, articles dans la synthèse, transformés en tâches |
+| Whiteboard | Tableaux blancs collaboratifs du projet : brainstorming, rétrospective, Kanban et frise générés à partir des tâches |
 | Maps | Carte du projet (dossier du projet) visible par l'équipe dans « Mes cartes », lieux du projet dans la synthèse |
 | Polls | Sondages du projet (date de réunion, décision) partagés avec l'équipe ; résultat transformé en jalon ou en tâche |
 | Bookmarks | Dossier de liens du projet partagé avec l'équipe (onglet Liens et accès) |
@@ -159,6 +160,30 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
   commentaire, pièce jointe, nouveau membre, échéance, retard… Chaque message est suivi du lien de la tâche, que
   Talk affiche sous forme de fiche (titre, statut, avancement, échéance).
 - Dans Talk comme ailleurs, le **Smart Picker** permet d'insérer un projet ou une tâche dans un message.
+- **Commandes** dans la conversation du projet (le bot répond en citant le message ; chacun agit avec ses droits) :
+
+  | Commande | Effet |
+  |---|---|
+  | `!tâche Envoyer le devis @bob 05/12` | crée la tâche, affectée aux personnes mentionnées de l'équipe, avec l'échéance (date sans année : la prochaine) |
+  | `!statut` | avancement réel et prévu, tâches terminées, en retard, bloquées, prochaines échéances |
+  | `!mes-tâches` | vos tâches ouvertes dans ce projet, retards signalés |
+  | `!aide` | la liste des commandes |
+
+- **Créer une tâche de projet** dans le menu « ⋯ » de n'importe quel message Talk : titre repris du message,
+  description avec la citation, l'auteur et le lien vers le message ; le projet relié à la conversation est proposé.
+
+![Tâche à partir d'un message Talk](docs/screenshots/talk-message.png)
+
+## Intégration Files
+
+En plus du dossier de projet partagé et des pièces jointes :
+
+- **Joindre à un projet…** dans le menu d'un fichier de l'application Fichiers : joint le fichier à un projet ou à
+  une de ses tâches (projets où vous êtes membre ou gestionnaire).
+- Onglet **Projets** de la barre latérale d'un fichier : les projets et tâches auxquels il est joint (seulement ceux
+  qui vous sont accessibles), avec un lien vers chacun, et le bouton « Joindre à un projet… ».
+
+![Onglet Projets de Fichiers](docs/screenshots/files-tab.png)
 
 ## Intégration Collectives
 
@@ -204,6 +229,25 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration Whiteboard
+
+- **Tableau blanc** (onglet Fichiers du projet, ou fichiers d'une tâche) : crée un tableau `.whiteboard` dans le dossier
+  partagé du projet, rattaché au projet ou à la tâche, et l'ouvre aussitôt dans Whiteboard pour le dessiner à plusieurs.
+- Modèles :
+  - **Tableau vierge** ;
+  - **Brainstorming** : le sujet au centre et huit notes à remplir ;
+  - **Rétrospective** : « Ce qui a bien marché », « À améliorer », « Actions » avec leurs notes ;
+  - **Kanban des tâches du projet** : une colonne par statut et une note par tâche (titre, échéance ; en rouge si
+    priorité haute ou urgente), à réorganiser librement en atelier ;
+  - **Frise du projet** : les mois, les phases et tâches en barres selon leurs dates, les jalons en losanges et la
+    ligne « Aujourd'hui ».
+- Les tableaux s'ouvrent ensuite depuis les pièces jointes, dans la visionneuse de Nextcloud.
+
+> L'édition à plusieurs en temps réel passe par le serveur de collaboration de Whiteboard (réglages d'administration
+> de Whiteboard : adresse du serveur et secret JWT partagé).
+
+![Kanban généré dans Whiteboard](docs/screenshots/whiteboard-kanban.png)
 
 ## Intégration News
 

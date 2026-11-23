@@ -23,6 +23,12 @@
 				</template>
 				{{ t('gestionprojets', 'Nouveau document') }}
 			</NcButton>
+			<NcButton v-if="store.config.whiteboardEnabled" :disabled="uploading" @click="showWhiteboard = true">
+				<template #icon>
+					<DrawIcon :size="20" />
+				</template>
+				{{ t('gestionprojets', 'Tableau blanc') }}
+			</NcButton>
 			<span class="gp-spacer" />
 			<div v-if="!compact && images.length" class="gp-viewmode" role="group">
 				<NcButton :type="mode === 'list' ? 'primary' : 'tertiary'" :aria-label="t('gestionprojets', 'Liste')" @click="mode = 'list'">
@@ -48,6 +54,12 @@
 			:task-id="taskId"
 			@created="(d) => { items.unshift(d); changed() }"
 			@close="showDocument = false" />
+		<DocumentModal v-if="showWhiteboard"
+			kind="whiteboard"
+			:project-id="projectId"
+			:task-id="taskId"
+			@created="(d) => { items.unshift(d); changed() }"
+			@close="showWhiteboard = false" />
 		<p v-if="canEdit && !compact" class="gp-muted gp-attachments__hint">
 			{{ t('gestionprojets', 'Glissez-déposez des fichiers ici. Ils sont enregistrés dans le dossier du projet, partagé avec l\'équipe.') }}
 		</p>
@@ -163,13 +175,14 @@ import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
 import TagMultipleIcon from 'vue-material-design-icons/TagMultiple.vue'
 import CreationIcon from 'vue-material-design-icons/Creation.vue'
+import DrawIcon from 'vue-material-design-icons/Draw.vue'
 import { formatSize, relativeTime } from '../utils/dates.js'
 
 export default {
 	name: 'AttachmentList',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcLoadingIcon,
-		UploadIcon, FolderIcon, FileIcon, DownloadIcon, LinkOffIcon, DeleteIcon, DocumentModal, FileDocumentPlusIcon, ImageMultipleIcon, FormatListBulletedIcon, TagMultipleIcon, CreationIcon,
+		UploadIcon, FolderIcon, FileIcon, DownloadIcon, LinkOffIcon, DeleteIcon, DocumentModal, FileDocumentPlusIcon, ImageMultipleIcon, FormatListBulletedIcon, TagMultipleIcon, CreationIcon, DrawIcon,
 	},
 	props: {
 		projectId: { type: Number, required: true },
@@ -178,7 +191,7 @@ export default {
 		compact: { type: Boolean, default: false },
 	},
 	data() {
-		return { store, items: [], loading: true, uploading: false, progress: 0, dragOver: false, broken: {}, showDocument: false, mode: 'list', tagFilter: null }
+		return { store, items: [], loading: true, uploading: false, progress: 0, dragOver: false, broken: {}, showDocument: false, showWhiteboard: false, mode: 'list', tagFilter: null }
 	},
 	computed: {
 		canEdit() {

@@ -59,6 +59,7 @@ class PageController extends Controller {
 			'recognizeEnabled' => $this->tags->recognizeInstalled() && $this->appManager->isEnabledForUser('recognize'),
 			'recognizeTagging' => $this->tags->recognizeTagging(),
 			'newsEnabled' => $settings['news_integration'] && $this->appManager->isEnabledForUser('news'),
+			'whiteboardEnabled' => $settings['whiteboard_integration'] && $this->appManager->isEnabledForUser('whiteboard'),
 			'mapsEnabled' => $settings['maps_integration'] && $this->appManager->isEnabledForUser('maps'),
 			'pollsEnabled' => $settings['polls_integration'] && $this->appManager->isEnabledForUser('polls'),
 			'bookmarksEnabled' => $settings['bookmarks_integration'] && $this->appManager->isEnabledForUser('bookmarks'),

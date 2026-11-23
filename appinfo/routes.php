@@ -86,6 +86,8 @@ return [
 		['name' => 'attachment#index', 'url' => '/api/v1/projects/{id}/attachments', 'verb' => 'GET'],
 		['name' => 'attachment#upload', 'url' => '/api/v1/projects/{id}/attachments/upload', 'verb' => 'POST'],
 		['name' => 'attachment#link', 'url' => '/api/v1/projects/{id}/attachments/link', 'verb' => 'POST'],
+		['name' => 'attachment#byFile', 'url' => '/api/v1/files/{fileId}/attachments', 'verb' => 'GET'],
+		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
 		['name' => 'attachment#destroy', 'url' => '/api/v1/attachments/{id}', 'verb' => 'DELETE'],

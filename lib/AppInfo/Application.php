@@ -43,6 +43,12 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
 		// Application Formulaires (facultative) : référence par nom de classe, sans dépendance
 		$context->registerEventListener(FormSubmittedListener::EVENT, FormSubmittedListener::class);
+		// Talk (menu des messages) et Files (action, onglet de la barre latérale)
+		$context->registerEventListener(\OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent::class, \OCA\GestionProjets\Listener\IntegrationScriptsListener::class);
+		$context->registerEventListener('OCA\\Files\\Event\\LoadAdditionalScriptsEvent', \OCA\GestionProjets\Listener\IntegrationScriptsListener::class);
+		$context->registerEventListener('OCA\\Files\\Event\\LoadSidebar', \OCA\GestionProjets\Listener\IntegrationScriptsListener::class);
+		// Commandes du bot dans les conversations Talk (!tâche, !statut…)
+		$context->registerEventListener(\OCA\GestionProjets\Listener\TalkBotListener::EVENT, \OCA\GestionProjets\Listener\TalkBotListener::class);
 		// Source de données pour l'application Analytics (par nom de classe : Analytics est facultative)
 		$context->registerEventListener('OCA\\Analytics\\Datasource\\DatasourceEvent', \OCA\GestionProjets\Listener\AnalyticsDatasourceListener::class);
 	}

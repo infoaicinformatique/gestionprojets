@@ -26,6 +26,10 @@ class TalkService {
 	public const BOT_NAME = 'Gestion de projets';
 	public const BOT_URL = 'nextcloudapp://gestionprojets';
 	private const FEATURE_RESPONSE = 2;
+	/** Réception des messages des conversations (commandes « !tâche », « !statut »…) */
+	private const FEATURE_EVENT = 4;
+	/** Version de la déclaration du bot : à augmenter quand ses fonctions changent */
+	private const BOT_VERSION = '2';
 
 	public function __construct(
 		private IBroker $broker,
@@ -61,7 +65,7 @@ class TalkService {
 		if (!$this->isAvailable() || !class_exists($class)) {
 			return false;
 		}
-		if (!$force && $this->appConfig->getValueString(Application::APP_ID, 'talk_bot_installed', '') === '1') {
+		if (!$force && $this->appConfig->getValueString(Application::APP_ID, 'talk_bot_installed', '') === self::BOT_VERSION) {
 			return true;
 		}
 		try {
@@ -69,10 +73,11 @@ class TalkService {
 				self::BOT_NAME,
 				$this->secret(),
 				self::BOT_URL,
-				'Publie les événements des projets (tâches, statuts, commentaires, échéances…) dans leur conversation.',
-				self::FEATURE_RESPONSE,
+				'Publie les événements des projets dans leur conversation et répond aux commandes !tâche, !statut, !mes-tâches et !aide.',
+				self::FEATURE_RESPONSE | self::FEATURE_EVENT,
 			));
-			$this->appConfig->setValueString(Application::APP_ID, 'talk_bot_installed', '1');
+			$this->enableEvents();
+			$this->appConfig->setValueString(Application::APP_ID, 'talk_bot_installed', self::BOT_VERSION);
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Déclaration du bot Talk impossible : ' . $e->getMessage(), ['exception' => $e]);
@@ -81,11 +86,39 @@ class TalkService {
 	}
 
 	/**
+	 * Talk ne met pas à jour les fonctions d'un bot déjà déclaré : on ajoute la réception des messages
+	 * aux bots installés par une version précédente.
+	 */
+	private function enableEvents(): void {
+		$class = 'OCA\\Talk\\Model\\BotServerMapper';
+		if (!class_exists($class)) {
+			return;
+		}
+		try {
+			$mapper = \OCP\Server::get($class);
+			$bot = $mapper->findByUrl(self::BOT_URL);
+			if (((int)$bot->getFeatures() & self::FEATURE_EVENT) === 0) {
+				$bot->setFeatures((int)$bot->getFeatures() | self::FEATURE_EVENT);
+				$mapper->update($bot);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->info('Fonctions du bot Talk non mises à jour : ' . $e->getMessage());
+		}
+	}
+
+	/**
 	 * Publie un événement dans la conversation Talk du projet. N'interrompt jamais l'action en cours.
 	 */
+	/** Conversation dont le bot répond déjà lui-même (commande en cours) : pas de doublon */
+	private ?string $muted = null;
+
+	public function mute(?string $token): void {
+		$this->muted = $token;
+	}
+
 	public function publish(Project $project, ?Task $task, string $userId, string $action, array $details): void {
 		$token = $project->getTalkToken();
-		if (!$token || !$this->isAvailable() || !$this->settings->get('talk_bot')
+		if (!$token || $token === $this->muted || !$this->isAvailable() || !$this->settings->get('talk_bot')
 			|| !in_array($action, (array)$this->settings->get('talk_events'), true)) {
 			return;
 		}

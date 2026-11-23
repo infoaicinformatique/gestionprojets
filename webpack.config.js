@@ -4,6 +4,9 @@ const webpackConfig = require('@nextcloud/webpack-vue-config')
 webpackConfig.entry = {
 	main: path.join(__dirname, 'src', 'main.js'),
 	admin: path.join(__dirname, 'src', 'admin.js'),
+	// Intégrations chargées dans Talk et dans Files
+	talk: path.join(__dirname, 'src', 'talk.js'),
+	files: path.join(__dirname, 'src', 'files.js'),
 }
 
 // vue-loader 15 (Vue 2) importe un export par défaut des styles : on passe style-loader
