@@ -22,6 +22,7 @@ class AttachmentController extends BaseController {
 		IUserSession $userSession,
 		LoggerInterface $logger,
 		private AttachmentService $attachments,
+		private \OCA\GestionProjets\Service\DocumentService $documents,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -58,6 +59,14 @@ class AttachmentController extends BaseController {
 	#[NoAdminRequired]
 	public function link(int $id, ?int $taskId = null, ?int $fileId = null, ?string $path = null): JSONResponse {
 		return $this->handle(fn () => $this->attachments->link($id, $taskId, $this->uid(), $fileId, $path), Http::STATUS_CREATED);
+	}
+
+	/**
+	 * Nouveau document Markdown (édité avec Text) dans le dossier du projet.
+	 */
+	#[NoAdminRequired]
+	public function document(int $id, string $title, string $template = 'blank', ?int $taskId = null): JSONResponse {
+		return $this->handle(fn () => $this->documents->create($id, $taskId, $this->uid(), $title, $template), Http::STATUS_CREATED);
 	}
 
 	#[NoAdminRequired]

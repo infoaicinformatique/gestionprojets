@@ -28,10 +28,11 @@
 					<input v-model="form.budget" type="number" min="0" step="100">
 				</label>
 			</div>
-			<label class="gp-field">
+			<div class="gp-field">
 				<span>{{ t('gestionprojets', 'Description') }}</span>
-				<textarea v-model="form.description" rows="4" />
-			</label>
+				<TextEditor v-if="store.config.textEnabled" v-model="form.description" />
+				<textarea v-else v-model="form.description" rows="4" />
+			</div>
 			<div class="gp-field">
 				<span>{{ t('gestionprojets', 'Couleur') }}</span>
 				<div class="gp-colors">
@@ -67,12 +68,13 @@
 <script>
 import { NcButton, NcColorPicker, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
 import PaletteIcon from 'vue-material-design-icons/Palette.vue'
+import TextEditor from './TextEditor.vue'
 import { PROJECT_STATUSES, COLORS, projectStatusOf } from '../utils/constants.js'
 import { store, actions } from '../store/index.js'
 
 export default {
 	name: 'ProjectFormModal',
-	components: { NcButton, NcColorPicker, NcModal, NcSelect, NcTextField, PaletteIcon },
+	components: { NcButton, NcColorPicker, NcModal, NcSelect, NcTextField, PaletteIcon, TextEditor },
 	props: {
 		project: { type: Object, default: null },
 	},

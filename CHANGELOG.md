@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.8.0 — 2026-11-23
+
+- **Text** : éditeur riche des descriptions de tâches et de projets ; documents de projet créés à partir de modèles
+  (note de cadrage, spécification, compte rendu, rétrospective) et ouverts dans Text pour une édition collaborative
+- **Photos** : album collaboratif du projet partagé avec l'équipe et alimenté par les images jointes (synchronisation répétable)
+- **Visionneuse** : ouverture des pièces jointes dans la visionneuse Nextcloud ; vue galerie des images du projet
+
 ## 1.7.0 — 2026-11-23
 
 - **Tâches** : liste de tâches CalDAV (VTODO) par projet pour l'application Tâches et les clients de tâches,

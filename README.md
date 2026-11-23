@@ -54,6 +54,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Téléversement (glisser-déposer, multi-fichiers) rangé dans un sous-dossier par tâche
 - **Liaison de fichiers existants** via le sélecteur de fichiers Nextcloud
 - Aperçus, ouverture dans Files, téléchargement contrôlé par les droits du projet
+- **Visionneuse Nextcloud** : images, PDF, vidéos et documents s'ouvrent sans quitter l'application ;
+  affichage en **galerie** des images du projet
 
 ### Timeline et historique
 - Journal complet de toutes les actions du projet (création, statut, replanification, affectations,
@@ -80,6 +82,9 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches |
+| Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
+| Photos | Album collaboratif du projet alimenté par les images jointes, partagé avec l'équipe |
+| Visionneuse | Ouverture des pièces jointes (images, PDF, vidéos, documents) dans l'application |
 | Agenda (CalDAV) | Un agenda par projet dans Agenda et les clients CalDAV, modifiable par glisser-déposer ; abonnement iCal pour l'extérieur |
 | Deck | Import d'un tableau en projet, synchronisation d'un projet vers un tableau Deck |
 | Tâches de fond | Rappels d'échéance quotidiens |
@@ -183,6 +188,30 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+
+## Intégration Text et Photos
+
+### Text
+- **Éditeur riche** : les descriptions des tâches et des projets s'éditent avec l'éditeur de l'application Text
+  (titres, listes, cases à cocher, tableaux, liens…), enregistrées en Markdown.
+- **Nouveau document** (onglet Fichiers ou fichiers d'une tâche) : crée un document Markdown dans le dossier
+  du projet à partir d'un modèle — document vierge, **note de cadrage**, **spécification**, **compte rendu de réunion**,
+  **rétrospective** — puis l'ouvre dans Text pour une édition à plusieurs en temps réel. Le document est
+  rattaché au projet (ou à la tâche) et contient un lien vers celui-ci.
+
+![Document de projet dans Text](docs/screenshots/document.png)
+
+### Photos
+- **Album du projet** (menu ⋯ du projet, réservé au propriétaire du dossier de projet) : crée l'album collaboratif
+  « Projet - <nom> » dans Photos, le partage avec les membres et groupes du projet et y ajoute les images jointes.
+  L'action se relance pour ajouter les nouvelles images et mettre à jour le partage (les images déjà présentes sont ignorées).
+- L'album est accessible depuis le menu **Applications** du projet (« Albums collaboratifs » pour l'équipe).
+- Onglet Fichiers : bascule **liste / galerie** ; un clic ouvre l'image dans la visionneuse Nextcloud.
+
+![Galerie du projet](docs/screenshots/gallery.png)
+
+> Photos n'accepte dans un album que les fichiers dont on est propriétaire : c'est pourquoi l'album est géré par
+> le propriétaire du dossier de projet. Les deux intégrations s'activent ou se désactivent dans les réglages d'administration.
 
 ## Intégration Deck
 

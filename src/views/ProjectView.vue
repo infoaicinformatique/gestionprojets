@@ -113,6 +113,12 @@
 							</template>
 							{{ t('gestionprojets', 'Dissocier le formulaire') }}
 						</NcActionButton>
+						<NcActionButton v-if="store.config.photosEnabled && project.isFolderOwner" :close-after-click="true" :disabled="photosSyncing" @click="syncPhotos">
+							<template #icon>
+								<ImageAlbumIcon :size="20" />
+							</template>
+							{{ project.photosAlbum ? t('gestionprojets', 'Mettre à jour l\'album Photos du projet') : t('gestionprojets', 'Créer l\'album Photos du projet') }}
+						</NcActionButton>
 						<NcActionButton v-if="canEdit && store.config.tablesEnabled" :close-after-click="true" :disabled="tableSyncing" @click="syncTable">
 							<template #icon>
 								<TableLargeIcon :size="20" />
@@ -313,6 +319,8 @@ import DeckImportModal from '../components/DeckImportModal.vue'
 import ReportModal from '../components/ReportModal.vue'
 import EmailIcon from 'vue-material-design-icons/Email.vue'
 import AppsIcon from 'vue-material-design-icons/Apps.vue'
+import ImageAlbumIcon from 'vue-material-design-icons/ImageAlbum.vue'
+import { createAlbum, addImages } from '../services/photos.js'
 import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
 import EmailFastIcon from 'vue-material-design-icons/EmailFast.vue'
 import { composeUrl, projectSubject } from '../services/mail.js'
@@ -349,7 +357,7 @@ const VIEWS = {
 export default {
 	name: 'ProjectView',
 	components: {
-		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
+		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
@@ -359,7 +367,7 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false }
+		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false, photosSyncing: false }
 	},
 	computed: {
 		project() {
@@ -383,6 +391,7 @@ export default {
 			const c = store.config
 			return [
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
+				p.photosUrl && c.photosEnabled && { id: 'photos', label: this.t('gestionprojets', 'Album Photos'), href: p.photosUrl, icon: ImageAlbumIcon },
 				p.collectiveUrl && c.collectivesEnabled && { id: 'collectives', label: this.t('gestionprojets', 'Documentation (Collectives)'), href: p.collectiveUrl, icon: BookOpenPageVariantIcon },
 				p.deckUrl && c.deckEnabled && { id: 'deck', label: this.t('gestionprojets', 'Tableau Deck'), href: p.deckUrl, icon: CardsIcon },
 				c.tasksEnabled && c.tasksAppEnabled && { id: 'tasks', label: this.t('gestionprojets', 'Liste dans Tâches'), href: generateUrl('/apps/tasks/'), icon: CheckboxMarkedCircleOutlineIcon },
@@ -481,6 +490,22 @@ export default {
 				showSuccess(this.t('gestionprojets', 'Conversation Talk synchronisée'))
 			} catch (e) {
 				showError(errorMessage(e, this.t('gestionprojets', 'Synchronisation Talk impossible')))
+			}
+		},
+		async syncPhotos() {
+			this.photosSyncing = true
+			try {
+				const name = await createAlbum(store.project)
+				const attachments = await api.listAttachments(store.project.id)
+				const added = await addImages(name, attachments)
+				store.project = await api.setPhotos(store.project.id, name)
+				showSuccess(added === 0
+					? this.t('gestionprojets', 'Album « {name} » à jour, partagé avec l\'équipe', { name })
+					: this.n('gestionprojets', 'Album « {name} » : {n} image ajoutée, partagé avec l\'équipe', 'Album « {name} » : {n} images ajoutées, partagé avec l\'équipe', added, { name, n: added }))
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Création de l\'album impossible')))
+			} finally {
+				this.photosSyncing = false
 			}
 		},
 		async writeTeam() {

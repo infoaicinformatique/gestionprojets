@@ -24,6 +24,7 @@ return [
 		['name' => 'project#matrixWidget', 'url' => '/api/v1/projects/{id}/matrix/widget', 'verb' => 'POST'],
 		['name' => 'project#regenerateWidget', 'url' => '/api/v1/projects/{id}/widget-token', 'verb' => 'POST'],
 		['name' => 'project#form', 'url' => '/api/v1/projects/{id}/form', 'verb' => 'PUT'],
+		['name' => 'project#photos', 'url' => '/api/v1/projects/{id}/photos', 'verb' => 'PUT'],
 		['name' => 'project#table', 'url' => '/api/v1/projects/{id}/table', 'verb' => 'PUT'],
 		['name' => 'project#collective', 'url' => '/api/v1/projects/{id}/collective', 'verb' => 'PUT'],
 		['name' => 'project#deck', 'url' => '/api/v1/projects/{id}/deck', 'verb' => 'PUT'],
@@ -72,6 +73,7 @@ return [
 		['name' => 'attachment#index', 'url' => '/api/v1/projects/{id}/attachments', 'verb' => 'GET'],
 		['name' => 'attachment#upload', 'url' => '/api/v1/projects/{id}/attachments/upload', 'verb' => 'POST'],
 		['name' => 'attachment#link', 'url' => '/api/v1/projects/{id}/attachments/link', 'verb' => 'POST'],
+		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
 		['name' => 'attachment#destroy', 'url' => '/api/v1/attachments/{id}', 'verb' => 'DELETE'],
 

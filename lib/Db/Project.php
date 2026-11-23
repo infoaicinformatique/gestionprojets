@@ -32,6 +32,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFolderId(int|null $folderId)
  * @method string|null getFolderOwner()
  * @method void setFolderOwner(string|null $folderOwner)
+ * @method string|null getPhotosAlbum()
+ * @method void setPhotosAlbum(string|null $photosAlbum)
+ * @method string|null getPhotosOwner()
+ * @method void setPhotosOwner(string|null $photosOwner)
  * @method int|null getFormId()
  * @method void setFormId(int|null $formId)
  * @method string|null getFormHash()
@@ -77,6 +81,8 @@ class Project extends Entity implements JsonSerializable {
 	protected $deckBoardId = null;
 	protected $collectiveId = null;
 	protected $formId = null;
+	protected $photosAlbum = null;
+	protected $photosOwner = null;
 	protected $formHash = null;
 	protected $tableId = null;
 	protected $collectivePath = null;
@@ -103,6 +109,8 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('deckBoardId', 'integer');
 		$this->addType('collectiveId', 'integer');
 		$this->addType('formId', 'integer');
+		$this->addType('photosAlbum', 'string');
+		$this->addType('photosOwner', 'string');
 		$this->addType('formHash', 'string');
 		$this->addType('tableId', 'integer');
 		$this->addType('collectivePath', 'string');
@@ -130,6 +138,8 @@ class Project extends Entity implements JsonSerializable {
 			'deckBoardId' => $this->deckBoardId,
 			'collectiveId' => $this->collectiveId,
 			'formId' => $this->formId,
+			'photosAlbum' => $this->photosAlbum,
+			'photosOwner' => $this->photosOwner,
 			'tableId' => $this->tableId,
 			'archived' => $this->archived,
 			'createdAt' => $this->createdAt,

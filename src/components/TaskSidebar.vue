@@ -169,7 +169,8 @@
 				<div class="gp-field">
 					<span>{{ t('gestionprojets', 'Description') }}</span>
 					<template v-if="editingDesc">
-						<textarea v-model="descDraft" rows="8" />
+						<TextEditor v-if="store.config.textEnabled" v-model="descDraft" />
+						<textarea v-else v-model="descDraft" rows="8" />
 						<div class="gp-row-actions">
 							<NcButton @click="editingDesc = false">
 								{{ t('gestionprojets', 'Annuler') }}
@@ -362,6 +363,7 @@ import AttachmentList from './AttachmentList.vue'
 import ActivityList from './ActivityList.vue'
 import ProgressBar from './ProgressBar.vue'
 import TaskComments from './TaskComments.vue'
+import TextEditor from './TextEditor.vue'
 import { api, errorMessage } from '../services/api.js'
 import { store, getters, actions } from '../store/index.js'
 import { TASK_STATUSES, PRIORITIES, TASK_TYPES, DEPENDENCY_TYPES, COLORS, byId, statusOf } from '../utils/constants.js'
@@ -372,7 +374,7 @@ export default {
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
 		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
-		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments,
+		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor,
 	},
 	props: {
 		taskId: { type: Number, required: true },
@@ -578,7 +580,7 @@ export default {
 			this.editingDesc = true
 		},
 		async saveDescription() {
-			await this.save({ description: this.descDraft })
+			await this.save({ description: this.descDraft.trim() })
 			this.editingDesc = false
 		},
 		async addDep() {

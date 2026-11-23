@@ -26,6 +26,8 @@ export const api = {
 	deleteStakeholder: (sid) => unwrap(axios.delete(base(`/stakeholders/${sid}`))),
 	reportRecipients: (id) => unwrap(axios.get(base(`/projects/${id}/report/recipients`))),
 	sendReport: (id, emails, message) => unwrap(axios.post(base(`/projects/${id}/report`), { emails, message })),
+	createDocument: (id, title, template, taskId = null) => unwrap(axios.post(base(`/projects/${id}/documents`), { title, template, taskId })),
+	setPhotos: (id, album) => unwrap(axios.put(base(`/projects/${id}/photos`), { album })),
 	setForm: (id, formId, hash) => unwrap(axios.put(base(`/projects/${id}/form`), { formId, hash })),
 	setTable: (id, tableId) => unwrap(axios.put(base(`/projects/${id}/table`), { tableId })),
 	setTableRows: (id, rows) => unwrap(axios.put(base(`/projects/${id}/table/rows`), { rows })),

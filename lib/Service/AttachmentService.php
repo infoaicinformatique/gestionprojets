@@ -130,6 +130,13 @@ class AttachmentService {
 		return $this->record($project, $task, $userId, $node, $userId, 'link');
 	}
 
+	/**
+	 * Enregistre comme pièce jointe un fichier créé dans le dossier du projet.
+	 */
+	public function recordNode(Project $project, ?Task $task, string $userId, \OCP\Files\Node $node, string $owner): array {
+		return $this->record($project, $task, $userId, $node, $owner, 'upload');
+	}
+
 	private function record(Project $project, ?Task $task, string $userId, \OCP\Files\Node $node, string $owner, string $mode): array {
 		$a = new Attachment();
 		$a->setProjectId((int)$project->getId());

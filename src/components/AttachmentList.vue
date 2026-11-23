@@ -17,6 +17,25 @@
 				</template>
 				{{ t('gestionprojets', 'Depuis Fichiers') }}
 			</NcButton>
+			<NcButton v-if="store.config.textEnabled" :disabled="uploading" @click="showDocument = true">
+				<template #icon>
+					<FileDocumentPlusIcon :size="20" />
+				</template>
+				{{ t('gestionprojets', 'Nouveau document') }}
+			</NcButton>
+			<span class="gp-spacer" />
+			<div v-if="!compact && images.length" class="gp-viewmode" role="group">
+				<NcButton :type="mode === 'list' ? 'primary' : 'tertiary'" :aria-label="t('gestionprojets', 'Liste')" @click="mode = 'list'">
+					<template #icon>
+						<FormatListBulletedIcon :size="18" />
+					</template>
+				</NcButton>
+				<NcButton :type="mode === 'gallery' ? 'primary' : 'tertiary'" :aria-label="t('gestionprojets', 'Galerie')" @click="mode = 'gallery'">
+					<template #icon>
+						<ImageMultipleIcon :size="18" />
+					</template>
+				</NcButton>
+			</div>
 			<span v-if="uploading" class="gp-muted">{{ t('gestionprojets', 'Envoi… {p} %', { p: progress }) }}</span>
 			<input ref="file"
 				type="file"
@@ -24,6 +43,11 @@
 				hidden
 				@change="onFileInput">
 		</div>
+		<DocumentModal v-if="showDocument"
+			:project-id="projectId"
+			:task-id="taskId"
+			@created="(d) => { items.unshift(d); changed() }"
+			@close="showDocument = false" />
 		<p v-if="canEdit && !compact" class="gp-muted gp-attachments__hint">
 			{{ t('gestionprojets', 'Glissez-déposez des fichiers ici. Ils sont enregistrés dans le dossier du projet, partagé avec l\'équipe.') }}
 		</p>
@@ -34,6 +58,16 @@
 		<p v-else-if="!items.length" class="gp-muted">
 			{{ t('gestionprojets', 'Aucune pièce jointe') }}
 		</p>
+		<div v-else-if="mode === 'gallery'" class="gp-gallery">
+			<button v-for="a in images"
+				:key="a.id"
+				class="gp-gallery__item"
+				:title="a.fileName"
+				@click="open(a, $event)">
+				<img :src="thumb(a)" :alt="a.fileName" loading="lazy">
+				<span class="gp-gallery__name">{{ a.fileName }}</span>
+			</button>
+		</div>
 		<ul v-else class="gp-attachments__list">
 			<li v-for="a in items" :key="a.id" class="gp-att">
 				<img v-if="a.previewUrl && !broken[a.id]"
@@ -45,7 +79,11 @@
 					<FileIcon :size="28" />
 				</span>
 				<div class="gp-att__info">
-					<a :href="a.filesUrl || a.downloadUrl" target="_blank" class="gp-att__name" :title="a.path || a.fileName">{{ a.fileName }}</a>
+					<a :href="a.filesUrl || a.downloadUrl"
+						target="_blank"
+						class="gp-att__name"
+						:title="a.path || a.fileName"
+						@click="open(a, $event)">{{ a.fileName }}</a>
 					<span class="gp-muted">
 						{{ formatSize(a.size) }} · {{ a.addedByDisplayName }} · {{ relativeTime(a.createdAt) }}
 						<template v-if="showTask && a.taskId && taskTitle(a.taskId)">
@@ -95,14 +133,19 @@ import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import LinkOffIcon from 'vue-material-design-icons/LinkOff.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import { api, errorMessage } from '../services/api.js'
-import { getters, actions } from '../store/index.js'
+import { store, getters, actions } from '../store/index.js'
+import { canOpen, openInViewer } from '../services/viewer.js'
+import DocumentModal from './DocumentModal.vue'
+import FileDocumentPlusIcon from 'vue-material-design-icons/FileDocumentPlus.vue'
+import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
+import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
 import { formatSize, relativeTime } from '../utils/dates.js'
 
 export default {
 	name: 'AttachmentList',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcLoadingIcon,
-		UploadIcon, FolderIcon, FileIcon, DownloadIcon, LinkOffIcon, DeleteIcon,
+		UploadIcon, FolderIcon, FileIcon, DownloadIcon, LinkOffIcon, DeleteIcon, DocumentModal, FileDocumentPlusIcon, ImageMultipleIcon, FormatListBulletedIcon,
 	},
 	props: {
 		projectId: { type: Number, required: true },
@@ -111,11 +154,14 @@ export default {
 		compact: { type: Boolean, default: false },
 	},
 	data() {
-		return { items: [], loading: true, uploading: false, progress: 0, dragOver: false, broken: {} }
+		return { store, items: [], loading: true, uploading: false, progress: 0, dragOver: false, broken: {}, showDocument: false, mode: 'list' }
 	},
 	computed: {
 		canEdit() {
 			return getters.canEdit()
+		},
+		images() {
+			return this.items.filter((a) => (a.mimetype || '').startsWith('image/') && a.previewUrl)
 		},
 	},
 	watch: {
@@ -129,6 +175,20 @@ export default {
 	methods: {
 		formatSize,
 		relativeTime,
+		/**
+		 * Ouvre la pièce jointe dans la visionneuse de Nextcloud (images, PDF, vidéos, documents Text…).
+		 */
+		open(a, evt) {
+			if (canOpen(a)) {
+				evt?.preventDefault()
+				openInViewer(a)
+			} else if (evt?.currentTarget?.tagName === 'BUTTON') {
+				window.open(a.filesUrl || a.downloadUrl, '_blank')
+			}
+		},
+		thumb(a) {
+			return a.previewUrl.replace('x=128&y=128', 'x=320&y=320')
+		},
 		taskTitle(id) {
 			return getters.taskById(id)?.title
 		},
@@ -277,6 +337,57 @@ export default {
 		&:hover {
 			text-decoration: underline;
 		}
+	}
+}
+
+.gp-spacer {
+	flex: 1;
+}
+
+.gp-viewmode {
+	display: flex;
+	gap: 2px;
+}
+
+.gp-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	gap: 10px;
+
+	&__item {
+		position: relative;
+		padding: 0;
+		margin: 0;
+		border: none;
+		border-radius: var(--border-radius-large);
+		overflow: hidden;
+		aspect-ratio: 1;
+		cursor: zoom-in;
+		background: var(--color-background-dark);
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			transition: transform .2s;
+		}
+
+		&:hover img {
+			transform: scale(1.04);
+		}
+	}
+
+	&__name {
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: 4px 8px;
+		font-size: 12px;
+		color: #fff;
+		background: linear-gradient(transparent, rgba(0, 0, 0, .6));
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-align: left;
 	}
 }
 
