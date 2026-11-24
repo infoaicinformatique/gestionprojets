@@ -40,5 +40,10 @@ class TalkDigestTest extends TestCase {
 		$this->assertStringContainsString("aujourd'hui — #3 Envoyer le devis", $text);
 		$this->assertStringContainsString('demain — #4 Valider la charte', $text);
 		$this->assertStringContainsString('#5 Relancer le client — 3 j de retard', $text);
+		$this->assertStringContainsString('!fait', $text);
+		// Salon Element : pas de commandes du bot
+		$element = (string)$service->build($project, [$this->task(3, 'Envoyer le devis', '2026-11-24')], '2026-11-24', false);
+		$this->assertStringNotContainsString('!fait', $element);
+		$this->assertStringContainsString('Envoyer le devis', $element);
 	}
 }

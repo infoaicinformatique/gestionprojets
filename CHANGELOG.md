@@ -5,6 +5,8 @@
 - **Tâches** : les tâches de la liste « Mes tâches de projet » se cochent et se replanifient aussi depuis les clients
   qui lisent les droits au niveau de la liste, comme le module Tâches du webmail (1.182). La création et la
   suppression restent réservées aux listes des projets.
+- **Element** : le point du matin (retards, échéances du jour et du lendemain) est aussi publié dans le salon Element du
+  projet, sans les commandes propres au bot Talk. Réglage d'administration « Point du matin dans le salon Element ».
 - **Vérification** : le script contrôle aussi les listes de tâches de projet dans le webmail (38 vérifications).
 
 ## 1.21.0 — 2026-11-24

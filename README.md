@@ -538,6 +538,8 @@ et suit le thème clair ou sombre.
    - choisir les événements à publier, puis cliquer sur **Tester la connexion**.
 3. Si le serveur Matrix est sur le réseau local, Nextcloud doit être autorisé à le joindre :
    `occ config:system:set allow_local_remote_servers --value=true --type=boolean`.
+- **Point du matin** dans le salon du projet (jours ouvrés, à l'heure réglée pour Talk) : tâches en retard et
+  échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler.
 
 ## Prérequis
 - Nextcloud **30 à 33**
