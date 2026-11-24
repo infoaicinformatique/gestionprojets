@@ -29,6 +29,8 @@ class SettingsService {
 		'tasks_my_list' => true,
 		'tasks_integration' => true,
 		'notes_integration' => true,
+		'notes_checkbox_sync' => true,
+		'collectives_status_page' => true,
 		'photos_integration' => true,
 		'photos_auto_album' => true,
 		'files_auto_attach' => true,

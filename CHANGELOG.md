@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.20.0 — 2026-11-24
+
+- **Notes** : cases à cocher synchronisées dans les deux sens entre les actions des notes et les tâches. Cela vaut
+  aussi pour les pages Collectives et les documents Text qui citent des tâches.
+- **Collectives** : page « Suivi du projet » tenue à jour dans le collectif (avancement, retards, échéances,
+  jalons), avec des actions à cocher qui terminent les tâches.
+
 ## 1.19.0 — 2026-11-24
 
 - **Files** :

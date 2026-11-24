@@ -32,16 +32,16 @@
 - Passwords : accès du projet (mots de passe) partagés avec l'équipe, sans que le secret transite par l'application
 - Cospend : dépenses du projet intégrées au coût et au budget, saisies depuis les tâches
 - Tâches : liste de tâches CalDAV par projet et liste « Mes tâches de projet » (application Tâches), modifiables
-- Notes : notes de projet et comptes rendus, actions converties en tâches
+- Notes : notes de projet et comptes rendus, actions converties en tâches et cochées en même temps que les tâches
 - Contacts : parties prenantes du projet, projets en commun dans le menu contact
 - Mail : rapport d'avancement par e-mail (depuis le compte Mail de l'utilisateur), écriture à l'équipe, création de tâches depuis un e-mail
 - Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche
 - Tables : table de suivi des tâches synchronisée
-- Collectives : espace de documentation par projet
+- Collectives : espace de documentation par projet et page « Suivi du projet » tenue à jour
 - Deck : import d'un tableau et synchronisation dans les deux sens avec un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.19.0</version>
+	<version>1.20.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>
@@ -60,6 +60,7 @@
 	<background-jobs>
 		<job>OCA\GestionProjets\BackgroundJob\DueDateReminderJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\TalkDigestJob</job>
+		<job>OCA\GestionProjets\BackgroundJob\CollectiveStatusJob</job>
 	</background-jobs>
 	<settings>
 		<admin>OCA\GestionProjets\Settings\Admin</admin>

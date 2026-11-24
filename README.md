@@ -74,14 +74,14 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Recherche unifiée | Projets et tâches |
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
 | Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet, commandes (!tâche, !fait, !échéances, !réunion…), point du matin |
-| Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ |
+| Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ, page « Suivi du projet » tenue à jour |
 | Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
 | Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact ; carnet d'adresses CardDAV par projet |
 | Mail / Webmail | Rapport d'avancement par e-mail (depuis votre compte Mail ou le serveur Nextcloud), écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
-| Notes | Notes et comptes rendus du projet, actions converties en tâches |
+| Notes | Notes et comptes rendus du projet, actions converties en tâches, cases à cocher synchronisées avec les tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
 | Analytics | Source de données « Gestion de projets » : portefeuille, tâches par statut, temps, dépenses, étiquettes |
 | Recognize | Étiquettes détectées sur les images du projet, filtre par étiquette, suivi des analyses |
@@ -242,6 +242,12 @@ En plus du dossier de projet partagé et des pièces jointes :
 - Ou **associer un collectif existant**. Le bouton **Documentation** de l'en-tête ouvre le collectif.
 - Les nouveaux membres du projet sont ajoutés à l'équipe du collectif.
 - Dans les pages, le Smart Picker et les aperçus de liens affichent les projets et les tâches sous forme de fiches.
+- **Page « Suivi du projet »** tenue à jour automatiquement dans le collectif (toutes les 15 minutes si le projet a
+  changé, ou tout de suite par le menu ⋯ du projet) : avancement réel et prévu, statut et dates, tâches en retard,
+  prochaines échéances, jalons, tâches terminées récemment. Les actions sont des **cases à cocher** : les cocher dans
+  Collectives termine la tâche. La page est régénérée : les modifications manuelles ne sont pas conservées.
+
+  ![Page « Suivi du projet » dans Collectives](docs/screenshots/collectives-status.png)
 
 ## Intégration Agenda (CalDAV)
 
@@ -284,6 +290,13 @@ membres : application **Tâches** de Nextcloud, Thunderbird, DAVx⁵ + jtx Board
 - **Créer les tâches** : les actions non cochées de la note (`- [ ] Envoyer le planning @bob 05/12/2026`) deviennent
   des tâches du projet ; `@identifiant` affecte la personne, une date `jj/mm/aaaa` ou `aaaa-mm-jj` donne l'échéance.
   Le lien de la tâche créée est ajouté à la fin de la ligne dans la note, ce qui évite tout doublon.
+- **Cases à cocher synchronisées dans les deux sens** :
+  - cocher dans une note la ligne d'une action liée à une tâche termine la tâche ; la décocher la rouvre ;
+  - terminer ou rouvrir la tâche, depuis l'application, Deck, Tâches, Talk…, coche ou décoche la ligne dans toutes
+    les notes qui la citent ;
+  - cela vaut pour tout texte Markdown qui cite une tâche sur une ligne à case à cocher
+    (`- [ ] … https://…/projects/1/tasks/22`) : notes, pages de Collectives, documents Text du projet ;
+  - chacun agit avec ses droits dans le projet.
 
 ## Intégration Whiteboard
 

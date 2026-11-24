@@ -749,7 +749,7 @@ class ProjectService {
 		$overdue = [];
 		$recent = [];
 		foreach ($tasks as $t) {
-			$row = ['title' => (string)$t->getTitle(), 'endDate' => $t->getEndDate(), 'status' => (string)$t->getStatus(),
+			$row = ['id' => (int)$t->getId(), 'title' => (string)$t->getTitle(), 'endDate' => $t->getEndDate(), 'status' => (string)$t->getStatus(),
 				'progress' => (int)$t->getProgress()];
 			if ($t->getType() === 'milestone') {
 				$milestones[] = $row;

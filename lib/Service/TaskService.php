@@ -280,6 +280,7 @@ class TaskService {
 
 		if (in_array('status', $changes, true)) {
 			$this->events->log($project, $task, $userId, 'task_status', ['from' => $before['status'], 'to' => $task->getStatus()]);
+			\OCP\Server::get(NoteSyncService::class)->taskStatusChanged($task, (string)$before['status']);
 			if ($task->getStatus() === 'done') {
 				$this->notifications->dismissForTask((int)$task->getId());
 			}
