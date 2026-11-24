@@ -43,7 +43,8 @@ class AttachmentService {
 		$node = $this->folders->getNodeForUser($userId, (int)$a->getFileId());
 		$data['accessible'] = $node !== null;
 		$data['filesUrl'] = $node !== null ? $this->urlGenerator->linkToRoute('files.View.showFile', ['fileid' => $a->getFileId()]) : null;
-		$data['previewUrl'] = $node !== null
+		// Aperçu seulement pour les fichiers qui en ont un (images, PDF…) : pas de requêtes en échec
+		$data['previewUrl'] = $node !== null && \OCP\Server::get(\OCP\IPreview::class)->isAvailable($node)
 			? $this->urlGenerator->linkToRoute('core.Preview.getPreviewByFileId', ['fileId' => $a->getFileId(), 'x' => 128, 'y' => 128, 'a' => 1])
 			: null;
 		$data['path'] = $node !== null ? $this->principalPath($userId, $node->getPath()) : null;

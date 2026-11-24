@@ -175,6 +175,11 @@ class CalendarBackend {
 			'DTSTAMP' => $stamp,
 			'LAST-MODIFIED' => $modified,
 		]);
+		// Avancement et statut, pour les agendas qui les affichent (webmail)
+		if ($task->getType() !== 'milestone') {
+			$event->add('X-GESTIONPROJETS-PROGRESS', (string)($task->getStatus() === 'done' ? 100 : (int)$task->getProgress()));
+		}
+		$event->add('X-GESTIONPROJETS-STATUS', (string)$task->getStatus());
 		$event->add('DTSTART', new \DateTimeImmutable((string)$task->getStartDate(), new \DateTimeZone('UTC')), ['VALUE' => 'DATE']);
 		$event->add('DTEND', (new \DateTimeImmutable((string)$task->getEndDate(), new \DateTimeZone('UTC')))->modify('+1 day'), ['VALUE' => 'DATE']);
 		return $vcal;
@@ -225,7 +230,8 @@ class CalendarBackend {
 			}
 		}
 		if (isset($event->SUMMARY)) {
-			$title = trim(preg_replace('/^(◆|✔)\s*/u', '', (string)$event->SUMMARY) ?? '');
+			// Sans le préfixe (◆ jalon, ✔ terminée) ni l'avancement affiché par certains agendas (« (60 %) »)
+			$title = trim(preg_replace(['/^(◆|✔)\s*/u', '/\s\(\d{1,3} %\)$/u'], '', (string)$event->SUMMARY) ?? '');
 			if ($title !== '' && $title !== $task->getTitle()) {
 				$changes['title'] = $title;
 			}

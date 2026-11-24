@@ -261,6 +261,8 @@ iOS/macOS, Outlook avec un connecteur CalDAV…). Il n'y a rien à configurer.
   replanifie la tâche (avec propagation des dépendances et cumul des phases) ; renommer l'événement renomme la tâche.
   Les lecteurs ont un agenda en lecture seule.
 - Les projets archivés n'apparaissent pas. Chaque utilisateur peut masquer un agenda de projet dans l'application Agenda.
+- **Webmail** : les agendas de projet s'affichent aussi dans l'agenda du webmail (application `webmail`), avec
+  l'avancement de chaque tâche, et s'y modifient de la même façon (déplacer une tâche la replanifie).
 - L'administrateur peut désactiver cette intégration. Le lien d'abonnement iCal (menu ⋯) reste disponible pour les
   personnes extérieures.
 
