@@ -23,6 +23,8 @@ class ProjectController extends BaseController {
 		private PermissionService $permissions,
 		private EventService $events,
 		private \OCA\GestionProjets\Service\MeetingService $meetings,
+		private \OCA\GestionProjets\Service\CollectiveStatusService $collectiveStatus,
+		private \OCP\IURLGenerator $urlGenerator,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -92,6 +94,22 @@ class ProjectController extends BaseController {
 	#[NoAdminRequired]
 	public function regenerateWidget(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->regenerateWidgetToken($id, $this->uid()));
+	}
+
+	/**
+	 * Met à jour tout de suite la page « Suivi du projet » du collectif.
+	 */
+	#[NoAdminRequired]
+	public function collectiveStatusPage(int $id): JSONResponse {
+		return $this->handle(function () use ($id) {
+			$project = $this->permissions->requireRole($id, $this->uid(), PermissionService::ROLE_MEMBER);
+			if (!$project->getCollectiveId() || !$this->collectiveStatus->isEnabled()) {
+				throw new \OCA\GestionProjets\Exception\ValidationException('Aucun collectif associé au projet, ou page de suivi désactivée');
+			}
+			$this->collectiveStatus->update($project, true);
+			return ['url' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/collectives/' . rawurlencode((string)$project->getCollectivePath())
+				. '/' . rawurlencode(\OCA\GestionProjets\Service\CollectiveStatusService::PAGE))];
+		});
 	}
 
 	#[NoAdminRequired]

@@ -173,6 +173,12 @@
 							</template>
 							{{ t('gestionprojets', 'Associer un collectif existant…') }}
 						</NcActionButton>
+						<NcActionButton v-if="canEdit && project.collectiveId && store.config.collectivesStatusPage" :close-after-click="true" @click="openStatusPage">
+							<template #icon>
+								<BookOpenPageVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Page « Suivi du projet » (Collectives)') }}
+						</NcActionButton>
 						<NcActionButton v-if="canManage && project.collectiveId" :close-after-click="true" @click="unlinkCollective">
 							<template #icon>
 								<LinkVariantOffIcon :size="20" />
@@ -702,6 +708,14 @@ export default {
 			this.showCollectivePicker = false
 			store.project = await api.setCollective(store.project.id, c.id, collectivePath(c))
 			this.pickedCollective = null
+		},
+		async openStatusPage() {
+			try {
+				const { url } = await api.collectiveStatusPage(store.project.id)
+				window.open(url, '_blank')
+			} catch (e) {
+				showError(errorMessage(e, this.t('gestionprojets', 'Mise à jour de la page de suivi impossible')))
+			}
 		},
 		async unlinkCollective() {
 			if (!window.confirm(this.t('gestionprojets', 'Dissocier le collectif ? Il n\'est pas supprimé.'))) return

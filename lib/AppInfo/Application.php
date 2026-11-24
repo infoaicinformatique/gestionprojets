@@ -51,7 +51,7 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(\OCA\GestionProjets\Listener\TalkBotListener::EVENT, \OCA\GestionProjets\Listener\TalkBotListener::class);
 		// Source de données pour l'application Analytics (par nom de classe : Analytics est facultative)
 		// Dossier du projet : fichiers déposés → pièces jointes (et album Photos)
-		foreach ([\OCP\Files\Events\Node\NodeCreatedEvent::class, \OCP\Files\Events\Node\NodeCopiedEvent::class, \OCP\Files\Events\Node\NodeRenamedEvent::class, \OCP\Files\Events\Node\NodeDeletedEvent::class] as $fileEvent) {
+		foreach ([\OCP\Files\Events\Node\NodeCreatedEvent::class, \OCP\Files\Events\Node\NodeCopiedEvent::class, \OCP\Files\Events\Node\NodeRenamedEvent::class, \OCP\Files\Events\Node\NodeDeletedEvent::class, \OCP\Files\Events\Node\NodeWrittenEvent::class] as $fileEvent) {
 			$context->registerEventListener($fileEvent, \OCA\GestionProjets\Listener\FileSyncListener::class);
 		}
 		// Deck → projet : modifications des cartes du tableau associé

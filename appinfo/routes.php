@@ -43,6 +43,7 @@ return [
 		['name' => 'project#table', 'url' => '/api/v1/projects/{id}/table', 'verb' => 'PUT'],
 		['name' => 'project#collective', 'url' => '/api/v1/projects/{id}/collective', 'verb' => 'PUT'],
 		['name' => 'project#deck', 'url' => '/api/v1/projects/{id}/deck', 'verb' => 'PUT'],
+		['name' => 'project#collectiveStatusPage', 'url' => '/api/v1/projects/{id}/collective/status-page', 'verb' => 'POST'],
 		['name' => 'project#unlinkMatrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'DELETE'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],

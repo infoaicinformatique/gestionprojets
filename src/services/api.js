@@ -18,6 +18,7 @@ export const api = {
 	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
 	addMatrixWidget: (id) => unwrap(axios.post(base(`/projects/${id}/matrix/widget`))),
 	regenerateWidget: (id) => unwrap(axios.post(base(`/projects/${id}/widget-token`))),
+	collectiveStatusPage: (id) => unwrap(axios.post(base(`/projects/${id}/collective/status-page`))),
 	setCollective: (id, collectiveId, path) => unwrap(axios.put(base(`/projects/${id}/collective`), { collectiveId, path })),
 	searchContacts: (search) => unwrap(axios.get(base('/contacts'), { params: { search } })),
 	listStakeholders: (id) => unwrap(axios.get(base(`/projects/${id}/stakeholders`))),

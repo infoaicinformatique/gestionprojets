@@ -118,6 +118,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.notes_integration">
 				{{ t('gestionprojets', 'Notes : onglet Notes du projet et conversion des actions en tâches') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.notes_checkbox_sync">
+				{{ t('gestionprojets', 'Cases à cocher synchronisées : cocher une action liée à une tâche (Notes, Collectives, documents) termine la tâche, et inversement') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.deck_integration">
 				{{ t('gestionprojets', 'Deck : import de tableaux et synchronisation des projets vers Deck') }}
 			</NcCheckboxRadioSwitch>
@@ -132,6 +135,9 @@
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.collectives_integration">
 				{{ t('gestionprojets', 'Collectives : espace de documentation par projet, partagé avec l\'équipe') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.collectives_status_page" :disabled="!settings.collectives_integration">
+				{{ t('gestionprojets', 'Page « Suivi du projet » tenue à jour dans le collectif (avancement, retards, échéances, jalons)') }}
 			</NcCheckboxRadioSwitch>
 			<NcTextField v-if="settings.collectives_integration"
 				:value="settings.collectives_pages.join(', ')"

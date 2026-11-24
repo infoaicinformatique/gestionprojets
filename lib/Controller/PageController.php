@@ -48,6 +48,7 @@ class PageController extends Controller {
 			'matrixEnabled' => (bool)$settings['matrix_enabled'],
 			'deckEnabled' => $settings['deck_integration'] && $this->appManager->isEnabledForUser('deck'),
 			'calendarEnabled' => (bool)$settings['calendar_integration'],
+			'collectivesStatusPage' => $settings['collectives_integration'] && $settings['collectives_status_page'] && $this->appManager->isEnabledForUser('collectives'),
 			'collectivesEnabled' => $settings['collectives_integration'] && $this->appManager->isEnabledForUser('collectives')
 				&& $this->appManager->isEnabledForUser('circles'),
 			'collectivesPages' => $settings['collectives_pages'],
