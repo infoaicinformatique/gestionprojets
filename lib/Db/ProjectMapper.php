@@ -123,4 +123,17 @@ class ProjectMapper extends BaseMapper {
 			->where($qb->expr()->in('folder_id', $qb->createNamedParameter(array_values(array_map('intval', $folderIds)), IQueryBuilder::PARAM_INT_ARRAY)));
 		return $this->findEntities($qb);
 	}
+
+	/**
+	 * Projet dont la table de suivi (Tables) est la table donnée.
+	 *
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException
+	 */
+	public function findByTableId(int $tableId): Project {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('table_id', $qb->createNamedParameter($tableId, IQueryBuilder::PARAM_INT)))
+			->setMaxResults(1);
+		return $this->findEntity($qb);
+	}
 }

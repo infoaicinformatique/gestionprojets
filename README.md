@@ -75,10 +75,10 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Smart Picker / aperçus de liens | Aperçu des liens de projets et tâches dans Text, Talk, Collectives, Mail… |
 | Talk | Conversation par projet (membres et groupes synchronisés), bot publiant les événements du projet, commandes (!tâche, !fait, !échéances, !réunion…), point du matin |
 | Collectives | Espace de documentation par projet, partagé avec l'équipe, pages de départ, page « Suivi du projet » tenue à jour |
-| Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche |
+| Formulaires (Forms) | Formulaire de demandes par projet : chaque réponse crée une tâche, l'auteur de la demande est prévenu de son traitement |
 | Contacts | Parties prenantes du projet issues des carnets d'adresses ; projets en commun dans le menu contact ; carnet d'adresses CardDAV par projet |
 | Mail / Webmail | Rapport d'avancement par e-mail (depuis votre compte Mail ou le serveur Nextcloud), écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
-| Tables | Table de suivi des tâches synchronisée, partagée avec l'équipe |
+| Tables | Table de suivi des tâches synchronisée dans les deux sens, modifiable par l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches, cases à cocher synchronisées avec les tâches |
@@ -167,15 +167,34 @@ tâches ouvertes par statut, partage d'un lien dans le salon et création d'une 
   - la personne qui a répondu est l'auteur de la tâche.
 - Les gestionnaires du projet sont notifiés, la demande apparaît dans l'historique, l'activité, et dans les
   conversations Talk et Element si elles sont configurées.
+- **Suivi des demandes** :
+  - la personne qui a répondu est prévenue quand sa demande est prise en charge (en cours, en revue, en attente),
+    traitée ou annulée ;
+  - si elle a un compte Nextcloud, elle reçoit une notification, avec un lien vers la tâche si elle a accès au projet ;
+  - sinon, si le formulaire contient une question « adresse e-mail », elle reçoit un e-mail quand sa demande est
+    traitée ou annulée ;
+  - réglage d'administration, activé par défaut.
+- **Carte « Demandes reçues »** dans la synthèse du projet : demandes à traiter, en cours et traitées, et les dernières
+  demandes avec leur auteur.
+
+  ![Demandes reçues par formulaire](docs/screenshots/requests.png)
 - Boutons **Formulaire** (répondre) et **Réponses au formulaire** (gestionnaires).
 
 ## Intégration Tables
 
 - **Créer / synchroniser la table de suivi** (menu ⋯ du projet) : une table « Projet : <nom> » contenant une ligne par
   tâche (N°, WBS, tâche, phase, type, statut, priorité, début, fin, avancement, charge estimée, temps passé, affectés,
-  étiquettes, lien) est créée dans l'application Tables et partagée en lecture avec l'équipe.
-- Idéal pour trier, filtrer, créer des vues et partager un reporting. La synchronisation est **répétable** : les
-  lignes sont mises à jour, ajoutées ou supprimées pour refléter le projet (sens unique projet → Tables).
+  étiquettes, lien) est créée dans l'application Tables et partagée avec l'équipe : les membres et gestionnaires
+  peuvent la modifier, les lecteurs la consultent.
+- Idéal pour trier, filtrer, créer des vues et partager un reporting. La synchronisation complète est **répétable** :
+  les lignes sont mises à jour, ajoutées ou supprimées pour refléter le projet.
+- **Dans les deux sens** (réglage d'administration, activé par défaut) :
+  - une ligne modifiée dans Tables met à jour sa tâche : tâche (titre), statut, priorité, début, fin, avancement ;
+  - une ligne ajoutée dans la table crée une tâche, et son n° et son lien sont remplis dans la ligne ;
+  - une ligne supprimée est seulement dissociée de sa tâche ;
+  - en retour, ces champs modifiés dans le projet, ou depuis l'Agenda, Tâches, Deck, Talk…, sont reportés aussitôt
+    dans la ligne ;
+  - chacun agit avec ses droits dans le projet.
 - Le bouton **Tables** de l'en-tête ouvre la table.
 
 ## Intégration Talk

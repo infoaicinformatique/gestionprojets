@@ -84,11 +84,19 @@ class Notifier implements INotifier {
 				$subject = $l->t('La tâche {task} ({project}) est en retard (échéance le %s)', [$endDate]);
 				unset($params['user']);
 				break;
+			case 'request_status':
+				$subject = $l->t('Votre demande {task} est %s ({project})', [(string)($p['statusLabel'] ?? '')]);
+				if (empty($p['canOpen'])) {
+					// La personne n'a pas accès au projet : pas de lien
+					$params['task'] = ['type' => 'highlight', 'id' => (string)$taskId, 'name' => (string)($p['taskTitle'] ?? '')];
+					$params['project'] = ['type' => 'highlight', 'id' => (string)$projectId, 'name' => (string)($p['projectName'] ?? '')];
+				}
+				break;
 			default:
 				throw new UnknownNotificationException();
 		}
 
-		$link = $taskId ? $params['task']['link'] : $params['project']['link'];
+		$link = $taskId ? ($params['task']['link'] ?? '') : ($params['project']['link'] ?? '');
 		$parsed = $subject;
 		foreach ($params as $key => $param) {
 			$parsed = str_replace('{' . $key . '}', $param['name'], $parsed);

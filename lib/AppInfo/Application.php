@@ -54,6 +54,10 @@ class Application extends App implements IBootstrap {
 		foreach ([\OCP\Files\Events\Node\NodeCreatedEvent::class, \OCP\Files\Events\Node\NodeCopiedEvent::class, \OCP\Files\Events\Node\NodeRenamedEvent::class, \OCP\Files\Events\Node\NodeDeletedEvent::class, \OCP\Files\Events\Node\NodeWrittenEvent::class] as $fileEvent) {
 			$context->registerEventListener($fileEvent, \OCA\GestionProjets\Listener\FileSyncListener::class);
 		}
+		// Tables → projet : lignes de la table de suivi
+		foreach ([\OCA\GestionProjets\Listener\TablesRowListener::ADDED, \OCA\GestionProjets\Listener\TablesRowListener::UPDATED, \OCA\GestionProjets\Listener\TablesRowListener::DELETED] as $tablesEvent) {
+			$context->registerEventListener($tablesEvent, \OCA\GestionProjets\Listener\TablesRowListener::class);
+		}
 		// Deck → projet : modifications des cartes du tableau associé
 		foreach ([\OCA\GestionProjets\Listener\DeckCardListener::CREATED, \OCA\GestionProjets\Listener\DeckCardListener::UPDATED, \OCA\GestionProjets\Listener\DeckCardListener::DELETED] as $deckEvent) {
 			$context->registerEventListener($deckEvent, \OCA\GestionProjets\Listener\DeckCardListener::class);

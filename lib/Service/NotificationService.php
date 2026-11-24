@@ -51,6 +51,32 @@ class NotificationService {
 		}
 	}
 
+	/**
+	 * La demande (réponse au formulaire) de l'utilisateur a changé de statut. Objet « request » : la notification
+	 * reste quand la tâche est terminée.
+	 */
+	public function notifyRequester(string $uid, Project $project, Task $task, string $actor, string $statusLabel, ?string $role): void {
+		try {
+			$n = $this->notificationManager->createNotification();
+			$n->setApp(Application::APP_ID)
+				->setUser($uid)
+				->setDateTime($this->time->getDateTime())
+				->setObject('request', (string)$task->getId())
+				->setSubject('request_status', [
+					'actor' => $actor,
+					'projectId' => (int)$project->getId(),
+					'projectName' => (string)$project->getName(),
+					'taskId' => $task->getId(),
+					'taskTitle' => $task->getTitle(),
+					'statusLabel' => $statusLabel,
+					'canOpen' => $role !== null,
+				]);
+			$this->notificationManager->notify($n);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Notification impossible : ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}
+
 	public function dismissForTask(int $taskId): void {
 		try {
 			$n = $this->notificationManager->createNotification();

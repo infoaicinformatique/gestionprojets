@@ -277,10 +277,14 @@ class TaskService {
 		if ($task->getDeckCardId()) {
 			\OCP\Server::get(DeckPushService::class)->push($project, $task, $changes);
 		}
+		if ($task->getTableRowId()) {
+			\OCP\Server::get(TablesSyncService::class)->push($project, $task, $changes);
+		}
 
 		if (in_array('status', $changes, true)) {
 			$this->events->log($project, $task, $userId, 'task_status', ['from' => $before['status'], 'to' => $task->getStatus()]);
 			\OCP\Server::get(NoteSyncService::class)->taskStatusChanged($task, (string)$before['status']);
+			\OCP\Server::get(RequestFollowupService::class)->statusChanged($project, $task, (string)$before['status'], $userId);
 			if ($task->getStatus() === 'done') {
 				$this->notifications->dismissForTask((int)$task->getId());
 			}
@@ -749,7 +753,7 @@ class TaskService {
 	 * Crée une tâche à partir d'une réponse à un formulaire (canal autorisé par le gestionnaire du projet,
 	 * sans contrôle du rôle de la personne qui a répondu).
 	 */
-	public function createFromSubmission(Project $project, string $submitter, array $input, string $formTitle): Task {
+	public function createFromSubmission(Project $project, string $submitter, array $input, string $formTitle, ?int $submissionId = null): Task {
 		$projectId = (int)$project->getId();
 		$known = $submitter !== '' && $this->principals->userExists($submitter);
 		$author = $known ? $submitter : (string)$project->getOwnerId();
@@ -760,6 +764,9 @@ class TaskService {
 		$task->setPriority(1);
 		$task->setProgress(0);
 		$task->setCreatedBy($author);
+		// Auteur de la demande, prévenu de son traitement : son compte, sinon l'adresse indiquée dans le formulaire
+		$task->setRequester($known ? $submitter : (!empty($input['requesterEmail']) ? 'mailto:' . $input['requesterEmail'] : null));
+		$task->setFormSubmissionId($submissionId);
 		$now = $this->time->getTime();
 		$task->setCreatedAt($now);
 		$task->setUpdatedAt($now);

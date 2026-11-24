@@ -49,6 +49,8 @@ class SettingsService {
 		'passwords_integration' => true,
 		'collectives_integration' => true,
 		'forms_integration' => true,
+		'forms_followup' => true,
+		'tables_two_way' => true,
 		'tables_integration' => true,
 		'collectives_pages' => ['Cahier des charges', 'Comptes rendus de réunion', 'Décisions', 'Livrables'],
 		'talk_bot' => true,

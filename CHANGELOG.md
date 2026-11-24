@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 1.21.0 — 2026-11-24
+
+- **Forms** :
+  - suivi des demandes : la personne qui a répondu est prévenue quand sa demande est prise en charge, traitée ou
+    annulée (notification, ou e-mail si elle a laissé son adresse) ;
+  - carte « Demandes reçues » dans la synthèse.
+- **Tables** :
+  - table de suivi synchronisée dans les deux sens : lignes modifiées ou ajoutées dans Tables reportées sur les
+    tâches, et changements des tâches reportés dans leur ligne ;
+  - la table est modifiable par les membres.
+
 ## 1.20.1 — 2026-11-24
 
 - **Agenda** : chaque événement de tâche porte son avancement et son statut (`X-GESTIONPROJETS-PROGRESS`,
