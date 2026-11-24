@@ -16,7 +16,7 @@ use OCP\BackgroundJob\TimedJob;
 use OCP\IAppConfig;
 
 /**
- * Point du matin dans la conversation Talk de chaque projet (jours ouvrés, à partir de 8 h) :
+ * Point du matin dans la conversation Talk et dans le salon Element de chaque projet (jours ouvrés, à partir de 8 h) :
  * tâches en retard et échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler.
  */
 class TalkDigestJob extends TimedJob {
@@ -27,6 +27,7 @@ class TalkDigestJob extends TimedJob {
 		private SettingsService $settings,
 		private TalkService $talk,
 		private TalkDigestService $digest,
+		private \OCA\GestionProjets\Service\MatrixService $matrix,
 		private IAppConfig $appConfig,
 	) {
 		parent::__construct($time);
@@ -35,7 +36,9 @@ class TalkDigestJob extends TimedJob {
 	}
 
 	protected function run($argument): void {
-		if (!$this->settings->get('talk_digest') || !$this->settings->get('talk_bot') || !$this->talk->isAvailable()) {
+		$toTalk = $this->settings->get('talk_digest') && $this->settings->get('talk_bot') && $this->talk->isAvailable();
+		$toMatrix = $this->settings->get('matrix_digest') && $this->settings->get('matrix_enabled') && $this->matrix->isConfigured();
+		if (!$toTalk && !$toMatrix) {
 			return;
 		}
 		$now = $this->time->getDateTime('now', new \DateTimeZone(date_default_timezone_get()));
@@ -48,12 +51,17 @@ class TalkDigestJob extends TimedJob {
 		}
 		$this->appConfig->setValueString(Application::APP_ID, 'talk_digest_last', $today);
 		foreach ($this->projectMapper->findAll() as $project) {
-			if (!$project->getTalkToken() || $project->getArchived() || in_array($project->getStatus(), ['completed', 'cancelled', 'on_hold'], true)) {
+			$talk = $toTalk && $project->getTalkToken();
+			$matrix = $toMatrix && $project->getMatrixRoomId();
+			if ((!$talk && !$matrix) || $project->getArchived() || in_array($project->getStatus(), ['completed', 'cancelled', 'on_hold'], true)) {
 				continue;
 			}
-			$text = $this->digest->build($project, $this->taskMapper->findByProject((int)$project->getId()), $today);
-			if ($text !== null) {
+			$tasks = $this->taskMapper->findByProject((int)$project->getId());
+			if ($talk && ($text = $this->digest->build($project, $tasks, $today)) !== null) {
 				$this->talk->send((string)$project->getTalkToken(), $text);
+			}
+			if ($matrix && ($text = $this->digest->build($project, $tasks, $today, false)) !== null) {
+				$this->matrix->postMessage($project, $text);
 			}
 		}
 	}

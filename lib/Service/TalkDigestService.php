@@ -19,8 +19,9 @@ class TalkDigestService {
 
 	/**
 	 * @param Task[] $tasks tâches du projet
+	 * @param bool $commands rappeler les commandes du bot (Talk ; pas dans Element)
 	 */
-	public function build(Project $project, array $tasks, string $today): ?string {
+	public function build(Project $project, array $tasks, string $today, bool $commands = true): ?string {
 		$tomorrow = (new \DateTimeImmutable($today))->modify('+1 day')->format('Y-m-d');
 		$late = [];
 		$due = [];
@@ -58,7 +59,9 @@ class TalkDigestService {
 				$lines[] = '… et ' . (count($late) - 10) . ' autre(s)';
 			}
 		}
-		$lines[] = '`!fait <numéro>` pour terminer une tâche · `!échéances` pour la suite';
+		if ($commands) {
+			$lines[] = '`!fait <numéro>` pour terminer une tâche · `!échéances` pour la suite';
+		}
 		$lines[] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.project', ['id' => $project->getId()]);
 		return implode("\n", $lines);
 	}

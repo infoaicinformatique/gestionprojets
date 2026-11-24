@@ -98,11 +98,13 @@ class MyTasksCalendar extends ExternalCalendar {
 		return [
 			['privilege' => '{DAV:}read', 'principal' => $this->principalUri, 'protected' => true],
 			['privilege' => '{DAV:}write-properties', 'principal' => $this->principalUri, 'protected' => true],
+			// Les tâches se cochent et se replanifient (droits vérifiés tâche par tâche) ; ni création ni suppression
+			['privilege' => '{DAV:}write-content', 'principal' => $this->principalUri, 'protected' => true],
 		];
 	}
 
 	public function getTaskACL(Task $task): array {
-		$acl = $this->getACL();
+		$acl = array_slice($this->getACL(), 0, 2);
 		if ($this->canEditTask($task)) {
 			$acl[] = ['privilege' => '{DAV:}write-content', 'principal' => $this->principalUri, 'protected' => true];
 		}

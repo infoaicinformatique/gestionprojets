@@ -55,6 +55,7 @@ class SettingsService {
 		'collectives_pages' => ['Cahier des charges', 'Comptes rendus de réunion', 'Décisions', 'Livrables'],
 		'talk_bot' => true,
 		'talk_digest' => true,
+		'matrix_digest' => true,
 		'talk_digest_hour' => 8,
 		'mail_account_reports' => true,
 		'talk_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',

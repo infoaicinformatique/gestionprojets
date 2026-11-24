@@ -185,6 +185,9 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.matrix_enabled">
 				{{ t('gestionprojets', 'Activer l\'intégration Element / Matrix') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch v-if="settings.matrix_enabled" class="gp-indent" :checked.sync="settings.matrix_digest">
+				{{ t('gestionprojets', 'Point du matin dans le salon Element du projet (jours ouvrés, même heure que pour Talk) : retards et échéances du jour et du lendemain') }}
+			</NcCheckboxRadioSwitch>
 			<template v-if="settings.matrix_enabled">
 				<NcTextField :value.sync="settings.matrix_homeserver"
 					:label="t('gestionprojets', 'URL du serveur Matrix (ex. https://matrix.exemple.fr)')" />

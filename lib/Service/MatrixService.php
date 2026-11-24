@@ -241,6 +241,25 @@ class MatrixService {
 		}
 	}
 
+	/**
+	 * Publie un message (Markdown léger : **gras**, `code`, une ligne par élément) dans le salon du projet.
+	 */
+	public function postMessage(Project $project, string $markdown): bool {
+		if (!$this->isConfigured() || !$project->getMatrixRoomId()) {
+			return false;
+		}
+		$plain = str_replace(['**', '`'], '', $markdown);
+		$html = nl2br(preg_replace(['/\*\*(.+?)\*\*/u', '/`(.+?)`/u'], ['<strong>$1</strong>', '<code>$1</code>'],
+			htmlspecialchars($markdown, ENT_NOQUOTES)) ?? '', false);
+		try {
+			$this->sendRaw((string)$project->getMatrixRoomId(), $plain, $html);
+			return true;
+		} catch (\Throwable $e) {
+			$this->logger->warning('Publication Matrix impossible : ' . $e->getMessage());
+			return false;
+		}
+	}
+
 	private function sendRaw(string $roomId, string $text, string $html): void {
 		$txn = 'gp' . bin2hex(random_bytes(8));
 		$this->call('PUT', '/rooms/' . rawurlencode($roomId) . '/send/m.room.message/' . $txn, [
