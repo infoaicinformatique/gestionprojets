@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.21.1 — 2026-11-24
+
+- **Tâches** : les tâches de la liste « Mes tâches de projet » se cochent et se replanifient aussi depuis les clients
+  qui lisent les droits au niveau de la liste, comme le module Tâches du webmail (1.182). La création et la
+  suppression restent réservées aux listes des projets.
+- **Vérification** : le script contrôle aussi les listes de tâches de projet dans le webmail (38 vérifications).
+
 ## 1.21.0 — 2026-11-24
 
 - **Forms** :

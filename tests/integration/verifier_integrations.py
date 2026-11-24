@@ -498,6 +498,22 @@ class Verifier:
         assert mine, 'tâche de contrôle absente de l\'agenda du webmail'
         return 'agenda du projet affiché, « %s »' % mine[0]['subject'][-30:]
 
+    def c_webmail_tasks(self):
+        if not self.args.webmail_account:
+            raise Skip('tâches du webmail non vérifiées (--webmail-account)')
+        t = self.task or self._no_task()
+        base = '/index.php/apps/webmail/api/accounts/%s/tasks' % self.args.webmail_account
+        key = 'nc:app:app-generated--gestionprojets--tasks-%d' % self.pid
+        lists = self.a.call('GET', base + '/lists').get('lists', [])
+        assert any(l['key'] == key for l in lists), 'liste du projet absente des Tâches du webmail'
+        items = self.a.call('GET', base + '?completed=1&list=' + urllib.parse.quote(key)).get('tasks', [])
+        assert any(i['id'] == 'task-%d.ics' % t['id'] for i in items), 'tâche de contrôle absente'
+        done = self.get_task(t['id'])['status'] == 'done'
+        self.a.call('POST', base + '/complete', {'list': key, 'taskId': 'task-%d.ics' % t['id'], 'done': not done})
+        assert self.wait(lambda: (self.get_task(t['id'])['status'] == 'done') != done), 'case cochée sans effet sur la tâche'
+        mine = any(l['key'].endswith('--my-tasks') for l in lists)
+        return 'liste du projet' + (' et « Mes tâches de projet »' if mine else '') + ', cocher → tâche'
+
     # ------------------------------------------------------------------ interface
     def c_ui(self):
         if not self.args.ui:
@@ -541,6 +557,7 @@ class Verifier:
             ('Notes', 'Cases à cocher synchronisées', self.c_notes),
             ('Collectives', 'Page « Suivi du projet »', self.c_collectives),
             ('Webmail', 'Agendas de projet dans l\'agenda', self.c_webmail),
+            ('Webmail', 'Listes de tâches de projet', self.c_webmail_tasks),
             ('Cospend', 'Dépenses du projet', self.c_simple('/projects/%d/expenses', 'dépenses', 'cospendProjectId', 'projet Cospend')),
             ('Bookmarks / Passwords', 'Accès du projet', self.c_simple('/projects/%d/credentials', 'accès')),
             ('Maps', 'Lieux du projet', self.c_simple('/projects/%d/places', 'lieux', 'mapFolderId', 'carte Maps')),
