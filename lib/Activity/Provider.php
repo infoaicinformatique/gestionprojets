@@ -94,12 +94,18 @@ class Provider implements IProvider {
 			'task_deleted' => $l->t($you . ' supprimé la tâche {task} de {project}'),
 			'task_assigned' => $l->t($you . ' affecté %s à la tâche {task}', [(string)($p['resourceName'] ?? '')]),
 			'comment_added' => $l->t($you . ' commenté la tâche {task} dans {project}'),
-			'attachment_added' => $l->t($you . ' joint « %s » à {task}', [(string)($p['fileName'] ?? '')]),
+			// Fichier déposé dans le dossier du projet (sans tâche) ou joint à une tâche
+			'attachment_added' => isset($params['task'])
+				? $l->t($you . ' joint « %s » à {task}', [(string)($p['fileName'] ?? '')])
+				: $l->t($you . ' joint « %s » au projet {project}', [(string)($p['fileName'] ?? '')]),
 			'attachment_removed' => $l->t($you . ' retiré la pièce jointe « %s »', [(string)($p['fileName'] ?? '')]),
 			'time_logged' => $l->t($you . ' saisi %s h sur la tâche {task}', [(string)($p['hours'] ?? '')]),
 			'checklist_done' => $l->t($you . ' coché « %s » dans {task}', [(string)($p['item'] ?? '')]),
 			default => throw new UnknownActivityException(),
 		};
+		// Un paramètre sans valeur (tâche supprimée…) ou des accolades venues d'un nom de fichier rendraient
+		// l'événement invalide : il disparaîtrait du flux d'activité
+		$subject = (string)preg_replace_callback('/\{(\w+)\}/', static fn ($m) => isset($params[$m[1]]) ? $m[0] : '(' . $m[1] . ')', $subject);
 		if (!str_contains($subject, '{task}')) {
 			unset($params['task']);
 		}

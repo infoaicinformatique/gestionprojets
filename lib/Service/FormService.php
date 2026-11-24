@@ -70,6 +70,7 @@ class FormService {
 		$title = null;
 		$priority = null;
 		$endDate = null;
+		$email = null;
 		$lines = [];
 		foreach ($questions as $q) {
 			$answer = trim(implode(', ', array_filter($q['answers'], static fn ($a) => trim($a) !== '')));
@@ -95,6 +96,9 @@ class FormService {
 					$endDate = $d;
 				}
 			}
+			if ($email === null && filter_var($answer, FILTER_VALIDATE_EMAIL) && preg_match('/mail|courriel|adresse|contact/u', $label)) {
+				$email = $answer;
+			}
 			$lines[] = '**' . $q['text'] . '**' . "\n" . $answer;
 		}
 		if ($title === null) {
@@ -111,6 +115,7 @@ class FormService {
 			'description' => implode("\n\n", $lines) . "\n\n_Créée à partir d'une réponse au formulaire « " . $formTitle . ' »._',
 			'priority' => $priority,
 			'endDate' => $endDate,
+			'requesterEmail' => $email,
 		], static fn ($v) => $v !== null);
 	}
 
@@ -128,7 +133,7 @@ class FormService {
 			}
 			try {
 				$input = self::buildTask($this->readAnswers($formId, $submissionId), $formTitle);
-				$this->tasks->createFromSubmission($project, $submitter, $input, $formTitle);
+				$this->tasks->createFromSubmission($project, $submitter, $input, $formTitle, $submissionId);
 				$created++;
 			} catch (\Throwable $e) {
 				$this->logger->error('Création de tâche depuis le formulaire impossible : ' . $e->getMessage(), ['exception' => $e]);

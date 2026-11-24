@@ -130,8 +130,14 @@
 			<NcCheckboxRadioSwitch :checked.sync="settings.forms_integration">
 				{{ t('gestionprojets', 'Formulaires : formulaire de demandes par projet, chaque réponse crée une tâche') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.forms_followup" :disabled="!settings.forms_integration">
+				{{ t('gestionprojets', 'Prévenir la personne qui a fait la demande quand elle est prise en charge, traitée ou annulée (notification, ou e-mail si elle a indiqué son adresse)') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.tables_integration">
 				{{ t('gestionprojets', 'Tables : table de suivi des tâches synchronisée pour le reporting') }}
+			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.tables_two_way" :disabled="!settings.tables_integration">
+				{{ t('gestionprojets', 'Synchronisation dans les deux sens : les lignes modifiées ou ajoutées dans la table mettent à jour les tâches, et inversement') }}
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch :checked.sync="settings.collectives_integration">
 				{{ t('gestionprojets', 'Collectives : espace de documentation par projet, partagé avec l\'équipe') }}

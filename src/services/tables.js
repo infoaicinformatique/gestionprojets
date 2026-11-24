@@ -5,10 +5,12 @@ import { statusOf, priorityOf, TASK_TYPES } from '../utils/constants.js'
 
 /**
  * Intégration avec l'application Tables (API v1, session de l'utilisateur) :
- * synchronisation sens unique projet → table de suivi, une ligne par tâche.
+ * synchronisation complète projet → table de suivi, une ligne par tâche. Les modifications faites ensuite dans la
+ * table remontent dans le projet, et inversement, côté serveur (TablesSyncService).
  */
 const url = (path) => generateUrl('/apps/tables/api/1' + path)
-const headers = { 'OCS-APIRequest': 'true' }
+// L'en-tête de synchronisation évite que ces écritures reviennent vers le projet (TablesSyncService)
+const headers = { 'OCS-APIRequest': 'true', 'X-GestionProjets-Sync': '1' }
 const get = (p) => axios.get(url(p), { headers }).then((r) => r.data)
 const post = (p, d) => axios.post(url(p), d, { headers }).then((r) => r.data)
 const put = (p, d) => axios.put(url(p), d, { headers }).then((r) => r.data)
@@ -33,6 +35,38 @@ const COLUMNS = [
 	{ key: 'link', title: 'Lien', type: 'text', subtype: 'line' },
 ]
 
+/**
+ * Partage de la table avec l'équipe : modification pour les membres et gestionnaires (les changements remontent
+ * dans le projet), lecture pour les lecteurs. Les partages existants sont mis à jour.
+ */
+async function shareWithTeam(project, table) {
+	const existing = await get(`/tables/${table.id}/shares`).catch(() => [])
+	for (const m of project.members) {
+		if (m.type === 'user' && m.principal === table.ownership) continue
+		const edit = m.role !== 'viewer'
+		const receiverType = m.type === 'group' ? 'group' : 'user'
+		const share = existing.find((s) => s.receiver === m.principal && s.receiverType === receiverType)
+		if (!share) {
+			await post('/shares', {
+				nodeId: table.id,
+				nodeType: 'table',
+				receiver: m.principal,
+				receiverType,
+				permissionRead: true,
+				permissionCreate: edit,
+				permissionUpdate: edit,
+			}).catch(() => {})
+			continue
+		}
+		for (const type of ['create', 'update']) {
+			const key = 'permission' + type[0].toUpperCase() + type.slice(1)
+			if (!!share[key] !== edit) {
+				await put(`/shares/${share.id}`, { permissionType: type, permissionValue: edit }).catch(() => {})
+			}
+		}
+	}
+}
+
 export const tableUrl = (id) => generateUrl('/apps/tables/#/table/{id}', { id })
 
 /**
@@ -48,18 +82,8 @@ export async function syncProjectToTable(project, tree, onProgress = () => {}) {
 	if (!table) {
 		table = await post('/tables', { title: 'Projet : ' + project.name, emoji: '📊' })
 		await api.setTable(project.id, table.id)
-		// Partage en lecture seule avec l'équipe (la table est le reflet du projet)
-		for (const m of project.members) {
-			if (m.type === 'user' && m.principal === table.ownership) continue
-			await post('/shares', {
-				nodeId: table.id,
-				nodeType: 'table',
-				receiver: m.principal,
-				receiverType: m.type === 'group' ? 'group' : 'user',
-				permissionRead: true,
-			}).catch(() => {})
-		}
 	}
+	await shareWithTeam(project, table)
 
 	// 2. Colonnes (créées si absentes, retrouvées par leur titre)
 	const existing = await get(`/tables/${table.id}/columns`)

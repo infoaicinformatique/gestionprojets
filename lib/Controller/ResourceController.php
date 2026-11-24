@@ -49,7 +49,10 @@ class ResourceController extends BaseController {
 	}
 
 	#[NoAdminRequired]
-	public function workload(string $from, string $to, ?int $projectId = null): JSONResponse {
+	public function workload(string $from = '', string $to = '', ?int $projectId = null): JSONResponse {
+		// Sans période : le mois en cours et les deux suivants
+		$from = $from !== '' ? $from : date('Y-m-01');
+		$to = $to !== '' ? $to : date('Y-m-t', (int)strtotime('+2 months', (int)strtotime(date('Y-m-01'))));
 		return $this->handle(fn () => $this->resources->workload($this->uid(), $from, $to, $projectId));
 	}
 }

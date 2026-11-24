@@ -25,6 +25,7 @@ class ProjectController extends BaseController {
 		private \OCA\GestionProjets\Service\MeetingService $meetings,
 		private \OCA\GestionProjets\Service\CollectiveStatusService $collectiveStatus,
 		private \OCP\IURLGenerator $urlGenerator,
+		private \OCA\GestionProjets\Service\RequestFollowupService $requests,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -94,6 +95,14 @@ class ProjectController extends BaseController {
 	#[NoAdminRequired]
 	public function regenerateWidget(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->regenerateWidgetToken($id, $this->uid()));
+	}
+
+	/**
+	 * Demandes reçues par le formulaire du projet (Forms).
+	 */
+	#[NoAdminRequired]
+	public function requests(int $id): JSONResponse {
+		return $this->handle(fn () => $this->requests->list($id, $this->uid()));
 	}
 
 	/**
