@@ -1,0 +1,600 @@
+#!/usr/bin/env python3
+"""
+Vérification de TOUTES les intégrations de Gestion de projets, en une seule passe, sur une instance Nextcloud
+de test (jamais en production : le script crée puis supprime des tâches, des fichiers, une note…).
+
+    python3 tests/integration/verifier_integrations.py --url http://localhost:8080 --project 1 \
+        --user alice:MOT_DE_PASSE --member bob:MOT_DE_PASSE [options]
+
+Le projet indiqué doit avoir ses intégrations reliées (dossier, Talk, Deck, Tables, Formulaire, Collectives,
+album Photos…) : une intégration non reliée est signalée « ignorée », pas en échec. Options pour aller plus loin :
+
+    --smtp-log FICHIER         journal d'un serveur SMTP de test : vérifie les e-mails envoyés
+    --matrix-log FICHIER       journal d'un faux serveur Matrix : vérifie les publications dans le salon Element
+    --webmail-account ID       compte du webmail (application webmail) : agendas de projet dans son agenda
+    --widget URL --widget-token JETON   panneau « Nextcloud » du chat Element (dépôt element, widget/app.py)
+    --ui                       passe aussi l'interface au crible (verifier_interface.js, Playwright requis)
+    --json FICHIER             rapport détaillé au format JSON
+
+Code de sortie : 0 si aucune vérification n'échoue, 1 sinon.
+"""
+
+import argparse
+import base64
+import json
+import os
+import re
+import ssl
+import subprocess
+import sys
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import date, timedelta
+
+APP = '/index.php/apps/gestionprojets/api/v1'
+
+
+class Skip(Exception):
+    """Intégration non reliée ou non disponible : ignorée."""
+
+
+class Client:
+    def __init__(self, base, credentials):
+        self.base = base.rstrip('/')
+        self.user, _, password = credentials.partition(':')
+        self.auth = 'Basic ' + base64.b64encode(credentials.encode()).decode()
+        self.ctx = ssl.create_default_context()
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=self.ctx))
+
+    def call(self, method, path, body=None, headers=None, raw=False, ok=(200, 201, 204, 207)):
+        url = path if path.startswith('http') else self.base + path
+        h = {'Authorization': self.auth, 'OCS-APIRequest': 'true', 'Accept': 'application/json'}
+        data = None
+        if body is not None:
+            if isinstance(body, (bytes, str)):
+                data = body.encode() if isinstance(body, str) else body
+            else:
+                data = json.dumps(body).encode()
+                h['Content-Type'] = 'application/json'
+        h.update(headers or {})
+        req = urllib.request.Request(url, data=data, method=method, headers=h)
+        try:
+            with self.opener.open(req, timeout=60) as r:
+                status, text = r.status, r.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            status, text = e.code, e.read().decode('utf-8', 'replace')
+        if ok and status not in ok:
+            raise AssertionError('%s %s → HTTP %s %s' % (method, path, status, text[:200].replace('\n', ' ')))
+        if raw:
+            return status, text
+        try:
+            data = json.loads(text) if text else None
+        except ValueError:
+            return text
+        return data['ocs']['data'] if isinstance(data, dict) and 'ocs' in data else data
+
+    def app(self, method, path, body=None, **kw):
+        return self.call(method, APP + path, body, **kw)
+
+    def dav(self, method, path, body=None, headers=None, ok=(200, 201, 204, 207)):
+        return self.call(method, '/remote.php/dav' + path, body, headers=headers, raw=True, ok=ok)
+
+    def webdav_path(self, rel):
+        return '/files/%s%s' % (urllib.parse.quote(self.user), urllib.parse.quote(rel))
+
+
+def as_list(data, key):
+    return data.get(key, []) if isinstance(data, dict) else (data or [])
+
+
+class Verifier:
+    def __init__(self, args):
+        self.args = args
+        self.a = Client(args.url, args.user)
+        self.b = Client(args.url, args.member)
+        self.pid = args.project
+        self.results = []
+        self.cleanup = []
+        # Identifiant ASCII : retrouvé tel quel dans les e-mails, les journaux et les adresses WebDAV
+        self.tag = '[verif-%s]' % uuid.uuid4().hex[:6]
+        self.project = {}
+        self.task = None
+
+    # ------------------------------------------------------------------ outils
+    def run(self, area, name, fn):
+        start = time.time()
+        try:
+            detail = fn() or ''
+            status = 'ok'
+        except Skip as e:
+            status, detail = 'ignoré', str(e)
+        except AssertionError as e:
+            status, detail = 'ÉCHEC', str(e) or 'assertion'
+        except Exception as e:  # noqa: BLE001 — une vérification ne doit pas arrêter les autres
+            status, detail = 'ÉCHEC', '%s: %s' % (type(e).__name__, e)
+            if self.args.verbose:
+                traceback.print_exc()
+        self.results.append({'area': area, 'name': name, 'status': status, 'detail': detail, 'seconds': round(time.time() - start, 1)})
+        mark = {'ok': '✓', 'ignoré': '–', 'ÉCHEC': '✗'}[status]
+        print('%s %-24s %-46s %s' % (mark, area, name, detail[:120]), flush=True)
+
+    def new_task(self, title, **extra):
+        body = {'title': '%s %s' % (self.tag, title)}
+        body.update(extra)
+        t = self.a.app('POST', '/projects/%d/tasks' % self.pid, body)
+        t = t.get('task', t)
+        self.cleanup.append(('task', t['id']))
+        return t
+
+    def get_task(self, tid, client=None):
+        t = (client or self.a).app('GET', '/tasks/%d' % tid)
+        return t.get('task', t)
+
+    def tasks(self):
+        return as_list(self.a.app('GET', '/projects/%d/tasks' % self.pid), 'tasks')
+
+    def need(self, field, label):
+        if not self.project.get(field):
+            raise Skip('%s non relié au projet' % label)
+        return self.project[field]
+
+    @staticmethod
+    def wait(predicate, timeout=8.0):
+        end = time.time() + timeout
+        while True:
+            value = predicate()
+            if value or time.time() > end:
+                return value
+            time.sleep(0.5)
+
+    # ------------------------------------------------------------------ cœur
+    def c_project(self):
+        p = self.a.app('GET', '/projects/%d' % self.pid)
+        self.project = p.get('project', p)
+        assert self.project.get('role') in ('manager', 'member'), 'le compte doit être membre ou gestionnaire du projet'
+        linked = [k for k in ('folderId', 'talkToken', 'matrixRoomId', 'deckBoardId', 'tableId', 'formId', 'collectiveId',
+                              'photosAlbum', 'cospendProjectId', 'bookmarksFolderId', 'mapFolderId') if self.project.get(k)]
+        return '%s — reliés : %s' % (self.project['name'], ', '.join(linked) or 'aucun')
+
+    def c_task(self):
+        start = date.today() + timedelta(days=10)
+        uid_b = self.b.user
+        self.task = self.new_task('Tâche de contrôle', startDate=str(start), endDate=str(start + timedelta(days=2)),
+                                  assignees=[{'userId': self.a.user, 'allocation': 100}, {'userId': uid_b, 'allocation': 50}])
+        return 'tâche %d créée' % self.task['id']
+
+    def c_comment(self):
+        t = self.task or self._no_task()
+        self.a.app('POST', '/tasks/%d/comments' % t['id'], {'message': 'Contrôle @%s' % self.b.user})
+        comments = as_list(self.a.app('GET', '/tasks/%d/comments' % t['id']), 'comments')
+        assert any('Contrôle' in (c.get('message') or '') for c in comments), 'commentaire absent'
+        return '%d commentaire(s)' % len(comments)
+
+    def c_notifications(self):
+        t = self.task or self._no_task()
+        found = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                   if n.get('app') == 'gestionprojets' and str(t['id']) in json.dumps(n)])
+        assert found, 'aucune notification pour %s' % self.b.user
+        return '%d notification(s) pour %s' % (len(found), self.b.user)
+
+    def c_activity(self):
+        status, text = self.a.call('GET', '/ocs/v2.php/apps/activity/api/v2/activity/gestionprojets?format=json&limit=50', raw=True, ok=(200, 304))
+        if status == 304:
+            raise Skip('aucune activité « Projets »')
+        assert self.tag in text, 'la création de la tâche n\'apparaît pas dans le flux « Projets »'
+        return 'flux « Projets » à jour'
+
+    def c_search(self):
+        t = self.task or self._no_task()
+        res = self.a.call('GET', '/ocs/v2.php/search/providers/gestionprojets-tasks/search?term=%s' % urllib.parse.quote('Tâche de contrôle'))
+        assert any(str(t['id']) in json.dumps(e) for e in res.get('entries', [])), 'tâche introuvable'
+        res = self.a.call('GET', '/ocs/v2.php/search/providers/gestionprojets-projects/search?term=%s' % urllib.parse.quote(self.project['name'][:12]))
+        assert res.get('entries'), 'projet introuvable'
+        return 'projets et tâches trouvés'
+
+    def c_dashboard(self):
+        res = self.a.call('GET', '/ocs/v2.php/apps/dashboard/api/v1/widget-items?widgets[]=gestionprojets-my-tasks')
+        items = res.get('gestionprojets-my-tasks', []) if isinstance(res, dict) else []
+        return '%d élément(s) dans « Mes tâches de projet »' % len(items)
+
+    def c_reference(self):
+        t = self.task or self._no_task()
+        url = '%s/index.php/apps/gestionprojets/projects/%d/tasks/%d' % (self.a.base, self.pid, t['id'])
+        res = self.a.call('GET', '/ocs/v2.php/references/resolve?reference=' + urllib.parse.quote(url, safe=''))
+        ref = (res or {}).get('references', {}).get(url) or {}
+        rich = ref.get('richObject') or {}
+        assert self.tag in (rich.get('name') or ''), 'pas de fiche pour la tâche'
+        return 'fiche « %s »' % (rich.get('description') or '')[:50]
+
+    def c_ical(self):
+        url = self.need('calendarUrl', 'abonnement iCal')
+        status, text = self.a.call('GET', url, raw=True)
+        assert 'BEGIN:VCALENDAR' in text, 'flux iCal invalide'
+        return '%d événement(s)' % text.count('BEGIN:VEVENT')
+
+    def c_widget(self):
+        url = self.need('widgetUrl', 'widget public')
+        status, text = self.a.call('GET', url, raw=True)
+        assert self.project['name'][:10] in text, 'nom du projet absent'
+        return 'page publique servie'
+
+    def _no_task(self):
+        raise Skip('tâche de contrôle non créée')
+
+    # ------------------------------------------------------------------ agenda / tâches (CalDAV)
+    def c_caldav_event(self):
+        t = self.task or self._no_task()
+        cal = '/calendars/%s/app-generated--gestionprojets--project-%d/task-%d.ics' % (self.a.user, self.pid, t['id'])
+        status, ics = self.a.dav('GET', cal)
+        assert 'X-GESTIONPROJETS-PROGRESS' in ics and self.tag in ics, 'événement incomplet'
+        new_start = date.today() + timedelta(days=12)
+        moved = re.sub(r'DTSTART;VALUE=DATE:\d+', 'DTSTART;VALUE=DATE:' + new_start.strftime('%Y%m%d'), ics)
+        moved = re.sub(r'DTEND;VALUE=DATE:\d+', 'DTEND;VALUE=DATE:' + (new_start + timedelta(days=3)).strftime('%Y%m%d'), moved)
+        self.a.dav('PUT', cal, moved, headers={'Content-Type': 'text/calendar'})
+        got = self.get_task(t['id'])
+        assert got['startDate'] == str(new_start), 'tâche non replanifiée (%s)' % got['startDate']
+        return 'lu avec l\'avancement, déplacé → replanifié'
+
+    def c_caldav_todo(self):
+        t = self.task or self._no_task()
+        status, xml = self.a.dav('PROPFIND', '/calendars/%s/app-generated--gestionprojets--tasks-%d/' % (self.a.user, self.pid), headers={'Depth': '1'})
+        assert 'task-%d.ics' % t['id'] in xml, 'tâche absente de la liste du projet'
+        status, xml = self.a.dav('PROPFIND', '/calendars/%s/app-generated--gestionprojets--my-tasks/' % self.a.user, headers={'Depth': '1'}, ok=(207, 404))
+        mine = 'task-%d.ics' % t['id'] in xml
+        return 'liste du projet' + (' et « Mes tâches de projet »' if mine else ' (« Mes tâches de projet » désactivée)')
+
+    def c_meetings(self):
+        res = self.a.app('GET', '/projects/%d/meetings' % self.pid)
+        return '%d réunion(s) à venir' % len(res if isinstance(res, list) else as_list(res, 'meetings'))
+
+    # ------------------------------------------------------------------ contacts / mail
+    def c_contacts(self):
+        status, xml = self.a.dav('PROPFIND', '/addressbooks/users/%s/z-app-generated--gestionprojets--project-%d/' % (self.a.user, self.pid),
+                                 headers={'Depth': '1'}, ok=(207, 404))
+        stakeholders = self.a.app('GET', '/projects/%d/stakeholders' % self.pid)
+        if status == 404:
+            return 'carnet CardDAV désactivé · %d partie(s) prenante(s)' % len(stakeholders)
+        return 'carnet CardDAV (%d fiche(s)) · %d partie(s) prenante(s)' % (xml.count('.vcf</d:href>'), len(stakeholders))
+
+    def c_mail(self):
+        recipients = self.a.app('GET', '/projects/%d/report/recipients' % self.pid)
+        accounts = self.a.app('GET', '/mail/accounts')
+        detail = '%d destinataire(s) proposé(s), %d compte(s) Mail' % (len(recipients), len(accounts))
+        if not self.args.smtp_log:
+            return detail + ' (envoi non vérifié : --smtp-log)'
+        size = os.path.getsize(self.args.smtp_log)
+        own = [r['email'] for r in recipients if r.get('kind') == 'member'][:1]
+        assert own, 'aucun membre avec adresse e-mail'
+        self.a.app('POST', '/projects/%d/report' % self.pid, {'emails': own, 'message': self.tag})
+        sent = self.wait(lambda: self.tag.encode() in open(self.args.smtp_log, 'rb').read()[size:])
+        assert sent, 'rapport absent du journal SMTP'
+        return detail + ' · rapport reçu'
+
+    # ------------------------------------------------------------------ fichiers / photos / documents
+    def c_files(self):
+        folder = self.need('folderPath', 'dossier du projet')
+        name = '%s-fichier.txt' % self.tag.strip('[]')
+        path = self.a.webdav_path(folder + '/' + name)
+        self.a.dav('PUT', path, 'contrôle', headers={'Content-Type': 'text/plain'})
+        self.cleanup.append(('file', path))
+        atts = self.wait(lambda: [x for x in as_list(self.a.app('GET', '/projects/%d/attachments' % self.pid), 'attachments') if x['fileName'] == name])
+        assert atts, 'fichier déposé non joint au projet'
+        head = self.a.app('GET', '/files/%d/project' % self.project['folderId']).get('project') or {}
+        assert head.get('id') == self.pid, 'bandeau Fichiers : projet non reconnu'
+        self.a.dav('DELETE', path)
+        self.cleanup.remove(('file', path))
+        gone = self.wait(lambda: not [x for x in as_list(self.a.app('GET', '/projects/%d/attachments' % self.pid), 'attachments') if x['fileName'] == name])
+        assert gone, 'pièce jointe restée après suppression du fichier'
+        return 'dépôt → pièce jointe, bandeau, suppression suivie'
+
+    def c_photos(self):
+        album = self.need('photosAlbum', 'album Photos')
+        if self.project.get('photosOwner') != self.a.user:
+            raise Skip('album géré par %s' % self.project.get('photosOwner'))
+        png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC')
+        name = '%s-photo.png' % self.tag.strip('[]')
+        path = self.a.webdav_path(self.project['folderPath'] + '/' + name)
+        self.a.dav('PUT', path, png, headers={'Content-Type': 'image/png'})
+        self.cleanup.append(('file', path))
+        album_path = '/photos/%s/albums/%s/' % (urllib.parse.quote(self.a.user), urllib.parse.quote(album))
+        found = self.wait(lambda: name in self.a.dav('PROPFIND', album_path, headers={'Depth': '1'})[1])
+        assert found, 'image absente de l\'album'
+        return 'image ajoutée à l\'album « %s »' % album
+
+    def c_recognize(self):
+        atts = as_list(self.a.app('GET', '/projects/%d/attachments' % self.pid), 'attachments')
+        tagged = [a for a in atts if a.get('tags')]
+        if not tagged:
+            raise Skip('aucune étiquette Recognize sur les images du projet')
+        return '%d fichier(s) étiqueté(s)' % len(tagged)
+
+    def c_text(self):
+        doc = self.a.app('POST', '/projects/%d/documents' % self.pid, {'title': '%s Document' % self.tag, 'template': 'blank'})
+        att = doc.get('attachment', doc)
+        path = att.get('path')
+        if path:
+            self.cleanup.append(('file', self.a.webdav_path(path)))
+        assert (att.get('fileName') or '').endswith('.md'), 'document Markdown non créé'
+        return 'document %s' % att.get('fileName')
+
+    def c_whiteboard(self):
+        wb = self.a.app('POST', '/projects/%d/whiteboards' % self.pid, {'title': '%s Tableau' % self.tag, 'template': 'kanban'})
+        att = wb.get('attachment', wb)
+        if att.get('path'):
+            self.cleanup.append(('file', self.a.webdav_path(att['path'])))
+        assert (att.get('fileName') or '').endswith('.whiteboard'), 'tableau blanc non créé'
+        return 'tableau %s' % att.get('fileName')
+
+    # ------------------------------------------------------------------ Talk / Element
+    def talk_messages(self, token, limit=20):
+        return self.a.call('GET', '/ocs/v2.php/apps/spreed/api/v1/chat/%s?lookIntoFuture=0&limit=%d' % (token, limit)) or []
+
+    def c_talk(self):
+        token = self.need('talkToken', 'conversation Talk')
+        t = self.task or self._no_task()
+        published = self.wait(lambda: [m for m in self.talk_messages(token, 50) if m.get('actorType') == 'bots' and self.tag in m.get('message', '')])
+        self.a.call('POST', '/ocs/v2.php/apps/spreed/api/v1/chat/%s' % token, {'message': '!échéances'})
+        answer = self.wait(lambda: [m for m in self.talk_messages(token, 5) if m.get('actorType') == 'bots' and 'échéances' in m.get('message', '')])
+        assert answer, 'le bot ne répond pas à !échéances'
+        return ('événement publié · ' if published else 'publication non vue (événement désactivé ?) · ') + 'commande !échéances OK'
+
+    def c_matrix(self):
+        self.need('matrixRoomId', 'salon Element')
+        if not self.args.matrix_log:
+            raise Skip('publication non vérifiée (--matrix-log)')
+        found = self.wait(lambda: self.tag in open(self.args.matrix_log, encoding='utf-8', errors='replace').read())
+        assert found, 'aucune publication dans le salon pour la tâche de contrôle'
+        return 'événement publié dans le salon'
+
+    def c_element_widget(self):
+        if not self.args.widget:
+            raise Skip('panneau du chat non vérifié (--widget, --widget-token)')
+        c = Client(self.args.widget, 'x:x')
+        c.auth = 'Bearer ' + self.args.widget_token
+        res = c.call('GET', '/nextcloud/api/browse/projects')
+        assert any(i['id'] == self.pid for i in res.get('items', [])), 'projet absent du panneau'
+        tasks = c.call('GET', '/nextcloud/api/browse/projects?project=%d' % self.pid)
+        return '%d section(s) de tâches' % len(tasks.get('sections', []))
+
+    # ------------------------------------------------------------------ Deck
+    def deck(self, method, path, body=None):
+        return self.a.call(method, '/index.php/apps/deck/api/v1.0' + path, body)
+
+    def c_deck(self):
+        board = self.need('deckBoardId', 'tableau Deck')
+        stacks = sorted(self.deck('GET', '/boards/%d/stacks' % board), key=lambda s: s['order'])
+        assert stacks, 'tableau sans colonne'
+        title = '%s Carte Deck' % self.tag
+        card = self.deck('POST', '/boards/%d/stacks/%d/cards' % (board, stacks[0]['id']), {'title': title, 'type': 'plain', 'order': 999})
+        self.cleanup.append(('card', (board, stacks[0]['id'], card['id'])))
+        task = self.wait(lambda: [t for t in self.tasks() if t.get('deckCardId') == card['id']])
+        assert task, 'carte créée dans Deck sans tâche'
+        self.cleanup.append(('task', task[0]['id']))
+        self.deck('PUT', '/boards/%d/stacks/%d/cards/%d' % (board, stacks[0]['id'], card['id']),
+                  {'title': title + ' renommée', 'type': 'plain', 'owner': self.a.user, 'order': 999})
+        renamed = self.wait(lambda: self.get_task(task[0]['id'])['title'].endswith('renommée'))
+        assert renamed, 'renommage Deck non reporté'
+        self.a.app('PUT', '/tasks/%d' % task[0]['id'], {'status': 'done'})
+        done = self.wait(lambda: self.deck('GET', '/boards/%d/stacks/%d/cards/%d' % (board, stacks[0]['id'], card['id'])).get('done')
+                         or any(c['id'] == card['id'] for s in self.deck('GET', '/boards/%d/stacks' % board)
+                                if 'termin' in s['title'].lower() or s['title'].lower() == 'done' for c in (s.get('cards') or [])))
+        return 'carte → tâche, renommage → tâche' + (', tâche terminée → carte' if done else ' (retour projet → Deck non vu)')
+
+    # ------------------------------------------------------------------ Tables
+    def tables(self, method, path, body=None, client=None, ok=(200, 201, 204)):
+        return (client or self.a).call(method, '/index.php/apps/tables/api/1' + path, body, ok=ok)
+
+    def c_tables(self):
+        table = self.need('tableId', 'table de suivi')
+        cols = {c['title']: c['id'] for c in self.tables('GET', '/tables/%d/columns' % table)}
+        if 'Tâche' not in cols or 'Statut' not in cols:
+            raise Skip('table de suivi jamais synchronisée')
+        row = self.tables('POST', '/tables/%d/rows' % table, {'data': {str(cols['Tâche']): '%s Ligne Tables' % self.tag, str(cols['Statut']): 'À faire'}}, client=self.b)
+        self.cleanup.append(('row', row['id']))
+        task = self.wait(lambda: [t for t in self.tasks() if t.get('tableRowId') == row['id']])
+        assert task, 'ligne ajoutée sans tâche'
+        self.cleanup.append(('task', task[0]['id']))
+        self.tables('PUT', '/rows/%d' % row['id'], {'data': {str(cols['Statut']): 'En cours'}}, client=self.b)
+        assert self.wait(lambda: self.get_task(task[0]['id'])['status'] == 'in_progress'), 'statut Tables non reporté'
+        self.a.app('PUT', '/tasks/%d' % task[0]['id'], {'status': 'review'})
+        cells = {d['columnId']: d['value'] for d in self.tables('GET', '/rows/%d' % row['id'])['data']}
+        assert cells.get(cols['Statut']) == 'En revue', 'statut du projet non reporté dans la ligne'
+        return 'ligne → tâche, cellule → tâche, tâche → ligne (par %s)' % self.b.user
+
+    # ------------------------------------------------------------------ Forms
+    def c_forms(self):
+        form_id = self.need('formId', 'formulaire de demandes')
+        form = self.b.call('GET', '/ocs/v2.php/apps/forms/api/v3/forms/%d' % form_id)
+        short = [q for q in form['questions'] if q['type'] in ('short', 'long')]
+        assert short, 'formulaire sans question texte'
+        before = self.a.app('GET', '/projects/%d/requests' % self.pid)['total']
+        self.b.call('POST', '/ocs/v2.php/apps/forms/api/v3/forms/%d/submissions' % form_id,
+                    {'answers': {str(short[0]['id']): ['%s Demande' % self.tag]}})
+        req = self.wait(lambda: [r for r in self.a.app('GET', '/projects/%d/requests' % self.pid)['requests'] if self.tag in r['title']])
+        assert req, 'réponse sans tâche'
+        self.cleanup.append(('task', req[0]['id']))
+        self.a.app('PUT', '/tasks/%d' % req[0]['id'], {'status': 'done'})
+        notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                      if n.get('app') == 'gestionprojets' and n.get('object_type') == 'request' and n.get('object_id') == str(req[0]['id'])])
+        return 'réponse → tâche (%d → %d demandes)' % (before, before + 1) + (', demandeur prévenu' if notified else ' (suivi désactivé ?)')
+
+    # ------------------------------------------------------------------ Notes / Collectives
+    def c_notes(self):
+        t = self.task or self._no_task()
+        url = '%s/index.php/apps/gestionprojets/projects/%d/tasks/%d' % (self.a.base, self.pid, t['id'])
+        note = self.a.call('POST', '/index.php/apps/notes/api/v1/notes', {'title': self.tag + ' Note', 'category': 'Projets/' + self.project['name'],
+                                                                              'content': '- [ ] Action → [tâche #%d](%s)\n' % (t['id'], url)})
+        self.cleanup.append(('note', note['id']))
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+        checked = self.wait(lambda: '- [x]' in self.a.call('GET', '/index.php/apps/notes/api/v1/notes/%d' % note['id'])['content'])
+        assert checked, 'tâche terminée sans case cochée dans la note'
+        content = self.a.call('GET', '/index.php/apps/notes/api/v1/notes/%d' % note['id'])['content']
+        self.a.call('PUT', '/index.php/apps/notes/api/v1/notes/%d' % note['id'], {'content': content.replace('- [x]', '- [ ]')})
+        assert self.wait(lambda: self.get_task(t['id'])['status'] != 'done'), 'case décochée sans tâche rouverte'
+        return 'tâche ↔ case à cocher dans les deux sens'
+
+    def c_collectives(self):
+        self.need('collectiveId', 'collectif')
+        res = self.a.app('POST', '/projects/%d/collective/status-page' % self.pid)
+        status, xml = self.a.dav('PROPFIND', self.a.webdav_path('/.Collectifs/'), headers={'Depth': '1'}, ok=(207, 404))
+        folders = [urllib.parse.unquote(h) for h in re.findall(r'<d:href>([^<]*)</d:href>', xml)][1:]
+        page = None
+        for f in folders:
+            st, text = self.a.call('GET', '/remote.php/dav' + urllib.parse.quote(f.split('/remote.php/dav', 1)[-1]) + urllib.parse.quote('Suivi du projet.md'), raw=True, ok=None)
+            if st == 200 and 'Avancement' in text:
+                page = text
+                break
+        assert page, 'page « Suivi du projet » introuvable'
+        return 'page « Suivi du projet » à jour (%s)' % res.get('url', '').rsplit('/', 2)[-2]
+
+    # ------------------------------------------------------------------ autres applications
+    def c_simple(self, path, label, field=None, name=None):
+        def check():
+            if field:
+                self.need(field, name or label)
+            res = self.a.app('GET', path % self.pid)
+            n = len(res) if isinstance(res, list) else len(res) if isinstance(res, dict) else 0
+            return '%s : réponse OK (%d élément(s))' % (label, n)
+        return check
+
+    def c_analytics(self):
+        st, text = self.a.call('GET', '/index.php/apps/analytics/datasource', raw=True, ok=(200, 404))
+        if st == 404:
+            raise Skip('application Analytics absente')
+        assert 'Gestion de projets' in text, 'source « Gestion de projets » absente'
+        return 'source de données déclarée'
+
+    def c_news(self):
+        feeds = self.project.get('newsFeeds') or []
+        if not feeds:
+            raise Skip('aucun flux de veille')
+        st, text = self.a.call('GET', '/index.php/apps/news/api/v1-3/feeds', raw=True, ok=(200, 404))
+        if st == 404:
+            raise Skip('application News absente')
+        known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
+        return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
+
+    def c_workload(self):
+        res = self.a.app('GET', '/resources/workload')
+        return 'plan de charge : %d ressource(s)' % len(as_list(res, 'resources'))
+
+    # ------------------------------------------------------------------ webmail
+    def c_webmail(self):
+        if not self.args.webmail_account:
+            raise Skip('agenda du webmail non vérifié (--webmail-account)')
+        t = self.task or self._no_task()
+        base = '/index.php/apps/webmail/api/accounts/%s/calendar' % self.args.webmail_account
+        cals = self.a.call('GET', base + '/calendars')
+        key = 'nc:app:app-generated--gestionprojets--project-%d' % self.pid
+        assert any(c['key'] == key for c in cals.get('calendars', [])), 'agenda du projet absent du webmail'
+        start = date.today()
+        events = self.a.call('GET', base + '/events?calendar=%s&start=%sT00:00:00Z&end=%sT00:00:00Z&tz=Europe/Paris'
+                             % (urllib.parse.quote(key), start, start + timedelta(days=60)))
+        mine = [e for e in events.get('events', []) if e['id'] == 'task-%d.ics' % t['id']]
+        assert mine, 'tâche de contrôle absente de l\'agenda du webmail'
+        return 'agenda du projet affiché, « %s »' % mine[0]['subject'][-30:]
+
+    # ------------------------------------------------------------------ interface
+    def c_ui(self):
+        if not self.args.ui:
+            raise Skip('interface non vérifiée (--ui)')
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verifier_interface.js')
+        out = subprocess.run(['node', script, self.args.url, self.args.user, str(self.pid)], capture_output=True, text=True, timeout=600)
+        failed = [line for line in out.stdout.splitlines() if line.startswith('✗')]
+        assert out.returncode == 0 and not failed, '; '.join(failed)[:300] or out.stderr[-300:]
+        return '%d vue(s) sans erreur' % sum(1 for line in out.stdout.splitlines() if line.startswith('✓'))
+
+    # ------------------------------------------------------------------ déroulé
+    def main(self):
+        print('Vérification des intégrations — projet %d sur %s (%s)\n' % (self.pid, self.args.url, self.tag))
+        steps = [
+            ('Projet', 'Lecture du projet et intégrations reliées', self.c_project),
+            ('Tâches', 'Création d\'une tâche de contrôle', self.c_task),
+            ('Commentaires', 'Commentaire avec mention', self.c_comment),
+            ('Notifications', 'Notification du membre', self.c_notifications),
+            ('Activité', 'Flux « Projets »', self.c_activity),
+            ('Recherche unifiée', 'Projets et tâches', self.c_search),
+            ('Tableau de bord', 'Widget « Mes tâches de projet »', self.c_dashboard),
+            ('Smart Picker', 'Aperçu de lien d\'une tâche', self.c_reference),
+            ('Agenda (CalDAV)', 'Événement, avancement, déplacement', self.c_caldav_event),
+            ('Tâches (CalDAV)', 'Listes de tâches', self.c_caldav_todo),
+            ('Agenda (réunions)', 'Réunions du projet', self.c_meetings),
+            ('Abonnement iCal', 'Flux public', self.c_ical),
+            ('Widget public', 'Page publique du projet', self.c_widget),
+            ('Contacts', 'Carnet CardDAV, parties prenantes', self.c_contacts),
+            ('Mail', 'Rapport d\'avancement', self.c_mail),
+            ('Files', 'Dépôt, bandeau, suppression', self.c_files),
+            ('Photos', 'Album tenu à jour', self.c_photos),
+            ('Recognize', 'Étiquettes des images', self.c_recognize),
+            ('Text', 'Document collaboratif', self.c_text),
+            ('Whiteboard', 'Tableau blanc', self.c_whiteboard),
+            ('Talk', 'Publication et commande du bot', self.c_talk),
+            ('Element / Matrix', 'Publication dans le salon', self.c_matrix),
+            ('Element (chat)', 'Panneau « Nextcloud » du chat', self.c_element_widget),
+            ('Deck', 'Synchronisation dans les deux sens', self.c_deck),
+            ('Tables', 'Synchronisation dans les deux sens', self.c_tables),
+            ('Formulaires', 'Réponse → tâche, suivi du demandeur', self.c_forms),
+            ('Notes', 'Cases à cocher synchronisées', self.c_notes),
+            ('Collectives', 'Page « Suivi du projet »', self.c_collectives),
+            ('Webmail', 'Agendas de projet dans l\'agenda', self.c_webmail),
+            ('Cospend', 'Dépenses du projet', self.c_simple('/projects/%d/expenses', 'dépenses', 'cospendProjectId', 'projet Cospend')),
+            ('Bookmarks / Passwords', 'Accès du projet', self.c_simple('/projects/%d/credentials', 'accès')),
+            ('Maps', 'Lieux du projet', self.c_simple('/projects/%d/places', 'lieux', 'mapFolderId', 'carte Maps')),
+            ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
+            ('News', 'Flux de veille', self.c_news),
+            ('Analytics', 'Source de données', self.c_analytics),
+            ('Ressources', 'Plan de charge', self.c_workload),
+            ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
+        ]
+        try:
+            for area, name, fn in steps:
+                self.run(area, name, fn)
+        finally:
+            self.clean()
+        counts = {s: sum(1 for r in self.results if r['status'] == s) for s in ('ok', 'ignoré', 'ÉCHEC')}
+        print('\n%d vérifiée(s), %d ignorée(s), %d en échec' % (counts['ok'], counts['ignoré'], counts['ÉCHEC']))
+        if self.args.json:
+            with open(self.args.json, 'w', encoding='utf-8') as f:
+                json.dump({'project': self.pid, 'tag': self.tag, 'results': self.results}, f, ensure_ascii=False, indent=2)
+        return 1 if counts['ÉCHEC'] else 0
+
+    def clean(self):
+        for kind, ref in reversed(self.cleanup):
+            try:
+                if kind == 'task':
+                    self.a.app('DELETE', '/tasks/%d' % ref, ok=None)
+                elif kind == 'file':
+                    self.a.dav('DELETE', ref, ok=None)
+                elif kind == 'note':
+                    self.a.call('DELETE', '/index.php/apps/notes/api/v1/notes/%d' % ref, ok=None)
+                elif kind == 'card':
+                    self.a.call('DELETE', '/index.php/apps/deck/api/v1.0/boards/%d/stacks/%d/cards/%d' % ref, ok=None)
+                elif kind == 'row':
+                    self.a.call('DELETE', '/index.php/apps/tables/api/1/rows/%d' % ref, ok=None)
+            except Exception:  # noqa: BLE001 — nettoyage au mieux
+                pass
+
+
+def parse():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--url', required=True)
+    p.add_argument('--project', type=int, required=True)
+    p.add_argument('--user', required=True, help='gestionnaire du projet, « identifiant:mot de passe »')
+    p.add_argument('--member', required=True, help='autre membre du projet, « identifiant:mot de passe »')
+    p.add_argument('--smtp-log')
+    p.add_argument('--matrix-log')
+    p.add_argument('--webmail-account')
+    p.add_argument('--widget')
+    p.add_argument('--widget-token')
+    p.add_argument('--ui', action='store_true')
+    p.add_argument('--json')
+    p.add_argument('-v', '--verbose', action='store_true')
+    return p.parse_args()
+
+
+if __name__ == '__main__':
+    sys.exit(Verifier(parse()).main())

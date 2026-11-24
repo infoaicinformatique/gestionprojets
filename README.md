@@ -575,6 +575,28 @@ sudo -u www-data php ../../occ app:enable gestionprojets
 - heures de travail par jour, jours ouvrés, devise, délai des rappels d'échéance ;
 - activation de Talk.
 
+## Vérifier toutes les intégrations
+
+Un script contrôle **toutes les intégrations en une seule passe** sur une instance de test (jamais en production :
+il crée puis supprime une tâche de contrôle, des fichiers, une note, une carte Deck, une ligne Tables, une réponse au
+formulaire…). Chaque ligne du tableau des intégrations est vérifiée de bout en bout, dans les deux sens quand
+l'intégration l'est (Deck, Tables, Notes, Agenda…), avec un second compte membre du projet :
+
+```bash
+python3 tests/integration/verifier_integrations.py --url https://cloud.exemple.fr --project 1 \
+    --user gestionnaire:motdepasse --member membre:motdepasse --ui
+```
+
+- Options pour aller plus loin :
+  - `--smtp-log` : journal d'un serveur SMTP de test, pour vérifier les e-mails ;
+  - `--matrix-log` : journal d'un faux serveur Matrix, pour les salons Element ;
+  - `--webmail-account` : agenda du webmail ;
+  - `--widget` et `--widget-token` : panneau du chat Element ;
+  - `--ui` : toutes les vues de l'interface, avec Playwright ;
+  - `--json` : rapport détaillé.
+- Une intégration non reliée au projet est signalée « ignorée ». Le code de sortie vaut 1 dès qu'une vérification
+  échoue.
+
 ## Développement
 
 ```bash

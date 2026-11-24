@@ -10,6 +10,13 @@
   - table de suivi synchronisée dans les deux sens : lignes modifiées ou ajoutées dans Tables reportées sur les
     tâches, et changements des tâches reportés dans leur ligne ;
   - la table est modifiable par les membres.
+- **Vérification** : script `tests/integration/verifier_integrations.py`, qui contrôle toutes les intégrations en une
+  passe (avec un volet interface `verifier_interface.js`).
+- **Corrections trouvées par ce script** :
+  - le flux Activité « Projets » perdait les événements « pièce jointe ajoutée » pour un fichier déposé dans le
+    dossier du projet sans tâche ;
+  - le plan de charge renvoyait une erreur 500 sans période ; il prend maintenant par défaut le mois en cours et les
+    deux suivants.
 
 ## 1.20.1 — 2026-11-24
 
