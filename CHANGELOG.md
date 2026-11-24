@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.20.1 — 2026-11-24
+
+- **Agenda** : chaque événement de tâche porte son avancement et son statut (`X-GESTIONPROJETS-PROGRESS`,
+  `X-GESTIONPROJETS-STATUS`), affichés par l'agenda du webmail (« Maquettes (60 %) »). Le suffixe d'avancement est
+  ignoré si un agenda le renvoie dans le titre.
+- **Fichiers** : pas de demande d'aperçu pour les fichiers qui n'en ont pas (tableaux blancs, Markdown…).
+
 ## 1.20.0 — 2026-11-24
 
 - **Notes** : cases à cocher synchronisées dans les deux sens entre les actions des notes et les tâches. Cela vaut
