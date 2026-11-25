@@ -440,8 +440,12 @@ class Verifier:
     def c_collectives(self):
         self.need('collectiveId', 'collectif')
         res = self.a.app('POST', '/projects/%d/collective/status-page' % self.pid)
-        status, xml = self.a.dav('PROPFIND', self.a.webdav_path('/.Collectifs/'), headers={'Depth': '1'}, ok=(207, 404))
-        folders = [urllib.parse.unquote(h) for h in re.findall(r'<d:href>([^<]*)</d:href>', xml)][1:]
+        # Dossier des collectifs dans les fichiers de l'utilisateur : nom selon sa langue
+        folders = []
+        for root in ('/.Collectifs/', '/.Collectives/'):
+            status, xml = self.a.dav('PROPFIND', self.a.webdav_path(root), headers={'Depth': '1'}, ok=(207, 404))
+            if status == 207:
+                folders += [urllib.parse.unquote(h) for h in re.findall(r'<d:href>([^<]*)</d:href>', xml)][1:]
         page = None
         for f in folders:
             st, text = self.a.call('GET', '/remote.php/dav' + urllib.parse.quote(f.split('/remote.php/dav', 1)[-1]) + urllib.parse.quote('Suivi du projet.md'), raw=True, ok=None)

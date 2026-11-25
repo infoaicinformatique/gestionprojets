@@ -1,3 +1,4 @@
+import './publicPath.js'
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 import { generateUrl } from '@nextcloud/router'

@@ -1,3 +1,4 @@
+import './publicPath.js'
 import { FileAction, FileType, Header, registerFileAction, registerFileListHeaders } from '@nextcloud/files'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -13,23 +14,21 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path 
 
 const dialog = () => import(/* webpackChunkName: "integrations" */ './integrations/mount.js')
 
-registerFileAction(new FileAction({
+function attach(fileId, name) {
+	return dialog().then(({ openProjectDialog }) => openProjectDialog({
+		mode: 'attach',
+		heading: t('gestionprojets', 'Joindre à un projet'),
+		intro: name,
+		fileId,
+	}))
+}
+
+const ACTION = {
 	id: 'gestionprojets-attach',
-	displayName: () => t('gestionprojets', 'Joindre à un projet…'),
-	iconSvgInline: () => ICON,
 	order: 40,
+	label: () => t('gestionprojets', 'Joindre à un projet…'),
 	enabled: (nodes) => nodes.length === 1 && nodes[0].type === FileType.File && !!nodes[0].fileid,
-	async exec(node) {
-		const { openProjectDialog } = await dialog()
-		await openProjectDialog({
-			mode: 'attach',
-			heading: t('gestionprojets', 'Joindre à un projet'),
-			intro: node.basename,
-			fileId: node.fileid,
-		})
-		return null
-	},
-}))
+}
 
 // --- Onglet « Projets » de la barre latérale ---
 function esc(s) {
@@ -38,7 +37,8 @@ function esc(s) {
 	return d.innerHTML
 }
 
-async function renderTab(el, fileInfo) {
+async function renderTab(el, file) {
+	const fileInfo = tabFile(file)
 	el.innerHTML = '<div class="icon-loading" style="height:40px"></div>'
 	let items = []
 	try {
@@ -61,27 +61,44 @@ async function renderTab(el, fileInfo) {
 	const btn = el.querySelector('.gp-files-attach')
 	if (btn) {
 		btn.addEventListener('click', async () => {
-			const { openProjectDialog } = await dialog()
-			const r = await openProjectDialog({ mode: 'attach', heading: t('gestionprojets', 'Joindre à un projet'), intro: fileInfo.name, fileId: fileInfo.id })
-			if (r) renderTab(el, fileInfo)
+			if (await attach(fileInfo.id, fileInfo.name)) renderTab(el, fileInfo)
 		})
 	}
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-	const Sidebar = window.OCA?.Files?.Sidebar
-	if (!Sidebar?.registerTab || !Sidebar.Tab) return
-	let current = null
-	Sidebar.registerTab(new Sidebar.Tab({
-		id: 'gestionprojets',
-		name: t('gestionprojets', 'Projets'),
-		iconSvg: ICON,
-		mount(el, fileInfo) { current = el; renderTab(el, fileInfo) },
-		update(fileInfo) { if (current) renderTab(current, fileInfo) },
-		destroy() { current = null },
-		enabled(fileInfo) { return fileInfo && fileInfo.type !== 'dir' },
+/** Fichier vu par l'onglet, quel que soit le format (OCA.Files.Sidebar ou nœud @nextcloud/files) */
+const tabFile = (f) => (f && f.fileid !== undefined ? { id: f.fileid, name: f.basename, type: f.type === FileType.Folder ? 'dir' : 'file' } : f)
+
+function registerLegacy() {
+	registerFileAction(new FileAction({
+		id: ACTION.id,
+		displayName: ACTION.label,
+		iconSvgInline: () => ICON,
+		order: ACTION.order,
+		enabled: ACTION.enabled,
+		async exec(node) {
+			await attach(node.fileid, node.basename)
+			return null
+		},
 	}))
-})
+	window.addEventListener('DOMContentLoaded', () => {
+		const Sidebar = window.OCA?.Files?.Sidebar
+		if (!Sidebar?.registerTab || !Sidebar.Tab) return
+		let current = null
+		Sidebar.registerTab(new Sidebar.Tab({
+			id: 'gestionprojets',
+			name: t('gestionprojets', 'Projets'),
+			iconSvg: ICON,
+			mount(el, fileInfo) { current = el; renderTab(el, fileInfo) },
+			update(fileInfo) { if (current) renderTab(current, fileInfo) },
+			destroy() { current = null },
+			enabled(fileInfo) { return fileInfo && fileInfo.type !== 'dir' },
+		}))
+	})
+	if (typeof registerFileListHeaders === 'function') {
+		registerFileListHeaders(new Header(HEADER))
+	}
+}
 
 // --- Bandeau « projet » en tête du dossier d'un projet ---
 function folderProject(fileId) {
@@ -132,21 +149,29 @@ function n(singular, plural, count) {
 	return (count === 1 ? t('gestionprojets', singular, { open: count, overdue: count }) : t('gestionprojets', plural, { open: count, overdue: count }))
 }
 
-if (typeof registerFileListHeaders === 'function') {
-	registerFileListHeaders(new Header({
-		id: 'gestionprojets-project',
-		order: 5,
-		enabled: (folder) => !!folder?.fileid,
-		render(el, folder) {
+let headerEl = null
+const HEADER = {
+	id: 'gestionprojets-project',
+	order: 5,
+	enabled: (folder) => !!folder?.fileid,
+	render(el, folder) {
+		headerEl = el
+		el.dataset.folder = String(folder?.fileid || '')
+		renderHeader(el, folder)
+	},
+	updated(folder) {
+		const el = headerEl?.isConnected ? headerEl : document.querySelector('.files-list__header-gestionprojets-project')
+		if (el) {
 			el.dataset.folder = String(folder?.fileid || '')
 			renderHeader(el, folder)
-		},
-		updated(folder) {
-			const el = document.querySelector('.files-list__header-gestionprojets-project')
-			if (el) {
-				el.dataset.folder = String(folder?.fileid || '')
-				renderHeader(el, folder)
-			}
-		},
-	}))
+		}
+	},
+}
+
+// Nextcloud 34 et suivants : Files lit les extensions de @nextcloud/files 4 ; jusqu'à 33, celles de la version 3.
+const major = parseInt(String(window.OC?.config?.version || '0').split('.')[0], 10)
+if (major >= 34) {
+	import(/* webpackChunkName: "files-v4" */ './files-v4.js').then(({ register }) => register({ ICON, ACTION, HEADER, attach, renderTab, tabFile }))
+} else {
+	registerLegacy()
 }

@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 1.21.2 — 2026-11-25
+
+- **Nextcloud 34 et 35** : l'application s'installe sur Nextcloud 30 à 35 (auparavant 30 à 33, refusée par les
+  serveurs plus récents, dont Nextcloud AIO à jour).
+- **Files** : à partir de Nextcloud 34, l'action « Joindre à un projet… », l'onglet « Projets » de la barre latérale et
+  le bandeau du dossier de projet sont déclarés au format de @nextcloud/files 4, seul lu par ces versions ; rien ne
+  change jusqu'à Nextcloud 33.
+- **Installation dans custom_apps** (Nextcloud AIO, archive) : les parties de l'interface chargées à la demande
+  (fenêtres d'import Deck, de rapport…) sont cherchées là où l'application est installée, et non toujours dans
+  `/apps/` (erreur 404 auparavant).
+- **Vérification** : le contrôle Collectives trouve le dossier des collectifs quelle que soit la langue du compte.
+
 ## 1.21.1 — 2026-11-24
 
 - **Tâches** : les tâches de la liste « Mes tâches de projet » se cochent et se replanifient aussi depuis les clients

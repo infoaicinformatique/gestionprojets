@@ -542,7 +542,7 @@ et suit le thème clair ou sombre.
   échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler.
 
 ## Prérequis
-- Nextcloud **30 à 33**
+- Nextcloud **30 à 35**
 - PHP **8.1** ou plus récent
 - Recommandé : applications Activité et Notifications activées ; Talk pour les conversations de projet
 
