@@ -1,3 +1,4 @@
+import './publicPath.js'
 import Vue from 'vue'
 import { translate, translatePlural } from '@nextcloud/l10n'
 import AdminSettings from './views/AdminSettings.vue'
