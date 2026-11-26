@@ -622,6 +622,25 @@ Un compte bot Rocket.Chat relie chaque projet à un **salon privé**, comme pour
 
 ## Installation
 
+### Nextcloud AIO : installation et mises à jour en une commande
+Chaque version est publiée dans les [releases GitHub](https://github.com/infoaicinformatique/gestionprojets/releases)
+avec son archive, son empreinte SHA-256 et le script `maj-gestionprojets-aio.sh`. En root, sur la machine qui
+héberge Docker :
+
+```bash
+wget -O maj-gestionprojets-aio.sh https://github.com/infoaicinformatique/gestionprojets/releases/latest/download/maj-gestionprojets-aio.sh && chmod +x maj-gestionprojets-aio.sh
+sudo ./maj-gestionprojets-aio.sh
+```
+
+Le script télécharge la dernière version, vérifie son empreinte, sauvegarde la version en place
+(`/var/backups/gestionprojets`, 5 dernières), l'installe dans `custom_apps` et lance `occ upgrade`. Autres usages :
+- `sudo ./maj-gestionprojets-aio.sh 1.24.0` : une version précise ;
+- `sudo ./maj-gestionprojets-aio.sh gestionprojets-1.24.0.tar.gz` : une archive déjà copiée sur le serveur ;
+- `sudo ./maj-gestionprojets-aio.sh --retour` : retour à la version d'avant ;
+- `sudo ./maj-gestionprojets-aio.sh --auto 03:00` : mise à jour automatique chaque nuit (`--auto-retrait` pour
+  l'arrêter) ;
+- `-c NOM` : autre nom de conteneur que `nextcloud-aio-nextcloud`.
+
 ### Depuis une archive
 1. Récupérer l'archive `gestionprojets-x.y.z.tar.gz` (artefact « gestionprojets-archive » de la CI GitHub,
    ou générée avec `make appstore`).
@@ -652,6 +671,10 @@ sudo -u www-data php ../../occ app:enable gestionprojets
 - activation de Talk.
 
 ## Vérifier toutes les intégrations
+
+La CI GitHub lance cette vérification complète à chaque PR sur un Nextcloud **30, 32 et 35** neuf, l'application
+installée dans `custom_apps` comme sur Nextcloud AIO (`tests/integration/ci.sh`, rapport en artefact). Pour la même
+vérification en local : `tests/integration/ci.sh 35 /tmp/gp-ci` (après `npm run build`, avec PHP, Node et Playwright).
 
 Un script contrôle **toutes les intégrations en une seule passe** sur une instance de test (jamais en production :
 il crée puis supprime une tâche de contrôle, des fichiers, une note, une carte Deck, une ligne Tables, une réponse au

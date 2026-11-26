@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## 1.24.0 — 2026-11-26
+
+- **Mises à jour en une commande** : chaque version est publiée automatiquement dans les releases GitHub (archive,
+  empreinte SHA-256, notes) avec le script `maj-gestionprojets-aio.sh` pour Nextcloud AIO : téléchargement, contrôle
+  de l'empreinte, sauvegarde, `occ upgrade`, retour en arrière (`--retour`), mise à jour automatique (`--auto`), ou
+  archive déjà copiée sur le serveur.
+- **Tests de bout en bout dans la CI** sur Nextcloud 30, 32 et 35 neufs : installation dans `custom_apps`,
+  applications de l'App Store, projet relié aux intégrations depuis l'interface, puis vérification complète
+  (`tests/integration/ci.sh`).
+- **Nextcloud 30**, corrections trouvées par ces tests :
+  - **Talk** : le bot n'était pas déclaré (Talk 20 n'accepte pas les bots d'application) ; il est désormais joint par
+    un webhook signé, et répond aux commandes comme sur les versions récentes ;
+  - **Photos** : les images déposées dans le dossier du projet n'étaient pas ajoutées à l'album.
+
 ## 1.23.0 — 2026-11-26
 
 - **Rocket.Chat** (nouvelle intégration, via un compte bot et son jeton d'accès personnel) :

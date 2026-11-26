@@ -502,9 +502,9 @@ class Verifier:
     def c_collectives(self):
         self.need('collectiveId', 'collectif')
         res = self.a.app('POST', '/projects/%d/collective/status-page' % self.pid)
-        # Dossier des collectifs dans les fichiers de l'utilisateur : nom selon sa langue
+        # Dossier des collectifs : nom selon la langue, caché à partir de Collectives 4
         folders = []
-        for root in ('/.Collectifs/', '/.Collectives/'):
+        for root in ('/.Collectifs/', '/.Collectives/', '/Collectifs/', '/Collectives/'):
             status, xml = self.a.dav('PROPFIND', self.a.webdav_path(root), headers={'Depth': '1'}, ok=(207, 404))
             if status == 207:
                 folders += [urllib.parse.unquote(h) for h in re.findall(r'<d:href>([^<]*)</d:href>', xml)][1:]

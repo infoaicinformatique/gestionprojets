@@ -54,6 +54,8 @@ return [
 		['name' => 'project#unlinkRocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'DELETE'],
 		// Commande « !projet » de Rocket.Chat (webhook sortant, contrôlé par son jeton)
 		['name' => 'rocket_chat#webhook', 'url' => '/api/v1/rocketchat/webhook', 'verb' => 'POST'],
+		// Bot Talk joint par webhook (Talk 20 / Nextcloud 30, sans bots d'application ; appels signés)
+		['name' => 'talk#webhook', 'url' => '/api/v1/talk/webhook', 'verb' => 'POST'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
 
