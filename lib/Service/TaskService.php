@@ -254,6 +254,7 @@ class TaskService {
 	public function update(int $taskId, string $userId, array $input): array {
 		[$task, $project] = $this->requireTask($taskId, $userId, PermissionService::ROLE_MEMBER);
 		$before = $task->jsonSerialize();
+		ApprovalService::guard($task, $userId, $input);
 		$changes = $this->applyInput($task, $input, (int)$project->getId());
 		$shifted = [];
 
@@ -283,6 +284,7 @@ class TaskService {
 
 		if (in_array('status', $changes, true)) {
 			$this->events->log($project, $task, $userId, 'task_status', ['from' => $before['status'], 'to' => $task->getStatus()]);
+			\OCP\Server::get(ApprovalService::class)->statusChanged($project, $task, (string)$before['status'], $userId);
 			\OCP\Server::get(NoteSyncService::class)->taskStatusChanged($task, (string)$before['status']);
 			\OCP\Server::get(RequestFollowupService::class)->statusChanged($project, $task, (string)$before['status'], $userId);
 			if ($task->getStatus() === 'done') {
@@ -392,6 +394,17 @@ class TaskService {
 		if (array_key_exists('estimatedHours', $input)) {
 			$v = $input['estimatedHours'] === null || $input['estimatedHours'] === '' ? null : max(0.0, (float)$input['estimatedHours']);
 			$set('estimatedHours', $v);
+		}
+		if (array_key_exists('approver', $input)) {
+			$approver = $input['approver'] ? (string)$input['approver'] : null;
+			if ($approver !== null && $this->permissions->getRole($this->projectMapper->find($projectId), $approver) === null) {
+				throw new ValidationException('Le validateur doit faire partie de l\'équipe du projet');
+			}
+			if ($approver !== $task->getApprover()) {
+				$set('approver', $approver);
+				$task->setApprovalStatus(null);
+				$task->setApprovalComment(null);
+			}
 		}
 		if (array_key_exists('recurrence', $input)) {
 			$r = $input['recurrence'] ?: null;

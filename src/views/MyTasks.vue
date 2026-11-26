@@ -9,7 +9,7 @@
 		<div v-if="loading" class="gp-center">
 			<NcLoadingIcon :size="40" />
 		</div>
-		<NcEmptyContent v-else-if="!tasks.length"
+		<NcEmptyContent v-else-if="!tasks.length && !approvals.length"
 			class="gp-empty"
 			:name="t('gestionprojets', 'Aucune tâche ne vous est affectée')">
 			<template #icon>
@@ -17,6 +17,19 @@
 			</template>
 		</NcEmptyContent>
 		<template v-else>
+			<section v-if="approvals.length" class="gp-mygroup">
+				<h3>⏳ {{ t('gestionprojets', 'À valider') }} <span class="gp-muted">({{ approvals.length }})</span></h3>
+				<ul>
+					<li v-for="task in approvals" :key="'a' + task.id" class="gp-mytask" @click="open(task)">
+						<span class="gp-mytask__color" :style="{ background: task.projectColor }" />
+						<div class="gp-mytask__main">
+							<strong>{{ task.title }}</strong>
+							<span class="gp-muted">{{ task.projectName }}</span>
+						</div>
+						<span class="gp-mytask__date">{{ formatDate(task.endDate) }}</span>
+					</li>
+				</ul>
+			</section>
 			<section v-for="group in groups" :key="group.id" class="gp-mygroup">
 				<h3 :class="{ 'gp-overdue': group.id === 'overdue' }">
 					{{ group.label }} <span class="gp-muted">({{ group.tasks.length }})</span>
@@ -57,7 +70,7 @@ export default {
 	name: 'MyTasks',
 	components: { NcCheckboxRadioSwitch, NcEmptyContent, NcLoadingIcon, CheckboxMarkedCircleOutlineIcon, StatusBadge, ProgressBar },
 	data() {
-		return { tasks: [], loading: true, includeDone: false }
+		return { tasks: [], approvals: [], loading: true, includeDone: false }
 	},
 	computed: {
 		groups() {
@@ -100,7 +113,9 @@ export default {
 		async load() {
 			this.loading = true
 			try {
-				this.tasks = await api.myTasks(this.includeDone)
+				const [tasks, approvals] = await Promise.all([api.myTasks(this.includeDone), api.pendingApprovals().catch(() => [])])
+				this.tasks = tasks
+				this.approvals = approvals
 			} catch (e) {
 				showError(errorMessage(e))
 			} finally {

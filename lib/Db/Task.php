@@ -62,6 +62,16 @@ use OCP\AppFramework\Db\Entity;
  * @method void setRecurrenceEnd(string|null $recurrenceEnd)
  * @method int|null getRecurrenceNextId()
  * @method void setRecurrenceNextId(int|null $recurrenceNextId)
+ * @method string|null getApprover()
+ * @method void setApprover(string|null $approver)
+ * @method string|null getApprovalStatus()
+ * @method void setApprovalStatus(string|null $approvalStatus)
+ * @method string|null getApprovalComment()
+ * @method void setApprovalComment(string|null $approvalComment)
+ * @method string|null getApprovalBy()
+ * @method void setApprovalBy(string|null $approvalBy)
+ * @method int|null getApprovalAt()
+ * @method void setApprovalAt(int|null $approvalAt)
  * @method int|null getRecurrenceDay()
  * @method void setRecurrenceDay(int|null $recurrenceDay)
  */
@@ -89,6 +99,11 @@ class Task extends Entity implements JsonSerializable {
 	protected $recurrenceEnd = null;
 	protected $recurrenceNextId = null;
 	protected $recurrenceDay = null;
+	protected $approver = null;
+	protected $approvalStatus = null;
+	protected $approvalComment = null;
+	protected $approvalBy = null;
+	protected $approvalAt = null;
 	protected $deckCardId = null;
 	protected $requester = null;
 	protected $formSubmissionId = null;
@@ -116,6 +131,7 @@ class Task extends Entity implements JsonSerializable {
 		$this->addType('recurrenceInterval', 'integer');
 		$this->addType('recurrenceNextId', 'integer');
 		$this->addType('recurrenceDay', 'integer');
+		$this->addType('approvalAt', 'integer');
 		$this->addType('deckCardId', 'integer');
 		$this->addType('formSubmissionId', 'integer');
 		$this->addType('tableRowId', 'integer');
@@ -129,6 +145,11 @@ class Task extends Entity implements JsonSerializable {
 			'recurrenceInterval' => $this->recurrenceInterval,
 			'recurrenceEnd' => $this->recurrenceEnd,
 			'recurrenceNextId' => $this->recurrenceNextId,
+			'approver' => $this->approver,
+			'approvalStatus' => $this->approvalStatus,
+			'approvalComment' => $this->approvalComment,
+			'approvalBy' => $this->approvalBy,
+			'approvalAt' => $this->approvalAt,
 			'parentId' => $this->parentId,
 			'title' => $this->title,
 			'description' => $this->description,

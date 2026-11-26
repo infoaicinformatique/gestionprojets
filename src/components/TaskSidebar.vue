@@ -30,6 +30,28 @@
 				<InformationOutlineIcon :size="20" />
 			</template>
 			<div class="gp-side">
+				<div v-if="task.approver && task.approvalStatus" class="gp-approval" :class="'gp-approval--' + task.approvalStatus">
+					<template v-if="task.approvalStatus === 'pending'">
+						<strong>⏳ {{ t('gestionprojets', 'En attente de la validation de {name}', { name: approverName }) }}</strong>
+						<div v-if="isApprover" class="gp-approval__actions">
+							<NcButton type="primary" :disabled="deciding" @click="decide('approve')">
+								{{ t('gestionprojets', 'Approuver') }}
+							</NcButton>
+							<NcButton :disabled="deciding" @click="decide('reject')">
+								{{ t('gestionprojets', 'Refuser…') }}
+							</NcButton>
+						</div>
+					</template>
+					<template v-else-if="task.approvalStatus === 'approved'">
+						<strong>👍 {{ t('gestionprojets', 'Approuvée par {name}', { name: approverName }) }}</strong>
+						<span v-if="task.approvalComment" class="gp-small">« {{ task.approvalComment }} »</span>
+					</template>
+					<template v-else-if="task.approvalStatus === 'rejected'">
+						<strong>👎 {{ t('gestionprojets', 'Refusée par {name}', { name: approverName }) }}</strong>
+						<span class="gp-small">« {{ task.approvalComment }} »</span>
+						<span class="gp-small gp-muted">{{ t('gestionprojets', 'Une fois corrigée, repassez-la « En revue » pour une nouvelle validation.') }}</span>
+					</template>
+				</div>
 				<div class="gp-form-row">
 					<NcSelect :value="statusOpt"
 						:options="statuses"
@@ -46,6 +68,13 @@
 						:input-label="t('gestionprojets', 'Priorité')"
 						@input="save({ priority: $event.id })" />
 				</div>
+				<label class="gp-field">
+					<span>{{ t('gestionprojets', 'Validateur (approuve la tâche avant sa clôture)') }}</span>
+					<select :value="task.approver || ''" :disabled="!canEdit" @change="save({ approver: $event.target.value || null })">
+						<option value="">{{ t('gestionprojets', 'Aucun') }}</option>
+						<option v-for="m in people" :key="m.id" :value="m.id">{{ m.name }}</option>
+					</select>
+				</label>
 				<div class="gp-form-row">
 					<NcSelect :value="typeOpt"
 						:options="types"
@@ -450,6 +479,7 @@ export default {
 	data() {
 		return {
 			store,
+			deciding: false,
 			activeTab: 'details',
 			statuses: TASK_STATUSES,
 			priorities: PRIORITIES,
@@ -472,6 +502,19 @@ export default {
 		}
 	},
 	computed: {
+		/** Comptes de l'équipe pouvant valider (membres individuels et propriétaire) */
+		people() {
+			const p = store.project
+			const list = (p?.members || []).filter((m) => m.type === 'user').map((m) => ({ id: m.principal, name: m.displayName }))
+			if (p?.ownerId && !list.some((m) => m.id === p.ownerId)) list.unshift({ id: p.ownerId, name: p.ownerDisplayName })
+			return list
+		},
+		approverName() {
+			return this.people.find((m) => m.id === this.task.approver)?.name || this.task.approver
+		},
+		isApprover() {
+			return this.task.approver === getCurrentUser()?.uid
+		},
 		recurrenceText() {
 			const t = this.task
 			const n = t.recurrenceInterval || 1
@@ -623,6 +666,26 @@ export default {
 					showError(this.t('gestionprojets', 'Tâche introuvable'))
 					actions.closeTask()
 				}
+			}
+		},
+		async decide(decision) {
+			let comment = ''
+			if (decision === 'reject') {
+				comment = window.prompt(this.t('gestionprojets', 'Motif du refus (ce qui doit être corrigé) :'))
+				if (!comment || !comment.trim()) return
+			}
+			this.deciding = true
+			try {
+				await api.decideApproval(this.taskId, decision, comment)
+				await actions.loadProject(store.project.id)
+				this.loadDetail()
+				showSuccess(decision === 'approve'
+					? this.t('gestionprojets', 'Tâche approuvée et terminée')
+					: this.t('gestionprojets', 'Tâche refusée : elle repasse « En cours »'))
+			} catch (e) {
+				showError(errorMessage(e))
+			} finally {
+				this.deciding = false
 			}
 		},
 		async save(data) {
@@ -890,6 +953,26 @@ export default {
 
 	> div {
 		flex: 1;
+	}
+}
+.gp-approval {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-bottom: 12px;
+	padding: 10px 12px;
+	border-radius: var(--border-radius-large, 10px);
+	border-left: 5px solid #8a8a8a;
+	background: var(--color-background-hover);
+
+	&--pending { border-left-color: #c08a00; }
+	&--approved { border-left-color: #2d7b41; }
+	&--rejected { border-left-color: #c9302c; }
+
+	&__actions {
+		display: flex;
+		gap: 8px;
+		margin-top: 4px;
 	}
 }
 </style>

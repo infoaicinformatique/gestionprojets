@@ -544,6 +544,23 @@ class Verifier:
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
 
+    def c_approval(self):
+        approver = self.b.user
+        t = self.new_task('Livrable à valider', startDate=str(date.today()), endDate=str(date.today() + timedelta(days=3)))
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'approver': approver})
+        status, _ = self.a.call('PUT', APP + '/tasks/%d' % t['id'], {'status': 'done'}, raw=True, ok=None)
+        assert status == 403, 'tâche terminée sans validation (HTTP %s)' % status
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+        assert any(x['id'] == t['id'] for x in self.b.app('GET', '/approvals')), 'tâche absente des validations du validateur'
+        st, _ = self.b.call('POST', APP + '/tasks/%d/approval' % t['id'], {'decision': 'reject'}, raw=True, ok=None)
+        assert st == 400, 'refus sans motif accepté (HTTP %s)' % st
+        r = self.b.app('POST', '/tasks/%d/approval' % t['id'], {'decision': 'reject', 'comment': 'Logo à corriger'})
+        assert r['status'] == 'in_progress' and r['approvalStatus'] == 'rejected', 'refus : %s / %s' % (r['status'], r['approvalStatus'])
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+        ok = self.b.app('POST', '/tasks/%d/approval' % t['id'], {'decision': 'approve'})
+        assert ok['status'] == 'done' and ok['approvalStatus'] == 'approved', 'approbation : %s / %s' % (ok['status'], ok['approvalStatus'])
+        return 'clôture refusée sans validation, refus motivé → en cours, approbation → terminée'
+
     def c_recurrence(self):
         t = self.new_task('Contrôle mensuel', startDate='2027-01-29', endDate='2027-01-31', recurrence='monthly')
         self.a.app('POST', '/tasks/%d/checklist' % t['id'], {'title': 'Point 1'})
@@ -686,6 +703,7 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Validation', 'Circuit d\'approbation des tâches', self.c_approval),
             ('Tâches récurrentes', 'Occurrence suivante à la clôture', self.c_recurrence),
             ('Risques', 'Registre, criticité, traitement', self.c_risks),
             ('Planning de référence', 'Écarts au planning figé', self.c_baseline),

@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.28.0 — 2026-11-26
+
+- **Circuit de validation** : validateur par tâche ; « En revue » lui demande sa décision ; seul lui peut terminer
+  la tâche (approbation) ou la renvoyer « En cours » avec un motif (refus). Notifications, rubrique « À valider » de
+  « Mes tâches », ⏳ / 👎 dans la liste et le Kanban, historique et messageries.
+- **Vérification** : contrôle « Validation ».
+
 ## 1.27.0 — 2026-11-26
 
 - **Tâches récurrentes** : répétition quotidienne, hebdomadaire, mensuelle ou annuelle (tous les *n*, jusqu'à une

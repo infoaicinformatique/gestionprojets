@@ -50,6 +50,9 @@ return [
 		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
 		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
 		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
+		// Circuit de validation des tâches
+		['name' => 'approval#decide', 'url' => '/api/v1/tasks/{taskId}/approval', 'verb' => 'POST'],
+		['name' => 'approval#pending', 'url' => '/api/v1/approvals', 'verb' => 'GET'],
 		// Registre des risques
 		['name' => 'risk#index', 'url' => '/api/v1/projects/{id}/risks', 'verb' => 'GET'],
 		['name' => 'risk#create', 'url' => '/api/v1/projects/{id}/risks', 'verb' => 'POST'],

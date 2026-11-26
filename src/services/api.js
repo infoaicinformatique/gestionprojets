@@ -17,6 +17,8 @@ export const api = {
 	createTalkRoom: (id) => unwrap(axios.post(base(`/projects/${id}/talk`))),
 	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
 	setupMattermost: (id, channel = null) => unwrap(axios.post(base(`/projects/${id}/mattermost`), channel ? { channel } : {})),
+	decideApproval: (taskId, decision, comment = '') => unwrap(axios.post(base(`/tasks/${taskId}/approval`), { decision, comment })),
+	pendingApprovals: () => unwrap(axios.get(base('/approvals'))),
 	listRisks: (id) => unwrap(axios.get(base(`/projects/${id}/risks`))),
 	createRisk: (id, data) => unwrap(axios.post(base(`/projects/${id}/risks`), data)),
 	updateRisk: (riskId, data) => unwrap(axios.put(base(`/risks/${riskId}`), data)),

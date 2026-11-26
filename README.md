@@ -40,6 +40,16 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Circuit de validation
+- Dans le détail d'une tâche, **Validateur** : la personne qui doit approuver la tâche avant sa clôture.
+- Passer la tâche **« En revue »** demande sa décision au validateur (notification, rubrique **« À valider »** de
+  « Mes tâches », ⏳ dans la liste et le Kanban). Tant qu'il n'a pas approuvé, personne d'autre ne peut la terminer.
+- **Approuver** termine la tâche ; **Refuser** exige un motif et la renvoie « En cours » (👎 et motif affichés).
+  Personnes affectées et auteur sont prévenus ; tout est tracé dans l'historique, et peut être publié dans les
+  messageries (événements « validation demandée », « tâche approuvée », « tâche refusée »).
+
+![Validation d'une tâche](docs/capture-validation.png)
+
 ### Tâches récurrentes
 - Dans le détail d'une tâche, **Répéter** : chaque jour, semaine, mois ou année, tous les *n*, jusqu'à une date
   facultative. Les tâches récurrentes sont marquées 🔁 dans la liste et le Kanban.

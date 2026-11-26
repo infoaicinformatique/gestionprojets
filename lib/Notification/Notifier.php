@@ -92,6 +92,18 @@ class Notifier implements INotifier {
 					$params['project'] = ['type' => 'highlight', 'id' => (string)$projectId, 'name' => (string)($p['projectName'] ?? '')];
 				}
 				break;
+			case 'approval_requested':
+				$subject = $l->t('{user} vous demande de valider la tâche {task} ({project})');
+				break;
+			case 'task_approved':
+				$subject = $l->t('{user} a approuvé la tâche {task} ({project})');
+				break;
+			case 'task_rejected':
+				$subject = $l->t('{user} a refusé la tâche {task} ({project})');
+				if (!empty($p['comment'])) {
+					$notification->setParsedMessage((string)$p['comment']);
+				}
+				break;
 			case 'risk_assigned':
 			case 'risk_review':
 				$params['risk'] = [
