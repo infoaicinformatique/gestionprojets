@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.29.0 — 2026-11-26
+
+- **Comptes de messagerie** : correspondance explicite entre un compte Nextcloud et ses comptes Element / Matrix,
+  Mattermost et Rocket.Chat (paramètres personnels, et tableau pour les administrateurs), prioritaire sur le
+  rapprochement automatique ; formats contrôlés, un compte ne peut être relié qu'à un seul utilisateur.
+- **CI** : une nouvelle vérification annule la précédente sur la même branche ; script `ci.sh` : serveur arrêté
+  correctement à la fin, port déjà occupé détecté.
+- **Vérification** : contrôle « Comptes de messagerie ».
+
 ## 1.28.0 — 2026-11-26
 
 - **Circuit de validation** : validateur par tâche ; « En revue » lui demande sa décision ; seul lui peut terminer

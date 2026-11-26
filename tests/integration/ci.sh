@@ -38,11 +38,14 @@ rm -rf "$NC/custom_apps/gestionprojets" && mkdir -p "$NC/custom_apps/gestionproj
 (cd "$APP_DIR" && cp -r appinfo lib templates img css js "$NC/custom_apps/gestionprojets/")
 
 echo "▶ Serveurs"
+# Un serveur déjà présent sur ce port fausserait tout le test
+if curl -fs -o /dev/null "$URL/status.php"; then echo "✘ le port $PORT est déjà utilisé" >&2; exit 1; fi
 : > "$DIR/mattermost.log"; : > "$DIR/rocketchat.log"
 python3 "$HERE/fake_mattermost.py" --port 8065 --log "$DIR/mattermost.log" --token jeton-bot --team palmbeach --users alice,bob > "$DIR/fake-mm.out" 2>&1 &
 python3 "$HERE/fake_rocketchat.py" --port 3000 --log "$DIR/rocketchat.log" --user-id botid0000000000 --token jeton-rc --users alice,bob > "$DIR/fake-rc.out" 2>&1 &
-(cd "$NC" && NO_PROXY="localhost,127.0.0.1" no_proxy="localhost,127.0.0.1" PHP_CLI_SERVER_WORKERS=4 php -S "localhost:$PORT" > "$DIR/php-server.log" 2>&1) &
-trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+# (sans sous-shell : le serveur est bien arrêté à la fin par le « trap »)
+NO_PROXY="localhost,127.0.0.1" no_proxy="localhost,127.0.0.1" PHP_CLI_SERVER_WORKERS=4 php -S "localhost:$PORT" -t "$NC" > "$DIR/php-server.log" 2>&1 &
+trap 'kill $(jobs -p) 2>/dev/null; pkill -P $$ 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do curl -fs -o /dev/null "$URL/status.php" && break; sleep 1; done
 
 python3 "$HERE/preparer_instance.py" --url "$URL" --occ "php $NC/occ" --mattermost http://127.0.0.1:8065 --rocketchat http://127.0.0.1:3000 \

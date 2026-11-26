@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Un nouveau commit sur la même branche annule la vérification précédente, devenue inutile
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   php:
     runs-on: ubuntu-latest
@@ -71,6 +76,9 @@ jobs:
           npm install --no-save playwright@1.48.2
           npx playwright install --with-deps chromium
       - name: Vérification complète
+        timeout-minutes: 25
+        env:
+          PYTHONUNBUFFERED: '1'
         run: tests/integration/ci.sh ${{ matrix.nextcloud }} "$RUNNER_TEMP/nextcloud-${{ matrix.nextcloud }}"
       - name: Rapport et journaux
         if: always()

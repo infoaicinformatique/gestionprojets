@@ -43,6 +43,7 @@ class MattermostService {
 		private IURLGenerator $urlGenerator,
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
+		private ChatAccountService $accounts,
 	) {
 	}
 
@@ -187,7 +188,8 @@ class MattermostService {
 			return $this->users[$uid];
 		}
 		$found = null;
-		$username = strtolower((string)preg_replace('/[^a-zA-Z0-9._-]/', '', $uid));
+		// Compte renseigné explicitement, sinon même nom d'utilisateur
+		$username = $this->accounts->externalFor($uid, 'mattermost') ?? strtolower((string)preg_replace('/[^a-zA-Z0-9._-]/', '', $uid));
 		if ($username !== '') {
 			try {
 				$found = (string)($this->call('GET', '/users/username/' . rawurlencode($username))['id'] ?? '') ?: null;
@@ -210,6 +212,9 @@ class MattermostService {
 	public function nextcloudUser(string $mattermostUserId): ?string {
 		$data = $this->call('GET', '/users/' . rawurlencode($mattermostUserId));
 		$username = (string)($data['username'] ?? '');
+		if ($username !== '' && ($linked = $this->accounts->userFor('mattermost', $username)) !== null) {
+			return $linked;
+		}
 		if ($username !== '' && ($user = $this->userManager->get($username)) !== null) {
 			return $user->getUID();
 		}

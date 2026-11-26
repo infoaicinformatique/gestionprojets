@@ -544,6 +544,19 @@ class Verifier:
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
 
+    def c_chat_accounts(self):
+        before = self.b.app('GET', '/me/chat-accounts') or {}
+        st, _ = self.b.call('PUT', APP + '/me/chat-accounts', {'matrix': 'pas-un-identifiant'}, raw=True, ok=None)
+        assert st == 400, 'identifiant Matrix invalide accepté (HTTP %s)' % st
+        saved = self.b.app('PUT', '/me/chat-accounts', {'matrix': '@verif-%s:exemple.fr' % self.tag[7:13], 'mattermost': '@Verif.Bob'})
+        try:
+            assert saved.get('mattermost') == 'verif.bob', 'nom Mattermost non normalisé : %s' % saved.get('mattermost')
+            st, _ = self.a.call('PUT', APP + '/me/chat-accounts', {'mattermost': 'verif.bob'}, raw=True, ok=None)
+            assert st == 400, 'même compte Mattermost accepté pour deux utilisateurs (HTTP %s)' % st
+        finally:
+            self.b.app('PUT', '/me/chat-accounts', {k: before.get(k) for k in ('matrix', 'mattermost', 'rocketchat')})
+        return 'comptes enregistrés et normalisés, format contrôlé, doublon refusé'
+
     def c_approval(self):
         approver = self.b.user
         t = self.new_task('Livrable à valider', startDate=str(date.today()), endDate=str(date.today() + timedelta(days=3)))
@@ -703,6 +716,7 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Comptes de messagerie', 'Correspondance des comptes', self.c_chat_accounts),
             ('Validation', 'Circuit d\'approbation des tâches', self.c_approval),
             ('Tâches récurrentes', 'Occurrence suivante à la clôture', self.c_recurrence),
             ('Risques', 'Registre, criticité, traitement', self.c_risks),

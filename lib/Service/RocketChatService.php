@@ -37,6 +37,7 @@ class RocketChatService {
 		private IURLGenerator $urlGenerator,
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
+		private ChatAccountService $accounts,
 	) {
 	}
 
@@ -140,7 +141,7 @@ class RocketChatService {
 		}
 		$found = null;
 		try {
-			$found = (string)($this->call('GET', 'users.info', ['username' => $uid])['user']['_id'] ?? '') ?: null;
+			$found = (string)($this->call('GET', 'users.info', ['username' => $this->accounts->externalFor($uid, 'rocketchat') ?? $uid])['user']['_id'] ?? '') ?: null;
 		} catch (ExternalServiceException) {
 		}
 		$email = $found === null ? (string)$this->userManager->get($uid)?->getEMailAddress() : '';
@@ -160,6 +161,9 @@ class RocketChatService {
 	public function nextcloudUser(string $rocketUserId): ?string {
 		$user = (array)($this->call('GET', 'users.info', ['userId' => $rocketUserId])['user'] ?? []);
 		$username = (string)($user['username'] ?? '');
+		if ($username !== '' && ($linked = $this->accounts->userFor('rocketchat', $username)) !== null) {
+			return $linked;
+		}
 		if ($username !== '' && ($u = $this->userManager->get($username)) !== null) {
 			return $u->getUID();
 		}

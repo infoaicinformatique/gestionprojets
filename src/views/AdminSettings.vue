@@ -300,6 +300,48 @@
 				</div>
 			</template>
 
+			<template v-if="settings.matrix_enabled || settings.mattermost_enabled || settings.rocketchat_enabled">
+				<h3>{{ t('gestionprojets', 'Comptes de messagerie des utilisateurs') }}</h3>
+				<p class="gp-hint">
+					{{ t('gestionprojets', 'Prioritaires sur le rapprochement automatique (même identifiant ou même e-mail). Chacun peut aussi renseigner les siens dans ses paramètres personnels → Gestion de projets.') }}
+				</p>
+				<table class="gp-accounts">
+					<thead>
+						<tr>
+							<th>{{ t('gestionprojets', 'Utilisateur Nextcloud') }}</th>
+							<th v-if="settings.matrix_enabled">Element / Matrix</th>
+							<th v-if="settings.mattermost_enabled">Mattermost</th>
+							<th v-if="settings.rocketchat_enabled">Rocket.Chat</th>
+							<th />
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="row in accountRows" :key="row.userId">
+							<td>{{ row.displayName }} <span class="gp-muted">({{ row.userId }})</span></td>
+							<td v-if="settings.matrix_enabled"><input v-model="row.accounts.matrix" type="text" placeholder="@nom:serveur"></td>
+							<td v-if="settings.mattermost_enabled"><input v-model="row.accounts.mattermost" type="text"></td>
+							<td v-if="settings.rocketchat_enabled"><input v-model="row.accounts.rocketchat" type="text"></td>
+							<td>
+								<NcButton @click="saveAccounts(row)">
+									{{ t('gestionprojets', 'Enregistrer') }}
+								</NcButton>
+							</td>
+						</tr>
+						<tr>
+							<td><input v-model="newAccount.userId" type="text" :placeholder="t('gestionprojets', 'identifiant Nextcloud')"></td>
+							<td v-if="settings.matrix_enabled"><input v-model="newAccount.accounts.matrix" type="text" placeholder="@nom:serveur"></td>
+							<td v-if="settings.mattermost_enabled"><input v-model="newAccount.accounts.mattermost" type="text"></td>
+							<td v-if="settings.rocketchat_enabled"><input v-model="newAccount.accounts.rocketchat" type="text"></td>
+							<td>
+								<NcButton :disabled="!newAccount.userId" @click="saveAccounts(newAccount, true)">
+									{{ t('gestionprojets', 'Ajouter') }}
+								</NcButton>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</template>
+
 			<NcButton type="primary" :disabled="saving" @click="save">
 				{{ t('gestionprojets', 'Enregistrer') }}
 			</NcButton>
@@ -331,6 +373,8 @@ export default {
 			rocketchatToken: '',
 			rocketchatWebhookToken: '',
 			rocketchatResult: null,
+			accountRows: [],
+			newAccount: { userId: '', accounts: {} },
 			webhookUrl: generateUrl('/apps/gestionprojets/api/v1/rocketchat/webhook', {}, { baseURL: window.location.origin }),
 			commandUrl: generateUrl('/apps/gestionprojets/api/v1/mattermost/command', {}, { baseURL: window.location.origin }),
 			matrixEvents: [
@@ -360,7 +404,31 @@ export default {
 			],
 		}
 	},
+	created() {
+		this.loadAccounts()
+	},
 	methods: {
+		async loadAccounts() {
+			try {
+				this.accountRows = (await api.listChatAccounts()).map((r) => ({ ...r, accounts: { matrix: '', mattermost: '', rocketchat: '', ...r.accounts } }))
+			} catch (e) {
+				this.accountRows = []
+			}
+		},
+		async saveAccounts(row, isNew = false) {
+			try {
+				const body = {}
+				for (const s of ['matrix', 'mattermost', 'rocketchat']) {
+					if (this.settings[s + '_enabled']) body[s] = row.accounts[s] || null
+				}
+				await api.saveChatAccounts(row.userId.trim(), body)
+				showSuccess(this.t('gestionprojets', 'Comptes enregistrés'))
+				if (isNew) this.newAccount = { userId: '', accounts: {} }
+				await this.loadAccounts()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
 		toggleDay(id, on) {
 			const set = new Set(this.settings.working_days)
 			if (on) set.add(id)
@@ -502,5 +570,19 @@ export default {
 .gp-hint {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+}
+.gp-accounts {
+	margin: 8px 0 16px;
+	border-collapse: collapse;
+
+	th, td {
+		text-align: left;
+		padding: 4px 8px 4px 0;
+	}
+
+	input {
+		width: 100%;
+		min-width: 140px;
+	}
 }
 </style>

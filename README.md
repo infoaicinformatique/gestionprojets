@@ -40,6 +40,16 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Comptes de messagerie
+- Chacun peut renseigner ses comptes **Element / Matrix**, **Mattermost** et **Rocket.Chat** dans ses paramètres
+  personnels → Gestion de projets ; un administrateur peut les saisir pour tous (paramètres d'administration).
+- Ces comptes sont **prioritaires** sur le rapprochement automatique (modèle d'identifiant Matrix, même nom
+  d'utilisateur, même e-mail) : invitations dans les salons et canaux, et reconnaissance de l'auteur des commandes
+  `/projet` et `!projet`. Un même compte ne peut pas être relié à deux utilisateurs. Pour Rocket.Chat, le bot n'a
+  alors plus besoin de droits d'administration pour retrouver les membres.
+
+![Comptes de messagerie](docs/capture-comptes-messagerie.png)
+
 ### Circuit de validation
 - Dans le détail d'une tâche, **Validateur** : la personne qui doit approuver la tâche avant sa clôture.
 - Passer la tâche **« En revue »** demande sa décision au validateur (notification, rubrique **« À valider »** de

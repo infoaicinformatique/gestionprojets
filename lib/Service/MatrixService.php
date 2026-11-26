@@ -45,6 +45,7 @@ class MatrixService {
 		private IURLGenerator $urlGenerator,
 		private IAppManager $appManager,
 		private LoggerInterface $logger,
+		private ChatAccountService $accounts,
 	) {
 	}
 
@@ -58,6 +59,11 @@ class MatrixService {
 	 * Identifiant Matrix d'un utilisateur Nextcloud selon le modèle configuré (ex. « @{uid}:exemple.fr »).
 	 */
 	public function matrixUserId(string $uid): string {
+		// Compte renseigné par l'utilisateur ou un administrateur : prioritaire sur le modèle
+		$linked = $this->accounts->externalFor($uid, 'matrix');
+		if ($linked !== null) {
+			return $linked;
+		}
 		$template = (string)$this->settings->get('matrix_user_template');
 		$local = strtolower(preg_replace('/[^a-zA-Z0-9._=\-\/]/', '_', $uid) ?? $uid);
 		return str_replace(['{uid}', '{UID}'], [$local, $uid], $template);

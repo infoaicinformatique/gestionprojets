@@ -50,6 +50,11 @@ return [
 		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
 		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
 		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
+		// Comptes de messagerie (Element, Mattermost, Rocket.Chat)
+		['name' => 'chat_account#mine', 'url' => '/api/v1/me/chat-accounts', 'verb' => 'GET'],
+		['name' => 'chat_account#saveMine', 'url' => '/api/v1/me/chat-accounts', 'verb' => 'PUT'],
+		['name' => 'chat_account#index', 'url' => '/api/v1/admin/chat-accounts', 'verb' => 'GET'],
+		['name' => 'chat_account#save', 'url' => '/api/v1/admin/chat-accounts/{userId}', 'verb' => 'PUT'],
 		// Circuit de validation des tâches
 		['name' => 'approval#decide', 'url' => '/api/v1/tasks/{taskId}/approval', 'verb' => 'POST'],
 		['name' => 'approval#pending', 'url' => '/api/v1/approvals', 'verb' => 'GET'],
