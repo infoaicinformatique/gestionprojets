@@ -40,6 +40,14 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Tâches récurrentes
+- Dans le détail d'une tâche, **Répéter** : chaque jour, semaine, mois ou année, tous les *n*, jusqu'à une date
+  facultative. Les tâches récurrentes sont marquées 🔁 dans la liste et le Kanban.
+- Quand une occurrence est **terminée** (dans l'application, depuis Deck, Tâches, Talk `!fait`, Tables…),
+  l'occurrence suivante est créée avec la même description, priorité, charge, étiquettes et affectations, sa liste de
+  contrôle décochée et ses dates décalées (durée conservée ; une échéance au 31 revient au 31, ou au dernier jour
+  des mois plus courts). Rouvrir puis terminer à nouveau ne crée pas de doublon.
+
 ### Registre des risques
 - Onglet **Risques** : chaque risque a une catégorie, une **probabilité** et un **impact** (1 à 5), d'où sa
   **criticité** (faible, moyenne, élevée, critique au-delà de 15/25), un responsable, une réponse (éviter, réduire,

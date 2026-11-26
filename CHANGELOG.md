@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.27.0 — 2026-11-26
+
+- **Tâches récurrentes** : répétition quotidienne, hebdomadaire, mensuelle ou annuelle (tous les *n*, jusqu'à une
+  date) ; à la clôture d'une occurrence, la suivante est créée (description, priorité, étiquettes, affectations,
+  liste de contrôle décochée, dates décalées, fin de mois respectée), quel que soit l'endroit où la tâche est terminée.
+- **Vérification** : contrôle « Tâches récurrentes ».
+
 ## 1.26.0 — 2026-11-26
 
 - **Registre des risques** (onglet « Risques ») : probabilité × impact, criticité, responsable, réponse, plan

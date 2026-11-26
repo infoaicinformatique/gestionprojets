@@ -544,6 +544,24 @@ class Verifier:
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
 
+    def c_recurrence(self):
+        t = self.new_task('Contrôle mensuel', startDate='2027-01-29', endDate='2027-01-31', recurrence='monthly')
+        self.a.app('POST', '/tasks/%d/checklist' % t['id'], {'title': 'Point 1'})
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+        done = self.a.app('GET', '/tasks/%d' % t['id'])
+        nid = done.get('recurrenceNextId')
+        assert nid, 'occurrence suivante non créée'
+        self.cleanup.append(('task', nid))
+        nxt = self.a.app('GET', '/tasks/%d' % nid)
+        assert (nxt['startDate'], nxt['endDate']) == ('2027-02-26', '2027-02-28'), \
+            'dates de l\'occurrence suivante : %s → %s' % (nxt['startDate'], nxt['endDate'])
+        items = nxt.get('checklistItems') or []
+        assert [i['title'] for i in items] == ['Point 1'] and not items[0]['done'], 'liste de contrôle non recopiée décochée'
+        again = self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'todo'})
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+        assert self.a.app('GET', '/tasks/%d' % t['id'])['recurrenceNextId'] == nid, 'occurrence créée deux fois'
+        return 'terminée → occurrence du 26/02 au 28/02 (fin de mois), liste de contrôle recopiée, pas de doublon'
+
     def c_risks(self):
         member = self.b.user
         r = self.a.app('POST', '/projects/%d/risks' % self.pid, {
@@ -668,6 +686,7 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Tâches récurrentes', 'Occurrence suivante à la clôture', self.c_recurrence),
             ('Risques', 'Registre, criticité, traitement', self.c_risks),
             ('Planning de référence', 'Écarts au planning figé', self.c_baseline),
             ('Ressources', 'Plan de charge', self.c_workload),

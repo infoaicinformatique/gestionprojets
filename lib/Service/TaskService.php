@@ -287,6 +287,8 @@ class TaskService {
 			\OCP\Server::get(RequestFollowupService::class)->statusChanged($project, $task, (string)$before['status'], $userId);
 			if ($task->getStatus() === 'done') {
 				$this->notifications->dismissForTask((int)$task->getId());
+				// Tâche récurrente : l'occurrence suivante est créée à la clôture
+				\OCP\Server::get(RecurrenceService::class)->completed($task, $userId);
 			}
 			$changes = array_diff($changes, ['status', 'progress', 'completedAt']);
 		}
@@ -390,6 +392,29 @@ class TaskService {
 		if (array_key_exists('estimatedHours', $input)) {
 			$v = $input['estimatedHours'] === null || $input['estimatedHours'] === '' ? null : max(0.0, (float)$input['estimatedHours']);
 			$set('estimatedHours', $v);
+		}
+		if (array_key_exists('recurrence', $input)) {
+			$r = $input['recurrence'] ?: null;
+			if ($r !== null && !in_array($r, RecurrenceService::FREQUENCIES, true)) {
+				throw new ValidationException('Répétition invalide');
+			}
+			$set('recurrence', $r);
+			if ($r === null) {
+				$set('recurrenceInterval', null);
+				$set('recurrenceEnd', null);
+			} elseif (!array_key_exists('recurrenceInterval', $input) && !$task->getRecurrenceInterval()) {
+				$set('recurrenceInterval', 1);
+			}
+		}
+		if (array_key_exists('recurrenceInterval', $input) && $task->getRecurrence()) {
+			$set('recurrenceInterval', max(1, min(365, (int)$input['recurrenceInterval'])));
+		}
+		if (array_key_exists('recurrenceEnd', $input) && $task->getRecurrence()) {
+			$d = $input['recurrenceEnd'] ? substr((string)$input['recurrenceEnd'], 0, 10) : null;
+			if ($d !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+				throw new ValidationException('Date de fin de répétition invalide');
+			}
+			$set('recurrenceEnd', $d);
 		}
 		if (array_key_exists('color', $input)) {
 			$v = $input['color'] && preg_match('/^#[0-9a-fA-F]{6}$/', (string)$input['color']) ? (string)$input['color'] : null;

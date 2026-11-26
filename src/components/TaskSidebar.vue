@@ -80,6 +80,42 @@
 							@change="save({ endDate: $event.target.value || null })">
 					</label>
 				</div>
+				<div v-if="!isParent" class="gp-form-row">
+					<label class="gp-field">
+						<span>{{ t('gestionprojets', 'Répéter') }}</span>
+						<select :value="task.recurrence || ''"
+							:disabled="!canEdit"
+							@change="save({ recurrence: $event.target.value || null })">
+							<option value="">{{ t('gestionprojets', 'Jamais') }}</option>
+							<option value="daily">{{ t('gestionprojets', 'Chaque jour') }}</option>
+							<option value="weekly">{{ t('gestionprojets', 'Chaque semaine') }}</option>
+							<option value="monthly">{{ t('gestionprojets', 'Chaque mois') }}</option>
+							<option value="yearly">{{ t('gestionprojets', 'Chaque année') }}</option>
+						</select>
+					</label>
+					<label v-if="task.recurrence" class="gp-field">
+						<span>{{ t('gestionprojets', 'Tous les') }}</span>
+						<input type="number"
+							min="1"
+							max="365"
+							:value="task.recurrenceInterval || 1"
+							:disabled="!canEdit"
+							@change="save({ recurrenceInterval: Number($event.target.value) || 1 })">
+					</label>
+					<label v-if="task.recurrence" class="gp-field">
+						<span>{{ t('gestionprojets', 'Jusqu\'au') }}</span>
+						<input type="date"
+							:value="task.recurrenceEnd"
+							:disabled="!canEdit"
+							@change="save({ recurrenceEnd: $event.target.value || null })">
+					</label>
+				</div>
+				<p v-if="task.recurrence" class="gp-muted gp-small">
+					🔁 {{ recurrenceText }}
+					<router-link v-if="task.recurrenceNextId" :to="{ name: 'task', params: { id: task.projectId, taskId: task.recurrenceNextId } }">
+						{{ t('gestionprojets', 'Occurrence suivante') }}
+					</router-link>
+				</p>
 				<p v-if="isParent" class="gp-muted gp-small">
 					{{ t('gestionprojets', 'Les dates, le statut et l\'avancement de cette tâche sont calculés à partir de ses sous-tâches.') }}
 				</p>
@@ -436,6 +472,18 @@ export default {
 		}
 	},
 	computed: {
+		recurrenceText() {
+			const t = this.task
+			const n = t.recurrenceInterval || 1
+			const shift = n > 1
+				? this.t('gestionprojets', 'de {n} {unit}', {
+					n,
+					unit: { daily: this.t('gestionprojets', 'jours'), weekly: this.t('gestionprojets', 'semaines'), monthly: this.t('gestionprojets', 'mois'), yearly: this.t('gestionprojets', 'ans') }[t.recurrence],
+				})
+				: { daily: this.t('gestionprojets', 'd\'un jour'), weekly: this.t('gestionprojets', 'd\'une semaine'), monthly: this.t('gestionprojets', 'd\'un mois'), yearly: this.t('gestionprojets', 'd\'un an') }[t.recurrence]
+			const text = this.t('gestionprojets', 'Quand elle est terminée, l\'occurrence suivante est créée, décalée {shift}.', { shift })
+			return t.recurrenceEnd ? text + ' ' + this.t('gestionprojets', 'Dernière occurrence au plus tard le {d}.', { d: formatDate(t.recurrenceEnd) }) : text
+		},
 		cospendEnabled() {
 			return !!(store.config.cospendEnabled && store.project?.cospendProjectId)
 		},

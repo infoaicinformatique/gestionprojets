@@ -54,6 +54,16 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFormSubmissionId(int|null $formSubmissionId)
  * @method int|null getRemindedAt()
  * @method void setRemindedAt(int|null $remindedAt)
+ * @method string|null getRecurrence()
+ * @method void setRecurrence(string|null $recurrence)
+ * @method int|null getRecurrenceInterval()
+ * @method void setRecurrenceInterval(int|null $recurrenceInterval)
+ * @method string|null getRecurrenceEnd()
+ * @method void setRecurrenceEnd(string|null $recurrenceEnd)
+ * @method int|null getRecurrenceNextId()
+ * @method void setRecurrenceNextId(int|null $recurrenceNextId)
+ * @method int|null getRecurrenceDay()
+ * @method void setRecurrenceDay(int|null $recurrenceDay)
  */
 class Task extends Entity implements JsonSerializable {
 	protected $projectId = null;
@@ -74,6 +84,11 @@ class Task extends Entity implements JsonSerializable {
 	protected $updatedAt = null;
 	protected $completedAt = null;
 	protected $remindedAt = null;
+	protected $recurrence = null;
+	protected $recurrenceInterval = null;
+	protected $recurrenceEnd = null;
+	protected $recurrenceNextId = null;
+	protected $recurrenceDay = null;
 	protected $deckCardId = null;
 	protected $requester = null;
 	protected $formSubmissionId = null;
@@ -98,6 +113,9 @@ class Task extends Entity implements JsonSerializable {
 		$this->addType('updatedAt', 'integer');
 		$this->addType('completedAt', 'integer');
 		$this->addType('remindedAt', 'integer');
+		$this->addType('recurrenceInterval', 'integer');
+		$this->addType('recurrenceNextId', 'integer');
+		$this->addType('recurrenceDay', 'integer');
 		$this->addType('deckCardId', 'integer');
 		$this->addType('formSubmissionId', 'integer');
 		$this->addType('tableRowId', 'integer');
@@ -107,6 +125,10 @@ class Task extends Entity implements JsonSerializable {
 		return [
 			'id' => $this->id,
 			'projectId' => $this->projectId,
+			'recurrence' => $this->recurrence,
+			'recurrenceInterval' => $this->recurrenceInterval,
+			'recurrenceEnd' => $this->recurrenceEnd,
+			'recurrenceNextId' => $this->recurrenceNextId,
 			'parentId' => $this->parentId,
 			'title' => $this->title,
 			'description' => $this->description,

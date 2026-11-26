@@ -84,6 +84,7 @@
 								<span v-else class="gp-collapse-spacer" />
 								<span v-if="row.task.type === 'milestone'" class="gp-milestone">◆</span>
 								<span class="gp-title__text" :class="{ 'gp-critical': isCritical(row.task) }">{{ row.task.title }}</span>
+								<span v-if="row.task.recurrence" class="gp-muted" :title="t('gestionprojets', 'Tâche récurrente')">🔁</span>
 								<LabelChips :ids="row.task.labels" />
 								<span v-if="row.task.commentCount" class="gp-meta" :title="t('gestionprojets', 'Commentaires')">
 									<CommentOutlineIcon :size="14" />{{ row.task.commentCount }}
