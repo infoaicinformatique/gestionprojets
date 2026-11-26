@@ -66,6 +66,13 @@ class ProjectMapper extends BaseMapper {
 		return $this->findEntity($qb);
 	}
 
+	public function findByMattermostChannel(string $channelId): Project {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('mattermost_channel_id', $qb->createNamedParameter($channelId)));
+		return $this->findEntity($qb);
+	}
+
 	public function findByWidgetToken(string $token): Project {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())

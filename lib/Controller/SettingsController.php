@@ -20,6 +20,8 @@ class SettingsController extends BaseController {
 		LoggerInterface $logger,
 		private SettingsService $settings,
 		private \OCA\GestionProjets\Service\MatrixService $matrix,
+		private \OCA\GestionProjets\Service\MattermostService $mattermost,
+		private \OCP\IURLGenerator $urlGenerator,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -33,6 +35,15 @@ class SettingsController extends BaseController {
 	 */
 	public function testMatrix(): JSONResponse {
 		return $this->handle(fn () => ['userId' => $this->matrix->whoami()]);
+	}
+
+	/**
+	 * Teste la connexion à Mattermost : compte du bot et équipe.
+	 */
+	public function testMattermost(): JSONResponse {
+		return $this->handle(fn () => $this->mattermost->test() + [
+			'commandUrl' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.mattermost.command'),
+		]);
 	}
 
 	public function update(): JSONResponse {

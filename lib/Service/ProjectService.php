@@ -58,6 +58,7 @@ class ProjectService {
 		private IDBConnection $db,
 		private LoggerInterface $logger,
 		private MatrixService $matrix,
+		private MattermostService $mattermost,
 		private TalkService $talk,
 		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
 		private CospendService $cospend,
@@ -93,6 +94,7 @@ class ProjectService {
 			? $this->urlGenerator->getAbsoluteURL('/index.php/call/' . $p->getTalkToken())
 			: null;
 		$data['matrixUrl'] = $this->matrix->roomUrl($p, $userId);
+		$data['mattermostUrl'] = $this->mattermost->channelUrl($p);
 		return $data;
 	}
 
@@ -118,6 +120,7 @@ class ProjectService {
 			: null;
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
 		$data['matrixAvailable'] = $this->matrix->isConfigured();
+		$data['mattermostAvailable'] = $this->mattermost->isConfigured();
 		$data['talkBotName'] = $this->settings->get('talk_bot') && $this->talk->ensureBot() ? TalkService::BOT_NAME : null;
 		$data['formUrl'] = $project->getFormHash() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/forms/' . $project->getFormHash()) : null;
 		$data['formResultsUrl'] = $project->getFormHash() && $data['role'] === PermissionService::ROLE_MANAGER
@@ -710,6 +713,28 @@ class ProjectService {
 		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MEMBER);
 		$project->setTableId($tableId ?: null);
 		$this->projectMapper->update($project);
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Crée ou associe le canal Mattermost du projet.
+	 */
+	public function setupMattermostChannel(int $id, string $userId, ?string $existingChannel): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if ($existingChannel !== null && trim($existingChannel) !== '') {
+			$this->mattermost->linkChannel($project, $existingChannel);
+		} elseif (!$project->getMattermostChannelId()) {
+			$this->mattermost->createChannel($project);
+		} else {
+			$this->mattermost->syncMembers($project);
+		}
+		$this->events->log($project, null, $userId, 'mattermost_linked', ['channelId' => $project->getMattermostChannelId()], false);
+		return $this->getDetail($id, $userId);
+	}
+
+	public function unlinkMattermostChannel(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$this->mattermost->unlinkChannel($project);
 		return $this->getDetail($id, $userId);
 	}
 

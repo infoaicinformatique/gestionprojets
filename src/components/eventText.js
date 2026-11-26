@@ -34,6 +34,7 @@ export function eventText(e) {
 	case 'tasks_imported': return `a importé ${d.count} tâche(s) depuis ${d.source === 'notes' ? 'une note' : 'Deck'}`
 	case 'deck_synced': return `a synchronisé le projet avec Deck`
 	case 'matrix_linked': return `a associé un salon Element au projet`
+	case 'mattermost_linked': return `a associé un canal Mattermost au projet`
 	case 'talk_created': return `a créé la conversation Talk du projet`
 	case 'task_created': return `a créé ${d.type === 'milestone' ? 'le jalon' : d.type === 'phase' ? 'la phase' : 'la tâche'} ${task}`
 	case 'task_updated': return `a modifié ${task} (${(d.fields || []).map((f) => FIELD_LABELS[f] || f).join(', ')})`
@@ -54,7 +55,7 @@ export function eventText(e) {
 
 export const EVENT_ICONS = {
 	project_created: '🚀', project_updated: '✏️', project_status: '🏷️', project_archived: '📦', project_restored: '📤',
-	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', credential_added: '🔑', bookmarks_linked: '🔖', map_created: '🗺️', form_submission: '📝', deck_synced: '🗂️',
+	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', mattermost_linked: '💬', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', credential_added: '🔑', bookmarks_linked: '🔖', map_created: '🗺️', form_submission: '📝', deck_synced: '🗂️',
 	task_created: '➕', task_updated: '✏️', task_status: '🔄', task_rescheduled: '📅', task_deleted: '🗑️',
 	task_assigned: '🎯', comment_added: '💬', attachment_added: '📎', attachment_removed: '📎', time_logged: '⏱️',
 	checklist_done: '☑️', dependency_added: '🔗',

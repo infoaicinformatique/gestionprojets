@@ -68,7 +68,17 @@ class SettingsService {
 		'matrix_widget' => true,
 		'matrix_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
 			'member_added', 'task_overdue', 'project_status'],
+		// Intégration Mattermost
+		'mattermost_enabled' => false,
+		'mattermost_url' => '',
+		'mattermost_team' => '',
+		'mattermost_digest' => true,
+		'mattermost_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+			'member_added', 'task_overdue', 'project_status'],
 	];
+
+	/** Secrets stockés à part (valeurs sensibles), jamais renvoyés au navigateur */
+	private const SECRETS = ['matrix_token', 'mattermost_token', 'mattermost_command_token'];
 
 	public function __construct(
 		private IAppConfig $appConfig,
@@ -102,7 +112,7 @@ class SettingsService {
 				is_float($default) => max(0.5, min(24.0, (float)$v)),
 				is_int($default) => max(0, (int)$v),
 				is_array($default) => array_values(array_filter((array)$v, static fn ($x) => $x !== '' && $x !== null)),
-				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') ? trim((string)$v) : $default,
+				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') || str_starts_with($key, 'mattermost_') ? trim((string)$v) : $default,
 			};
 		}
 		$current['working_days'] = array_values(array_unique(array_map('intval', array_filter(
@@ -110,26 +120,37 @@ class SettingsService {
 		))));
 		$current['folder_root'] = trim(str_replace(['..', '\\'], '', (string)$current['folder_root']), '/') ?: 'Projets';
 		$current['matrix_homeserver'] = rtrim((string)$current['matrix_homeserver'], '/');
-		if (array_key_exists('matrix_token', $values) && is_string($values['matrix_token']) && $values['matrix_token'] !== '') {
-			// Le jeton est stocké à part, marqué sensible, et n'est jamais renvoyé au navigateur
-			$this->appConfig->setValueString(Application::APP_ID, 'matrix_token', trim($values['matrix_token']), false, true);
-		}
-		if (!empty($values['matrix_token_clear'])) {
-			$this->appConfig->deleteKey(Application::APP_ID, 'matrix_token');
+		$current['mattermost_url'] = rtrim((string)$current['mattermost_url'], '/');
+		foreach (self::SECRETS as $secret) {
+			if (array_key_exists($secret, $values) && is_string($values[$secret]) && trim($values[$secret]) !== '') {
+				// Stocké à part, marqué sensible, et jamais renvoyé au navigateur
+				$this->appConfig->setValueString(Application::APP_ID, $secret, trim($values[$secret]), false, true);
+			}
+			if (!empty($values[$secret . '_clear'])) {
+				$this->appConfig->deleteKey(Application::APP_ID, $secret);
+			}
 		}
 		$this->appConfig->setValueString(Application::APP_ID, 'settings', json_encode($current));
 		return $this->getPublic();
 	}
 
 	/**
-	 * Paramètres renvoyés à l'interface d'administration (sans le jeton Matrix).
+	 * Paramètres renvoyés à l'interface d'administration (sans les jetons, seulement s'ils sont enregistrés).
 	 */
 	public function getPublic(): array {
-		return $this->getAll() + ['matrix_token_set' => $this->getMatrixToken() !== ''];
+		$set = [];
+		foreach (self::SECRETS as $secret) {
+			$set[$secret . '_set'] = $this->getSecret($secret) !== '';
+		}
+		return $this->getAll() + $set;
+	}
+
+	public function getSecret(string $key): string {
+		return in_array($key, self::SECRETS, true) ? $this->appConfig->getValueString(Application::APP_ID, $key, '') : '';
 	}
 
 	public function getMatrixToken(): string {
-		return $this->appConfig->getValueString(Application::APP_ID, 'matrix_token', '');
+		return $this->getSecret('matrix_token');
 	}
 
 	public function canCreateProjects(string $userId): bool {

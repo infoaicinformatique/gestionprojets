@@ -16,6 +16,8 @@ export const api = {
 	projectStats: (id) => unwrap(axios.get(base(`/projects/${id}/stats`))),
 	createTalkRoom: (id) => unwrap(axios.post(base(`/projects/${id}/talk`))),
 	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
+	setupMattermost: (id, channel = null) => unwrap(axios.post(base(`/projects/${id}/mattermost`), channel ? { channel } : {})),
+	unlinkMattermost: (id) => unwrap(axios.delete(base(`/projects/${id}/mattermost`))),
 	addMatrixWidget: (id) => unwrap(axios.post(base(`/projects/${id}/matrix/widget`))),
 	regenerateWidget: (id) => unwrap(axios.post(base(`/projects/${id}/widget-token`))),
 	projectRequests: (id) => unwrap(axios.get(base(`/projects/${id}/requests`))),
@@ -122,6 +124,7 @@ export const api = {
 	// Administration
 	getAdminSettings: () => unwrap(axios.get(base('/admin/settings'))),
 	testMatrix: () => unwrap(axios.post(base('/admin/matrix/test'))),
+	testMattermost: () => unwrap(axios.post(base('/admin/mattermost/test'))),
 	saveAdminSettings: (data) => unwrap(axios.put(base('/admin/settings'), data)),
 }
 

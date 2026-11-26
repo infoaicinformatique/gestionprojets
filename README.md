@@ -80,6 +80,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Mail / Webmail | Rapport d'avancement par e-mail (depuis votre compte Mail ou le serveur Nextcloud), écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée dans les deux sens, modifiable par l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
+| **Mattermost** | Canal privé par projet, membres ajoutés automatiquement, publication des événements et du point du matin, commande `/projet` (mêmes commandes que le bot Talk) |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches, cases à cocher synchronisées avec les tâches |
 | Text | Éditeur riche (Markdown) des descriptions ; documents collaboratifs du projet créés à partir de modèles |
@@ -541,6 +542,49 @@ et suit le thème clair ou sombre.
 - **Point du matin** dans le salon du projet (jours ouvrés, à l'heure réglée pour Talk) : tâches en retard et
   échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler.
 
+## Intégration Mattermost
+Un compte bot Mattermost relie chaque projet à un **canal privé** de l'équipe choisie.
+- **Créer un canal Mattermost** (menu ⋯ du projet, gestionnaires) : canal privé `projet-<n°>-<nom>`, en-tête avec le
+  lien du projet. Les membres du projet (groupes et équipes compris) y sont ajoutés, ainsi que ceux ajoutés plus tard.
+  Les comptes sont rapprochés par **identifiant** (nom d'utilisateur Mattermost = identifiant Nextcloud), sinon par
+  **adresse e-mail** ; un membre sans compte Mattermost est simplement ignoré.
+- **Associer un canal Mattermost existant…** : coller l'adresse du canal (`https://chat…/equipe/channels/nom`), ou
+  `equipe/nom`, ou `~nom` dans l'équipe configurée. Pour un canal privé, ajouter d'abord le bot au canal.
+- **Ajouter l'équipe au canal Mattermost** : rattrape les membres qui n'avaient pas encore de compte Mattermost.
+- **Publication des événements** choisis par l'administrateur (tâche créée, statut, affectation, commentaire,
+  pièce jointe, retard…), en Markdown avec le lien de la tâche.
+- **Point du matin** (jours ouvrés, à l'heure réglée pour Talk) : retards et échéances du jour et du lendemain.
+- Le bouton **Canal Mattermost** de l'en-tête du projet ouvre le canal.
+
+### Commande `/projet`
+Les commandes du bot Talk, depuis le canal Mattermost du projet. Elles s'exécutent avec les droits de l'auteur dans
+le projet (compte Nextcloud rapproché comme ci-dessus).
+
+| Commande | Effet | Réponse |
+|---|---|---|
+| `/projet tâche Titre @bob 05/12/2026` | crée une tâche, affectation et échéance facultatives | dans le canal |
+| `/projet statut` | avancement réel et prévu, retards, tâches bloquées | dans le canal |
+| `/projet échéances` | retards et échéances des 14 prochains jours | dans le canal |
+| `/projet fait 12` ou `/projet fait maquettes` | termine la tâche | dans le canal |
+| `/projet mes-tâches` | vos tâches ouvertes dans le projet | pour vous seul |
+| `/projet aide` | liste des commandes | pour vous seul |
+
+### Configuration
+1. Dans Mattermost, *Console système → Intégrations → Comptes bot* : créer un bot (par exemple `gestionprojets`),
+   copier son **jeton d'accès** et l'ajouter à l'équipe. Pour qu'il ajoute à l'équipe des membres qui n'en font pas
+   encore partie, lui donner le rôle *Administrateur système*.
+2. Dans *Paramètres d'administration → Gestion de projets → Mattermost* : activer l'intégration, saisir l'adresse du
+   serveur, l'**équipe** (nom figurant dans les adresses, ex. `palmbeach`) et le jeton du bot (stocké comme valeur
+   sensible, jamais renvoyé au navigateur), choisir les événements, puis **Tester la connexion**.
+3. Commande `/projet` (facultatif) : dans Mattermost, *Intégrations → Commandes slash → Ajouter*, mot-clé `projet`,
+   méthode **POST**, adresse affichée dans les paramètres de Gestion de projets
+   (`https://cloud…/index.php/apps/gestionprojets/api/v1/mattermost/command`), puis coller le **jeton** généré par
+   Mattermost dans le champ « Jeton de la commande /projet ». Sans ce jeton, la commande est refusée.
+4. Si Mattermost est sur le réseau local, Nextcloud doit être autorisé à le joindre :
+   `occ config:system:set allow_local_remote_servers --value=true --type=boolean`.
+
+![Paramètres Mattermost](docs/capture-mattermost-admin.png)
+
 ## Prérequis
 - Nextcloud **30 à 35**
 - PHP **8.1** ou plus récent
@@ -592,6 +636,8 @@ python3 tests/integration/verifier_integrations.py --url https://cloud.exemple.f
 - Options pour aller plus loin :
   - `--smtp-log` : journal d'un serveur SMTP de test, pour vérifier les e-mails ;
   - `--matrix-log` : journal d'un faux serveur Matrix, pour les salons Element ;
+  - `--mattermost-log` : journal du faux serveur Mattermost (`tests/integration/fake_mattermost.py`), pour les
+    publications ; `--mattermost-url`, `--mattermost-token` et `--mattermost-command-token` : commande `/projet` ;
   - `--webmail-account` : agenda du webmail ;
   - `--widget` et `--widget-token` : panneau du chat Element ;
   - `--ui` : toutes les vues de l'interface, avec Playwright ;

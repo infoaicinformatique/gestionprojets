@@ -88,6 +88,16 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function mattermost(int $id, ?string $channel = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setupMattermostChannel($id, $this->uid(), $channel));
+	}
+
+	#[NoAdminRequired]
+	public function unlinkMattermost(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->unlinkMattermostChannel($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
 	public function matrixWidget(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->addMatrixWidget($id, $this->uid()));
 	}
