@@ -46,6 +46,8 @@
 						<div class="gp-kcard__title">
 							<span v-if="task.type === 'milestone'" class="gp-milestone">◆</span>
 							{{ task.title }}
+							<span v-if="task.recurrence" :title="t('gestionprojets', 'Tâche récurrente')">🔁</span>
+							<span v-if="task.approvalStatus === 'pending'" :title="t('gestionprojets', 'En attente de validation')">⏳</span>
 						</div>
 						<LabelChips :ids="task.labels" />
 						<ProgressBar v-if="task.progress > 0 && task.status !== 'done'" :value="task.progress" />

@@ -79,6 +79,35 @@ class MattermostController extends Controller {
 		return self::reply($answer, $ok && in_array($command, self::PUBLIC_COMMANDS, true));
 	}
 
+	/**
+	 * Clic sur un bouton d'action d'un message (Terminer, Je m'en occupe, Reporter) : Mattermost transmet le contexte
+	 * signé du bouton, l'auteur du clic et le canal. La réponse n'est montrée qu'à l'auteur du clic.
+	 */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 60, period: 60)]
+	public function action(): JSONResponse {
+		$context = (array)$this->request->getParam('context', []);
+		$action = (string)($context['action'] ?? '');
+		$taskId = (int)($context['taskId'] ?? 0);
+		$command = ['done' => 'fait', 'take' => 'prendre', 'postpone' => 'reporter'][$action] ?? null;
+		if ($command === null || !$this->settings->get('mattermost_enabled')
+			|| !$this->mattermost->verifyAction($action, $taskId, (string)($context['sig'] ?? ''))) {
+			return new JSONResponse(['ephemeral_text' => 'Action refusée.'], Http::STATUS_UNAUTHORIZED);
+		}
+		try {
+			$project = $this->projectMapper->findByMattermostChannel((string)$this->request->getParam('channel_id', ''));
+			$userId = $this->mattermost->nextcloudUser((string)$this->request->getParam('user_id', ''));
+		} catch (\Throwable) {
+			return new JSONResponse(['ephemeral_text' => 'Ce canal n\'est associé à aucun projet.']);
+		}
+		if ($userId === null) {
+			return new JSONResponse(['ephemeral_text' => 'Votre compte Mattermost n\'est relié à aucun compte Nextcloud.']);
+		}
+		$answer = $this->commands->execute($project, $userId, $command, (string)$taskId);
+		return new JSONResponse(['ephemeral_text' => $answer ?? 'Action impossible.']);
+	}
+
 	private static function reply(string $text, bool $inChannel): JSONResponse {
 		return new JSONResponse(['response_type' => $inChannel ? 'in_channel' : 'ephemeral', 'text' => $text]);
 	}

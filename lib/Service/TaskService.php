@@ -254,6 +254,7 @@ class TaskService {
 	public function update(int $taskId, string $userId, array $input): array {
 		[$task, $project] = $this->requireTask($taskId, $userId, PermissionService::ROLE_MEMBER);
 		$before = $task->jsonSerialize();
+		ApprovalService::guard($task, $userId, $input);
 		$changes = $this->applyInput($task, $input, (int)$project->getId());
 		$shifted = [];
 
@@ -283,10 +284,13 @@ class TaskService {
 
 		if (in_array('status', $changes, true)) {
 			$this->events->log($project, $task, $userId, 'task_status', ['from' => $before['status'], 'to' => $task->getStatus()]);
+			\OCP\Server::get(ApprovalService::class)->statusChanged($project, $task, (string)$before['status'], $userId);
 			\OCP\Server::get(NoteSyncService::class)->taskStatusChanged($task, (string)$before['status']);
 			\OCP\Server::get(RequestFollowupService::class)->statusChanged($project, $task, (string)$before['status'], $userId);
 			if ($task->getStatus() === 'done') {
 				$this->notifications->dismissForTask((int)$task->getId());
+				// Tâche récurrente : l'occurrence suivante est créée à la clôture
+				\OCP\Server::get(RecurrenceService::class)->completed($task, $userId);
 			}
 			$changes = array_diff($changes, ['status', 'progress', 'completedAt']);
 		}
@@ -390,6 +394,40 @@ class TaskService {
 		if (array_key_exists('estimatedHours', $input)) {
 			$v = $input['estimatedHours'] === null || $input['estimatedHours'] === '' ? null : max(0.0, (float)$input['estimatedHours']);
 			$set('estimatedHours', $v);
+		}
+		if (array_key_exists('approver', $input)) {
+			$approver = $input['approver'] ? (string)$input['approver'] : null;
+			if ($approver !== null && $this->permissions->getRole($this->projectMapper->find($projectId), $approver) === null) {
+				throw new ValidationException('Le validateur doit faire partie de l\'équipe du projet');
+			}
+			if ($approver !== $task->getApprover()) {
+				$set('approver', $approver);
+				$task->setApprovalStatus(null);
+				$task->setApprovalComment(null);
+			}
+		}
+		if (array_key_exists('recurrence', $input)) {
+			$r = $input['recurrence'] ?: null;
+			if ($r !== null && !in_array($r, RecurrenceService::FREQUENCIES, true)) {
+				throw new ValidationException('Répétition invalide');
+			}
+			$set('recurrence', $r);
+			if ($r === null) {
+				$set('recurrenceInterval', null);
+				$set('recurrenceEnd', null);
+			} elseif (!array_key_exists('recurrenceInterval', $input) && !$task->getRecurrenceInterval()) {
+				$set('recurrenceInterval', 1);
+			}
+		}
+		if (array_key_exists('recurrenceInterval', $input) && $task->getRecurrence()) {
+			$set('recurrenceInterval', max(1, min(365, (int)$input['recurrenceInterval'])));
+		}
+		if (array_key_exists('recurrenceEnd', $input) && $task->getRecurrence()) {
+			$d = $input['recurrenceEnd'] ? substr((string)$input['recurrenceEnd'], 0, 10) : null;
+			if ($d !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+				throw new ValidationException('Date de fin de répétition invalide');
+			}
+			$set('recurrenceEnd', $d);
 		}
 		if (array_key_exists('color', $input)) {
 			$v = $input['color'] && preg_match('/^#[0-9a-fA-F]{6}$/', (string)$input['color']) ? (string)$input['color'] : null;
@@ -896,6 +934,20 @@ class TaskService {
 		$this->rollup($projectId);
 		$this->events->log($project, null, $userId, 'tasks_imported', ['count' => $created, 'source' => $source]);
 		return ['created' => $created, 'ids' => (object)$keyToId];
+	}
+
+	/**
+	 * Étiquettes de plusieurs tâches.
+	 *
+	 * @param int[] $taskIds
+	 * @return array<int, list<int>> tâche → identifiants d'étiquettes
+	 */
+	public function labelsOf(array $taskIds): array {
+		$labels = [];
+		foreach ($taskIds === [] ? [] : $this->taskLabelMapper->findByIn('task_id', $taskIds) as $tl) {
+			$labels[(int)$tl->getTaskId()][] = (int)$tl->getLabelId();
+		}
+		return $labels;
 	}
 
 	private function keyExists(array $items, string $key): bool {

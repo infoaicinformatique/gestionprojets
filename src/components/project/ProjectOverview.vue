@@ -80,6 +80,8 @@
 			</div>
 
 			<div class="gp-overview__grid">
+				<BaselineCard :project-id="project.id" />
+				<RiskCard :project-id="project.id" />
 				<ExpensesCard v-if="project.cospendUrl && store.config.cospendEnabled" :project="project" @changed="load" />
 				<MeetingsCard v-if="store.config.meetingsEnabled" :project="project" />
 				<RequestsCard v-if="project.formId && store.config.formsEnabled" :project-id="project.id" :form-url="project.formUrl || null" />
@@ -172,6 +174,8 @@ import ExpensesCard from './ExpensesCard.vue'
 import PollsCard from './PollsCard.vue'
 import MeetingsCard from './MeetingsCard.vue'
 import RequestsCard from './RequestsCard.vue'
+import BaselineCard from './BaselineCard.vue'
+import RiskCard from './RiskCard.vue'
 import PlacesCard from './PlacesCard.vue'
 import NewsCard from './NewsCard.vue'
 import { api } from '../../services/api.js'
@@ -181,7 +185,7 @@ import { formatDate, formatHours, formatMoney, todayISO } from '../../utils/date
 
 export default {
 	name: 'ProjectOverview',
-	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard, MeetingsCard, RequestsCard, PollsCard, PlacesCard, NewsCard },
+	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard, MeetingsCard, RequestsCard, BaselineCard, RiskCard, PollsCard, PlacesCard, NewsCard },
 	data() {
 		return { store, stats: null, events: [], today: todayISO() }
 	},

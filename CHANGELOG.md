@@ -1,5 +1,87 @@
 # Journal des modifications
 
+## 1.32.0 — 2026-11-26
+
+- **Interface en anglais** : 1 000 chaînes traduites (menus, vues, paramètres, notifications, flux d'activité,
+  libellés de statuts, priorités, risques…), selon la langue de chaque utilisateur ; l'interface française est
+  inchangée.
+- **Outils de traduction** : extraction des chaînes et vérification des traductions manquantes dans la CI.
+- **CI** : téléchargement de Nextcloud borné et répété en cas d'échec, archive mise en cache (une coupure du
+  serveur de téléchargement bloquait les tests de bout en bout).
+
+## 1.31.0 — 2026-11-26
+
+- **Import d'un planning** depuis MS Project (XML), Excel (.xlsx) ou CSV : hiérarchie, jalons, phases, dates,
+  avancement, priorité, charge, notes, dépendances et personnes affectées ; en-têtes reconnus en français et en
+  anglais.
+- **Export** du planning vers MS Project (XML) et Excel (.xlsx, dates au format date) — sans nouvelle dépendance.
+- **Vérification** : contrôle « Échanges » (exports, import MS Project avec hiérarchie et dépendance, import CSV).
+
+## 1.30.0 — 2026-11-26
+
+- **Boutons d'action dans les messageries** : sous les événements d'une tâche ouverte, « ✅ Terminer »,
+  « 🙋 Je m'en occupe » et « 📅 Reporter d'une semaine » — boutons interactifs signés dans Mattermost (réponse visible
+  de l'auteur du clic), boutons envoyant la commande `!projet` dans Rocket.Chat.
+- **Nouvelles commandes** (Talk `!`, Mattermost `/projet`, Rocket.Chat `!projet`) : `prendre 12` (s'affecter à la
+  tâche) et `reporter 12 [jours]` (décaler la tâche, une semaine par défaut).
+- **Vérification** : boutons Mattermost (signature falsifiée refusée, clic exécuté) et Rocket.Chat contrôlés.
+
+## 1.29.0 — 2026-11-26
+
+- **Comptes de messagerie** : correspondance explicite entre un compte Nextcloud et ses comptes Element / Matrix,
+  Mattermost et Rocket.Chat (paramètres personnels, et tableau pour les administrateurs), prioritaire sur le
+  rapprochement automatique ; formats contrôlés, un compte ne peut être relié qu'à un seul utilisateur.
+- **CI** : une nouvelle vérification annule la précédente sur la même branche ; script `ci.sh` : serveur arrêté
+  correctement à la fin, port déjà occupé détecté.
+- **Vérification** : contrôle « Comptes de messagerie ».
+
+## 1.28.0 — 2026-11-26
+
+- **Circuit de validation** : validateur par tâche ; « En revue » lui demande sa décision ; seul lui peut terminer
+  la tâche (approbation) ou la renvoyer « En cours » avec un motif (refus). Notifications, rubrique « À valider » de
+  « Mes tâches », ⏳ / 👎 dans la liste et le Kanban, historique et messageries.
+- **Vérification** : contrôle « Validation ».
+
+## 1.27.0 — 2026-11-26
+
+- **Tâches récurrentes** : répétition quotidienne, hebdomadaire, mensuelle ou annuelle (tous les *n*, jusqu'à une
+  date) ; à la clôture d'une occurrence, la suivante est créée (description, priorité, étiquettes, affectations,
+  liste de contrôle décochée, dates décalées, fin de mois respectée), quel que soit l'endroit où la tâche est terminée.
+- **Vérification** : contrôle « Tâches récurrentes ».
+
+## 1.26.0 — 2026-11-26
+
+- **Registre des risques** (onglet « Risques ») : probabilité × impact, criticité, responsable, réponse, plan
+  d'action, date de revue ; matrice 5 × 5 filtrante, synthèse, carte dans la vue d'ensemble ; tâche de traitement
+  créée en un clic ; risques survenus (problèmes).
+- **Notifications** : risque confié, revue à faire (tâche de fond quotidienne). **Messageries** : événements
+  « risque identifié », « risque critique » et « risque survenu » (les deux derniers publiés par défaut).
+- **Vérification** : contrôle « Risques » ; l'onglet est inclus dans le passage de l'interface.
+
+## 1.25.0 — 2026-11-26
+
+- **Planning de référence** : figer les dates des tâches (plusieurs plannings nommés, l'un servant de référence),
+  puis suivre les dérives en jours :
+  - Gantt : barre hachurée des dates de référence sous chaque tâche, pastille d'écart (« +6 j », « −2 j », « nouv. ») ;
+  - vue d'ensemble : écart de fin du projet, tâches en retard, jalons décalés, tâches ajoutées ou retirées, gestion
+    des plannings enregistrés ;
+  - portefeuille : écart de fin de chaque projet.
+- **Vérification** : contrôle « Planning de référence » (planning figé, tâche décalée de 3 jours → écart mesuré).
+
+## 1.24.0 — 2026-11-26
+
+- **Mises à jour en une commande** : chaque version est publiée automatiquement dans les releases GitHub (archive,
+  empreinte SHA-256, notes) avec le script `maj-gestionprojets-aio.sh` pour Nextcloud AIO : téléchargement, contrôle
+  de l'empreinte, sauvegarde, `occ upgrade`, retour en arrière (`--retour`), mise à jour automatique (`--auto`), ou
+  archive déjà copiée sur le serveur.
+- **Tests de bout en bout dans la CI** sur Nextcloud 30, 32 et 35 neufs : installation dans `custom_apps`,
+  applications de l'App Store, projet relié aux intégrations depuis l'interface, puis vérification complète
+  (`tests/integration/ci.sh`).
+- **Nextcloud 30**, corrections trouvées par ces tests :
+  - **Talk** : le bot n'était pas déclaré (Talk 20 n'accepte pas les bots d'application) ; il est désormais joint par
+    un webhook signé, et répond aux commandes comme sur les versions récentes ;
+  - **Photos** : les images déposées dans le dossier du projet n'étaient pas ajoutées à l'album.
+
 ## 1.23.0 — 2026-11-26
 
 - **Rocket.Chat** (nouvelle intégration, via un compte bot et son jeton d'accès personnel) :

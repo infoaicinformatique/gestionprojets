@@ -33,6 +33,7 @@ class MatrixService {
 	public const EVENTS = [
 		'project_status', 'member_added', 'task_created', 'task_status', 'task_rescheduled', 'task_assigned',
 		'task_deleted', 'form_submission', 'comment_added', 'attachment_added', 'time_logged', 'task_overdue', 'task_due',
+		'risk_created', 'risk_critical', 'risk_occurred', 'approval_requested', 'task_approved', 'task_rejected',
 	];
 
 	public function __construct(
@@ -44,6 +45,7 @@ class MatrixService {
 		private IURLGenerator $urlGenerator,
 		private IAppManager $appManager,
 		private LoggerInterface $logger,
+		private ChatAccountService $accounts,
 	) {
 	}
 
@@ -57,6 +59,11 @@ class MatrixService {
 	 * Identifiant Matrix d'un utilisateur Nextcloud selon le modèle configuré (ex. « @{uid}:exemple.fr »).
 	 */
 	public function matrixUserId(string $uid): string {
+		// Compte renseigné par l'utilisateur ou un administrateur : prioritaire sur le modèle
+		$linked = $this->accounts->externalFor($uid, 'matrix');
+		if ($linked !== null) {
+			return $linked;
+		}
 		$template = (string)$this->settings->get('matrix_user_template');
 		$local = strtolower(preg_replace('/[^a-zA-Z0-9._=\-\/]/', '_', $uid) ?? $uid);
 		return str_replace(['{uid}', '{UID}'], [$local, $uid], $template);
@@ -331,12 +338,27 @@ class MatrixService {
 				"La tâche $h est <b>en retard</b> (échéance le " . $e($date($task?->getEndDate())) . ')'],
 			'task_due' => ['⏰', "La tâche $t arrive à échéance le {$date($task?->getEndDate())}",
 				"La tâche $h arrive à échéance le <b>" . $e($date($task?->getEndDate())) . '</b>'],
+			'approval_requested' => ['📝', "$who demande la validation de $t à {$this->principals->getUserDisplayName((string)($details['approver'] ?? ''))}",
+				$e($who) . " demande la validation de $h à <b>" . $e($this->principals->getUserDisplayName((string)($details['approver'] ?? ''))) . '</b>'],
+			'task_approved' => ['👍', "$who a approuvé $t", $e($who) . " a <b>approuvé</b> $h"],
+			'task_rejected' => ['👎', "$who a refusé $t : " . ($details['comment'] ?? ''),
+				$e($who) . " a <b>refusé</b> $h :<blockquote>" . nl2br($e($details['comment'] ?? '')) . '</blockquote>'],
+			'risk_created' => ['⚠️', "$who a identifié le risque « {$details['riskTitle']} » (criticité {$this->riskLevel($details)})",
+				$e($who) . ' a identifié le risque <b>' . $e($details['riskTitle'] ?? '') . '</b> (criticité ' . $e($this->riskLevel($details)) . ')'],
+			'risk_critical' => ['🚨', "Risque critique : « {$details['riskTitle']} » (score {$details['score']}/25)",
+				'Risque <b>critique</b> : <b>' . $e($details['riskTitle'] ?? '') . '</b> (score ' . $e($details['score'] ?? '') . '/25)'],
+			'risk_occurred' => ['🔥', "$who signale que le risque « {$details['riskTitle']} » est survenu",
+				$e($who) . ' signale que le risque <b>' . $e($details['riskTitle'] ?? '') . '</b> est <b>survenu</b>'],
 			default => [null, '', ''],
 		};
 		if ($icon === null) {
 			return null;
 		}
 		return ['text' => "$icon $text", 'html' => "$icon $html"];
+	}
+
+	private function riskLevel(array $details): string {
+		return RiskService::LEVEL_LABELS[(string)($details['level'] ?? '')] ?? '';
 	}
 
 	/**

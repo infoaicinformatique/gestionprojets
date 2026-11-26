@@ -6,7 +6,9 @@ namespace OCA\GestionProjets\Service;
 
 use OCA\GestionProjets\Db\MemberMapper;
 use OCA\GestionProjets\Db\Project;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Node;
+use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -21,6 +23,7 @@ class PhotosService {
 		private SettingsService $settings,
 		private MemberMapper $memberMapper,
 		private LoggerInterface $logger,
+		private IDBConnection $db,
 	) {
 	}
 
@@ -47,6 +50,22 @@ class PhotosService {
 		return $album !== null ? (int)$album->getId() : null;
 	}
 
+	/**
+	 * Le fichier est-il déjà dans l'album ? Lu directement dans la table de Photos : AlbumMapper::getForAlbumIdAndFileId
+	 * ne renvoie null pour un fichier absent qu'à partir de Photos 4 (Nextcloud 31).
+	 */
+	private function inAlbum(int $albumId, int $fileId): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('file_id')->from('photos_albums_files')
+			->where($qb->expr()->eq('album_id', $qb->createNamedParameter($albumId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)))
+			->setMaxResults(1);
+		$result = $qb->executeQuery();
+		$found = $result->fetch() !== false;
+		$result->closeCursor();
+		return $found;
+	}
+
 	public function addToAlbum(Project $project, Node $node, string $owner): bool {
 		if (!self::isMedia((string)$node->getMimetype()) || $owner !== $project->getPhotosOwner()) {
 			return false;
@@ -57,7 +76,7 @@ class PhotosService {
 		}
 		try {
 			$albumId = $this->albumId($mapper, $project);
-			if ($albumId === null || $mapper->getForAlbumIdAndFileId($albumId, (int)$node->getId()) !== null) {
+			if ($albumId === null || $this->inAlbum($albumId, (int)$node->getId())) {
 				return false;
 			}
 			$mapper->addFile($albumId, (int)$node->getId(), $owner);

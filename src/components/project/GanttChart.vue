@@ -27,6 +27,15 @@
 			<NcCheckboxRadioSwitch :checked.sync="showDeps">
 				{{ t('gestionprojets', 'Dépendances') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch v-if="variance && variance.baseline" :checked.sync="showBaseline">
+				{{ t('gestionprojets', 'Référence « {name} »', { name: variance.baseline.name }) }}
+			</NcCheckboxRadioSwitch>
+			<NcButton v-if="canManage" type="tertiary" :disabled="freezing" @click="freezeBaseline">
+				<template #icon>
+					<PinIcon :size="20" />
+				</template>
+				{{ t('gestionprojets', 'Figer le planning…') }}
+			</NcButton>
 			<span class="spacer" />
 			<span v-if="canEdit" class="gp-muted gp-hint">
 				{{ t('gestionprojets', 'Glissez une barre pour la déplacer, ses bords pour la redimensionner, et le point ● pour créer une dépendance.') }}
@@ -67,6 +76,10 @@
 							</button>
 							<span v-else class="gp-collapse-spacer" />
 							<span class="gp-gantt__title" :title="row.task.title">{{ row.task.title }}</span>
+							<span v-if="showBaseline && slip(row.task)"
+								class="gp-slip"
+								:class="slip(row.task).cls"
+								:title="slip(row.task).title">{{ slip(row.task).label }}</span>
 						</span>
 						<span class="gp-gantt__left-dates gp-muted">{{ durationLabel(row.task) }}</span>
 					</div>
@@ -147,6 +160,18 @@
 								class="gp-gantt__link-draft" />
 						</svg>
 
+						<!-- Planning de référence : dates figées, sous chaque barre -->
+						<template v-if="showBaseline && variance && variance.baseline">
+							<template v-for="(row, i) in rows">
+								<div v-if="baselineBar(row.task)"
+									:key="'bl' + row.task.id"
+									class="gp-baseline-bar"
+									:class="{ 'gp-baseline-bar--milestone': row.task.type === 'milestone' }"
+									:style="baselineBarStyle(row.task, i)"
+									:title="slip(row.task) ? slip(row.task).title : ''" />
+							</template>
+						</template>
+
 						<!-- Barres -->
 						<template v-for="(row, i) in rows">
 							<div v-if="bar(row.task)"
@@ -216,6 +241,9 @@ import CalendarTodayIcon from 'vue-material-design-icons/CalendarToday.vue'
 import ChevronRightIcon from 'vue-material-design-icons/ChevronRight.vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
 import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
+import PinIcon from 'vue-material-design-icons/Pin.vue'
+import { showError, showSuccess } from '@nextcloud/dialogs'
+import { api, errorMessage } from '../../services/api.js'
 import TaskFormModal from '../TaskFormModal.vue'
 import { store, getters, actions } from '../../store/index.js'
 import { DEPENDENCY_TYPES, statusOf } from '../../utils/constants.js'
@@ -258,9 +286,15 @@ export default {
 			showForm: false,
 			formDefaults: {},
 			syncing: false,
+			variance: null,
+			showBaseline: true,
+			freezing: false,
 		}
 	},
 	computed: {
+		canManage() {
+			return getters.canManage() && !store.project?.archived
+		},
 		canEdit() {
 			return getters.canEdit()
 		},
@@ -432,7 +466,13 @@ export default {
 			return this.drag.task.title + ' : ' + formatDate(d.start) + ' → ' + formatDate(d.end)
 		},
 	},
+	watch: {
+		'store.revision'() {
+			this.loadVariance()
+		},
+	},
 	mounted() {
+		this.loadVariance()
 		this.$nextTick(this.scrollToToday)
 		window.addEventListener('mousemove', this.onMouseMove)
 		window.addEventListener('mouseup', this.onMouseUp)
@@ -442,6 +482,67 @@ export default {
 		window.removeEventListener('mouseup', this.onMouseUp)
 	},
 	methods: {
+		async loadVariance() {
+			if (!store.project) return
+			try {
+				this.variance = await api.baselineVariance(store.project.id)
+			} catch (e) {
+				this.variance = null
+			}
+		},
+		async freezeBaseline() {
+			const name = window.prompt(this.t('gestionprojets', 'Nom du planning de référence (ex. « Lancement », « Avenant n° 1 ») :'),
+				this.t('gestionprojets', 'Référence du {date}', { date: formatDate(todayISO()) }))
+			if (name === null) return
+			this.freezing = true
+			try {
+				await api.createBaseline(store.project.id, name)
+				await this.loadVariance()
+				this.showBaseline = true
+				showSuccess(this.t('gestionprojets', 'Planning figé : les écarts sont mesurés par rapport à cette référence'))
+			} catch (e) {
+				showError(errorMessage(e))
+			} finally {
+				this.freezing = false
+			}
+		},
+		/** Écart de fin de la tâche par rapport à la référence (badge et infobulle) */
+		slip(task) {
+			const v = this.variance?.tasks?.[task.id]
+			if (!v) return null
+			if (v.state === 'new') {
+				return { label: this.t('gestionprojets', 'nouv.'), cls: 'gp-slip--new', title: this.t('gestionprojets', 'Tâche ajoutée après le planning de référence') }
+			}
+			if (v.endDelta === null || v.endDelta === undefined) return null
+			const ref = this.t('gestionprojets', 'Référence : {start} → {end}', { start: formatDate(v.baselineStart), end: formatDate(v.baselineEnd) })
+			if (v.endDelta === 0) {
+				// À l'heure : pas de pastille (la barre de référence sous la barre suffit)
+				return null
+			}
+			const label = (v.endDelta > 0 ? '+' : '−') + Math.abs(v.endDelta) + ' j'
+			return {
+				label,
+				cls: v.endDelta > 0 ? 'gp-slip--late' : 'gp-slip--early',
+				title: ref + ' · ' + (v.endDelta > 0
+					? this.t('gestionprojets', 'fin {n} j plus tard que prévu', { n: v.endDelta })
+					: this.t('gestionprojets', 'fin {n} j plus tôt que prévu', { n: -v.endDelta })),
+			}
+		},
+		baselineBar(task) {
+			const v = this.variance?.tasks?.[task.id]
+			if (!v || !v.baselineStart || !v.baselineEnd) return null
+			return {
+				x: this.x(v.baselineStart),
+				w: Math.max(this.dayWidth, (toDay(v.baselineEnd) - toDay(v.baselineStart) + 1) * this.dayWidth),
+			}
+		},
+		baselineBarStyle(task, i) {
+			const b = this.baselineBar(task)
+			if (task.type === 'milestone') {
+				return { left: (b.x + this.dayWidth / 2 - 6) + 'px', top: (i * ROW_H + ROW_H / 2 - 6) + 'px' }
+			}
+			return { left: b.x + 'px', width: b.w + 'px', top: (i * ROW_H + ROW_H - 9) + 'px' }
+		},
 		x(date) {
 			return (toDay(date) - this.range.start) * this.dayWidth
 		},
@@ -1062,4 +1163,33 @@ export default {
 	width: 20px;
 	flex-shrink: 0;
 }
+.gp-baseline-bar {
+	position: absolute;
+	height: 5px;
+	border-radius: 3px;
+	background: repeating-linear-gradient(45deg, var(--color-text-maxcontrast) 0 3px, transparent 3px 6px);
+	border: 1px solid var(--color-text-maxcontrast);
+	opacity: .55;
+	pointer-events: auto;
+	z-index: 1;
+}
+.gp-baseline-bar--milestone {
+	width: 12px;
+	height: 12px;
+	transform: rotate(45deg);
+	background: transparent;
+	border: 2px dashed var(--color-text-maxcontrast);
+}
+.gp-slip {
+	flex-shrink: 0;
+	margin-left: 6px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill, 10px);
+	font-size: 11px;
+	line-height: 18px;
+	font-weight: 600;
+}
+.gp-slip--late { background: #c9302c; color: #fff; }
+.gp-slip--early { background: #2d7b41; color: #fff; }
+.gp-slip--new { background: var(--color-background-darker); color: var(--color-main-text); font-weight: 400; }
 </style>

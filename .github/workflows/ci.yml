@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Un nouveau commit sur la même branche annule la vérification précédente, devenue inutile
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   php:
     runs-on: ubuntu-latest
@@ -36,9 +41,61 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Traductions (avertissement si une chaîne n'est pas traduite)
+        run: python3 scripts/l10n_verifier.py
       - name: Archive installable
         run: make appstore
       - uses: actions/upload-artifact@v4
         with:
           name: gestionprojets-archive
           path: build/*.tar.gz
+
+  # Toutes les intégrations, de bout en bout, sur un Nextcloud neuf de chaque version prise en charge
+  # (application dans custom_apps comme sur Nextcloud AIO ; faux serveurs Mattermost et Rocket.Chat).
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        nextcloud: ['30', '32', '35']
+    name: integration (Nextcloud ${{ matrix.nextcloud }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sqlite3, pdo_sqlite, gd, zip, intl, mbstring, curl, xml, bcmath, gmp
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Playwright
+        run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Archive de Nextcloud (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/nc-cache
+          key: nextcloud-${{ matrix.nextcloud }}-${{ github.run_id }}
+          restore-keys: nextcloud-${{ matrix.nextcloud }}-
+      - name: Vérification complète
+        timeout-minutes: 25
+        env:
+          PYTHONUNBUFFERED: '1'
+          NC_CACHE: ~/nc-cache
+        run: tests/integration/ci.sh ${{ matrix.nextcloud }} "$RUNNER_TEMP/nextcloud-${{ matrix.nextcloud }}"
+      - name: Rapport et journaux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-nextcloud-${{ matrix.nextcloud }}
+          path: |
+            ${{ runner.temp }}/nextcloud-${{ matrix.nextcloud }}/rapport.json
+            ${{ runner.temp }}/nextcloud-${{ matrix.nextcloud }}/*.log
+            ${{ runner.temp }}/nextcloud-${{ matrix.nextcloud }}/data/nextcloud.log
+          if-no-files-found: ignore

@@ -40,6 +40,73 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Échanges avec MS Project et Excel
+- **Importer un planning (MS Project, Excel, CSV)…** (menu ⋯ du projet) :
+  - **MS Project** : fichier XML (dans MS Project, *Enregistrer sous → Format XML* ; ProjectLibre et GanttProject
+    savent aussi l'exporter) : tâches, phases (récapitulatives), jalons, hiérarchie, dates, avancement, priorité,
+    charge, notes, **dépendances** (fin-début, début-début, fin-fin, début-fin, avec décalage) et personnes affectées
+    (rapprochées par identifiant, e-mail ou nom) ;
+  - **Excel (.xlsx)** et **CSV** : première ligne d'en-têtes reconnue en français ou en anglais (Titre / Tâche / Nom,
+    Début, Fin / Échéance, Statut, Priorité, Responsable, Avancement, Charge, Niveau ou Parent, Jalon, Étiquettes,
+    Description) ; dates JJ/MM/AAAA, AAAA-MM-JJ ou dates Excel ; CSV séparé par point-virgule, virgule ou tabulation.
+- **Exporter vers MS Project (.xml)** : planning complet (hiérarchie, dates, durées, jalons, avancement, dépendances,
+  ressources), à ouvrir dans MS Project ou ProjectLibre.
+- **Exporter vers Excel (.xlsx)** : une ligne par tâche dans l'ordre du plan (n°, niveau, titre, type, statut,
+  priorité, dates au format date d'Excel, avancement, charge, responsables, parent, étiquettes, description).
+
+### Comptes de messagerie
+- Chacun peut renseigner ses comptes **Element / Matrix**, **Mattermost** et **Rocket.Chat** dans ses paramètres
+  personnels → Gestion de projets ; un administrateur peut les saisir pour tous (paramètres d'administration).
+- Ces comptes sont **prioritaires** sur le rapprochement automatique (modèle d'identifiant Matrix, même nom
+  d'utilisateur, même e-mail) : invitations dans les salons et canaux, et reconnaissance de l'auteur des commandes
+  `/projet` et `!projet`. Un même compte ne peut pas être relié à deux utilisateurs. Pour Rocket.Chat, le bot n'a
+  alors plus besoin de droits d'administration pour retrouver les membres.
+
+![Comptes de messagerie](docs/capture-comptes-messagerie.png)
+
+### Circuit de validation
+- Dans le détail d'une tâche, **Validateur** : la personne qui doit approuver la tâche avant sa clôture.
+- Passer la tâche **« En revue »** demande sa décision au validateur (notification, rubrique **« À valider »** de
+  « Mes tâches », ⏳ dans la liste et le Kanban). Tant qu'il n'a pas approuvé, personne d'autre ne peut la terminer.
+- **Approuver** termine la tâche ; **Refuser** exige un motif et la renvoie « En cours » (👎 et motif affichés).
+  Personnes affectées et auteur sont prévenus ; tout est tracé dans l'historique, et peut être publié dans les
+  messageries (événements « validation demandée », « tâche approuvée », « tâche refusée »).
+
+![Validation d'une tâche](docs/capture-validation.png)
+
+### Tâches récurrentes
+- Dans le détail d'une tâche, **Répéter** : chaque jour, semaine, mois ou année, tous les *n*, jusqu'à une date
+  facultative. Les tâches récurrentes sont marquées 🔁 dans la liste et le Kanban.
+- Quand une occurrence est **terminée** (dans l'application, depuis Deck, Tâches, Talk `!fait`, Tables…),
+  l'occurrence suivante est créée avec la même description, priorité, charge, étiquettes et affectations, sa liste de
+  contrôle décochée et ses dates décalées (durée conservée ; une échéance au 31 revient au 31, ou au dernier jour
+  des mois plus courts). Rouvrir puis terminer à nouveau ne crée pas de doublon.
+
+### Registre des risques
+- Onglet **Risques** : chaque risque a une catégorie, une **probabilité** et un **impact** (1 à 5), d'où sa
+  **criticité** (faible, moyenne, élevée, critique au-delà de 15/25), un responsable, une réponse (éviter, réduire,
+  transférer, accepter), un plan d'action et une date de revue.
+- **Matrice 5 × 5** des risques ouverts (un clic sur une case filtre le registre) et synthèse par criticité ;
+  carte « Risques » dans la vue d'ensemble.
+- **Tâche de traitement** créée en un clic depuis le risque, affectée à son responsable (le risque passe « en
+  traitement »). Un risque **survenu** devient un problème suivi dans le registre.
+- Le responsable est **prévenu** quand on lui confie un risque et le jour de la revue ; un risque **critique** ou
+  **survenu** peut être publié dans Talk, Element, Mattermost et Rocket.Chat (événements choisis par l'administrateur).
+
+![Registre des risques](docs/capture-registre-risques.png)
+
+### Planning de référence et écarts
+- **Figer le planning** (Gantt ou vue d'ensemble, gestionnaires) : les dates de toutes les tâches sont enregistrées
+  sous un nom (« Lancement », « Avenant n° 1 »…). Plusieurs plannings peuvent être gardés ; l'un d'eux sert de
+  référence.
+- **Gantt** : sous chaque barre, la barre hachurée des dates de référence ; à côté du titre, l'écart de fin en jours
+  (« +6 j » en rouge, « −2 j » en vert, « nouv. » pour une tâche ajoutée depuis).
+- **Vue d'ensemble** : écart de fin du projet, tâches en retard, jalons décalés (dates de référence → actuelles),
+  tâches ajoutées ou retirées ; choix de la référence et suppression des anciens plannings.
+- **Portefeuille** : écart de fin de chaque projet par rapport à sa référence (« 📌 +12 j »).
+
+![Planning de référence dans le Gantt](docs/capture-planning-reference-gantt.png)
+
 ### Ressources, temps et coûts
 - Ressources de type **personne** (compte Nextcloud), **matériel** ou **prestataire externe**
 - Capacité journalière, taux horaire, couleur, activation
@@ -567,8 +634,15 @@ le projet (compte Nextcloud rapproché comme ci-dessus).
 | `/projet statut` | avancement réel et prévu, retards, tâches bloquées | dans le canal |
 | `/projet échéances` | retards et échéances des 14 prochains jours | dans le canal |
 | `/projet fait 12` ou `/projet fait maquettes` | termine la tâche | dans le canal |
+| `/projet prendre 12` | vous affecte à la tâche (en plus des personnes déjà affectées) | dans le canal |
+| `/projet reporter 12` ou `/projet reporter 12 3` | décale la tâche d'une semaine, ou du nombre de jours indiqué | dans le canal |
 | `/projet mes-tâches` | vos tâches ouvertes dans le projet | pour vous seul |
 | `/projet aide` | liste des commandes | pour vous seul |
+
+**Boutons d'action** : sous chaque événement d'une tâche ouverte (tâche créée, affectée, à échéance, en retard,
+replanifiée, refusée, nouvelle demande), les boutons **✅ Terminer**, **🙋 Je m'en occupe** et **📅 Reporter d'une
+semaine** agissent directement, avec les droits de la personne qui clique (réponse visible d'elle seule). Les boutons
+sont signés : un bouton fabriqué ou modifié est refusé.
 
 ### Configuration
 1. Dans Mattermost, *Console système → Intégrations → Comptes bot* : créer un bot (par exemple `gestionprojets`),
@@ -600,6 +674,8 @@ Un compte bot Rocket.Chat relie chaque projet à un **salon privé**, comme pour
   `!projet fait 12`, `!projet échéances`, `!projet mes-tâches`, `!projet aide`), exécutées avec les droits de
   l'auteur. Rocket.Chat n'ayant pas de commandes slash personnalisées, elle passe par un **webhook sortant** ; la
   réponse est publiée dans le salon par le bot. Les messages des bots ne déclenchent jamais de réponse.
+- **Boutons d'action** sous les événements des tâches ouvertes (✅ Terminer, 🙋 Je m'en occupe, 📅 Reporter d'une
+  semaine) : chacun envoie la commande `!projet` correspondante dans le salon (webhook `!projet` requis).
 
 ### Configuration
 1. Dans Rocket.Chat, *Administration → Utilisateurs* : créer un compte pour le bot (par exemple `gestionprojets`,
@@ -615,12 +691,40 @@ Un compte bot Rocket.Chat relie chaque projet à un **salon privé**, comme pour
    (`https://cloud…/index.php/apps/gestionprojets/api/v1/rocketchat/webhook`), publier en tant que le bot ; copier
    le **jeton** du webhook dans le champ « Jeton du webhook !projet ». Sans ce jeton, la commande est refusée.
 
+## Langues
+L'interface est rédigée en français et traduite en **anglais** (`l10n/en.json`, `l10n/en_GB.json`) : menus, vues,
+paramètres, notifications et flux d'activité suivent la langue de chaque utilisateur. Les contenus saisis (titres,
+descriptions, commentaires) ne sont pas traduits, ni pour l'instant les messages des bots et les textes de
+l'historique interne du projet.
+
+- `python3 scripts/l10n_extraire.py . chaines.json` : extrait toutes les chaînes à traduire ;
+- `python3 scripts/l10n_verifier.py` : liste celles qui n'ont pas encore de traduction (avertissement dans la CI).
+
 ## Prérequis
 - Nextcloud **30 à 35**
 - PHP **8.1** ou plus récent
 - Recommandé : applications Activité et Notifications activées ; Talk pour les conversations de projet
 
 ## Installation
+
+### Nextcloud AIO : installation et mises à jour en une commande
+Chaque version est publiée dans les [releases GitHub](https://github.com/infoaicinformatique/gestionprojets/releases)
+avec son archive, son empreinte SHA-256 et le script `maj-gestionprojets-aio.sh`. En root, sur la machine qui
+héberge Docker :
+
+```bash
+wget -O maj-gestionprojets-aio.sh https://github.com/infoaicinformatique/gestionprojets/releases/latest/download/maj-gestionprojets-aio.sh && chmod +x maj-gestionprojets-aio.sh
+sudo ./maj-gestionprojets-aio.sh
+```
+
+Le script télécharge la dernière version, vérifie son empreinte, sauvegarde la version en place
+(`/var/backups/gestionprojets`, 5 dernières), l'installe dans `custom_apps` et lance `occ upgrade`. Autres usages :
+- `sudo ./maj-gestionprojets-aio.sh 1.24.0` : une version précise ;
+- `sudo ./maj-gestionprojets-aio.sh gestionprojets-1.24.0.tar.gz` : une archive déjà copiée sur le serveur ;
+- `sudo ./maj-gestionprojets-aio.sh --retour` : retour à la version d'avant ;
+- `sudo ./maj-gestionprojets-aio.sh --auto 03:00` : mise à jour automatique chaque nuit (`--auto-retrait` pour
+  l'arrêter) ;
+- `-c NOM` : autre nom de conteneur que `nextcloud-aio-nextcloud`.
 
 ### Depuis une archive
 1. Récupérer l'archive `gestionprojets-x.y.z.tar.gz` (artefact « gestionprojets-archive » de la CI GitHub,
@@ -652,6 +756,10 @@ sudo -u www-data php ../../occ app:enable gestionprojets
 - activation de Talk.
 
 ## Vérifier toutes les intégrations
+
+La CI GitHub lance cette vérification complète à chaque PR sur un Nextcloud **30, 32 et 35** neuf, l'application
+installée dans `custom_apps` comme sur Nextcloud AIO (`tests/integration/ci.sh`, rapport en artefact). Pour la même
+vérification en local : `tests/integration/ci.sh 35 /tmp/gp-ci` (après `npm run build`, avec PHP, Node et Playwright).
 
 Un script contrôle **toutes les intégrations en une seule passe** sur une instance de test (jamais en production :
 il crée puis supprime une tâche de contrôle, des fichiers, une note, une carte Deck, une ligne Tables, une réponse au

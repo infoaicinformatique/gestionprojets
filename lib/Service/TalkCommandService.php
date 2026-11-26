@@ -7,6 +7,7 @@ namespace OCA\GestionProjets\Service;
 use OCA\GestionProjets\Db\MemberMapper;
 use OCA\GestionProjets\Db\Project;
 use OCA\GestionProjets\Db\ProjectMapper;
+use OCA\GestionProjets\Db\Task;
 use OCA\GestionProjets\Db\TaskMapper;
 use OCA\GestionProjets\Exception\ForbiddenException;
 use OCA\GestionProjets\Exception\NotFoundException;
@@ -36,6 +37,8 @@ class TalkCommandService {
 		. "• `!statut` : avancement, retards et prochaines échéances du projet\n"
 		. "• `!mes-tâches` : vos tâches ouvertes dans ce projet, avec leur numéro\n"
 		. "• `!fait 12` ou `!fait maquettes` : termine la tâche n° 12, ou celle dont le titre contient « maquettes »\n"
+		. "• `!prendre 12` : vous affecte à la tâche n° 12 (en plus des personnes déjà affectées)\n"
+		. "• `!reporter 12` ou `!reporter 12 3` : décale la tâche d'une semaine (ou du nombre de jours indiqué)\n"
 		. "• `!échéances` : tâches en retard et échéances des 14 prochains jours\n"
 		. "• `!réunion Point d'avancement 05/12 14h30 45min` : planifie une réunion de l'équipe dans cette conversation (invitations envoyées)\n"
 		. '• `!aide` : cette aide';
@@ -98,6 +101,8 @@ class TalkCommandService {
 				'statut', 'status', 'avancement' => $this->status($project, $userId),
 				'mes-tâches', 'mes-taches', 'mestaches', 'mestâches' => $this->myTasks($project, $userId),
 				'fait', 'terminé', 'termine', 'terminée', 'done' => $this->complete($project, $userId, $args),
+				'prendre', 'take', 'moi' => $this->take($project, $userId, $args),
+				'reporter', 'report', 'décaler', 'decaler', 'postpone' => $this->postpone($project, $userId, $args),
 				'échéances', 'echeances', 'échéance', 'echeance', 'planning' => $this->deadlines($project, $userId),
 				'réunion', 'reunion', 'meeting' => $this->meeting($project, $userId, $args),
 				'aide', 'help', 'gp' => self::HELP,
@@ -238,6 +243,87 @@ class TalkCommandService {
 			$lines[] = '… et ' . (count($mine) - 10) . ' autre(s)';
 		}
 		return implode("\n", $lines);
+	}
+
+	/**
+	 * Tâche ouverte désignée par son numéro ou un extrait de son titre ; sinon, message pour l'utilisateur.
+	 */
+	private function openTask(Project $project, string $args, string $command): Task|string {
+		$args = trim($args);
+		if ($args === '') {
+			throw new ValidationException('Indiquez la tâche : `!' . $command . ' 12` ou `!' . $command . ' maquettes` (numéros affichés par `!mes-tâches`)');
+		}
+		$open = array_values(array_filter($this->taskMapper->findByProject((int)$project->getId()),
+			static fn ($t) => !in_array($t->getStatus(), ['done', 'cancelled'], true) && $t->getType() !== 'phase'));
+		$matches = self::findTasks($open, $args);
+		if ($matches === []) {
+			return '🔍 Aucune tâche ouverte ne correspond à « ' . $args . ' ».';
+		}
+		if (count($matches) > 1) {
+			$lines = ['Plusieurs tâches correspondent, précisez le numéro :'];
+			foreach (array_slice($matches, 0, 8) as $t) {
+				$lines[] = '• `!' . $command . ' ' . $t->getId() . '` ' . $t->getTitle();
+			}
+			return implode("\n", $lines);
+		}
+		return $matches[0];
+	}
+
+	/** Exécute une modification de tâche sans que le bot Talk ne la republie dans la conversation */
+	private function quietly(Project $project, callable $fn): mixed {
+		$this->talk->mute($project->getTalkToken());
+		try {
+			return $fn();
+		} finally {
+			$this->talk->mute(null);
+		}
+	}
+
+	private function take(Project $project, string $userId, string $args): string {
+		$task = $this->openTask($project, $args, 'prendre');
+		if (is_string($task)) {
+			return $task;
+		}
+		$detail = $this->tasks->getDetail((int)$task->getId(), $userId);
+		$items = array_map(static fn ($a) => ['resourceId' => $a['resourceId'], 'allocation' => $a['allocation']], $detail['assignees'] ?? []);
+		foreach ($detail['assignees'] ?? [] as $a) {
+			if (($a['resource']['userId'] ?? null) === $userId) {
+				return 'ℹ️ Vous êtes déjà affecté(e) à **' . $task->getTitle() . '**.';
+			}
+		}
+		$items[] = ['userId' => $userId];
+		$this->quietly($project, fn () => $this->tasks->update((int)$task->getId(), $userId, ['assignees' => $items]));
+		return '🙋 ' . $this->principals->getUserDisplayName($userId) . ' s\'occupe de **' . $task->getTitle() . '**' . "\n" . $this->taskUrl($project, (int)$task->getId());
+	}
+
+	/**
+	 * « 12 », « 12 3 », « maquettes 10 » : tâche et nombre de jours (7 par défaut, de 1 à 365).
+	 *
+	 * @return array{0: string, 1: int}
+	 */
+	public static function parsePostpone(string $args): array {
+		$args = trim($args);
+		if (preg_match('/^(.+?)\s+(\d{1,3})\s*(?:j|jours?)?$/u', $args, $m)) {
+			return [trim($m[1]), max(1, min(365, (int)$m[2]))];
+		}
+		return [$args, 7];
+	}
+
+	private function postpone(Project $project, string $userId, string $args): string {
+		[$query, $days] = self::parsePostpone($args);
+		$task = $this->openTask($project, $query, 'reporter');
+		if (is_string($task)) {
+			return $task;
+		}
+		if (!$task->getEndDate() && !$task->getStartDate()) {
+			return 'ℹ️ **' . $task->getTitle() . '** n\'a pas de date : rien à reporter.';
+		}
+		$shift = static fn (?string $d) => $d ? (new \DateTimeImmutable($d))->modify('+' . $days . ' day')->format('Y-m-d') : null;
+		$input = array_filter(['startDate' => $shift($task->getStartDate()), 'endDate' => $shift($task->getEndDate())], static fn ($v) => $v !== null);
+		$this->quietly($project, fn () => $this->tasks->update((int)$task->getId(), $userId, $input));
+		$end = $input['endDate'] ?? $input['startDate'];
+		return '📅 **' . $task->getTitle() . '** reportée de ' . $days . ' jour' . ($days > 1 ? 's' : '') . ' (échéance le '
+			. date('d/m/Y', (int)strtotime($end)) . ')' . "\n" . $this->taskUrl($project, (int)$task->getId());
 	}
 
 	private function complete(Project $project, string $userId, string $args): string {

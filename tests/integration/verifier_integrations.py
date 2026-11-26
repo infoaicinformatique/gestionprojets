@@ -360,6 +360,26 @@ class Verifier:
                                           for line in open(self.args.mattermost_log, encoding='utf-8', errors='replace')))
             assert found, 'aucune publication dans le canal pour la tâche de contrôle'
             done.append('événement publié dans le canal')
+            posts = [json.loads(line) for line in open(self.args.mattermost_log, encoding='utf-8', errors='replace')
+                     if self.tag in line and channel in line]
+            actions = [a for p in posts for att in (p.get('props') or {}).get('attachments', []) for a in att.get('actions', [])]
+            assert actions, 'message de la tâche sans boutons d\'action'
+            if self.args.mattermost_url and self.args.mattermost_token:
+                mm = Client(self.args.mattermost_url, 'x:x')
+                mm.auth = 'Bearer ' + self.args.mattermost_token
+                clicker = mm.call('GET', '/api/v4/users/username/%s' % urllib.parse.quote(self.b.user.lower()))
+                take = next(a for a in actions if a['integration']['context']['action'] == 'take')
+                anon = Client(self.args.url, 'x:x')
+                anon.auth = None
+                forged = dict(take['integration']['context'], sig='0' * 64)
+                status, _ = anon.call('POST', APP + '/mattermost/action', {'context': forged, 'user_id': clicker['id'], 'channel_id': channel},
+                                      raw=True, ok=None)
+                assert status == 401, 'bouton à signature falsifiée accepté (HTTP %s)' % status
+                res = anon.call('POST', APP + '/mattermost/action', {'context': take['integration']['context'], 'user_id': clicker['id'],
+                                                                     'channel_id': channel})
+                text = res.get('ephemeral_text', '')
+                assert 'occupe' in text or 'déjà affecté' in text, 'réponse au bouton : %s' % res
+                done.append('bouton « Je m\'en occupe » (signature contrôlée)')
         if self.args.mattermost_url and self.args.mattermost_token and self.args.mattermost_command_token:
             mm = Client(self.args.mattermost_url, 'x:x')
             mm.auth = 'Bearer ' + self.args.mattermost_token
@@ -389,6 +409,12 @@ class Verifier:
                                           for line in open(self.args.rocketchat_log, encoding='utf-8', errors='replace')))
             assert found, 'aucune publication dans le salon pour la tâche de contrôle'
             done.append('événement publié dans le salon')
+            msgs = [a['msg'] for line in open(self.args.rocketchat_log, encoding='utf-8', errors='replace') if self.tag in line and room in line
+                    for att in json.loads(line).get('attachments', []) for a in att.get('actions', [])]
+            if self.args.rocketchat_webhook_token or msgs:
+                t = self.task or self._no_task()
+                assert '!projet fait %d' % t['id'] in msgs, 'boutons de la tâche absents : %s' % msgs[:3]
+                done.append('boutons !projet')
         if self.args.rocketchat_url and self.args.rocketchat_user_id and self.args.rocketchat_token and self.args.rocketchat_webhook_token:
             rc = Client(self.args.rocketchat_url, 'x:x')
             rc.auth = None
@@ -502,9 +528,9 @@ class Verifier:
     def c_collectives(self):
         self.need('collectiveId', 'collectif')
         res = self.a.app('POST', '/projects/%d/collective/status-page' % self.pid)
-        # Dossier des collectifs dans les fichiers de l'utilisateur : nom selon sa langue
+        # Dossier des collectifs : nom selon la langue, caché à partir de Collectives 4
         folders = []
-        for root in ('/.Collectifs/', '/.Collectives/'):
+        for root in ('/.Collectifs/', '/.Collectives/', '/Collectifs/', '/Collectives/'):
             status, xml = self.a.dav('PROPFIND', self.a.webdav_path(root), headers={'Depth': '1'}, ok=(207, 404))
             if status == 207:
                 folders += [urllib.parse.unquote(h) for h in re.findall(r'<d:href>([^<]*)</d:href>', xml)][1:]
@@ -543,6 +569,133 @@ class Verifier:
             raise Skip('application News absente')
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
+
+    def upload(self, path, field, filename, data, mime):
+        boundary = 'gp' + uuid.uuid4().hex
+        body = ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n'
+                % (boundary, field, filename, mime)).encode() + data + ('\r\n--%s--\r\n' % boundary).encode()
+        return self.a.call('POST', APP + path, body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+
+    def c_exchange(self):
+        import io
+        import zipfile
+        t = self.task or self._no_task()
+        st, xml = self.a.call('GET', APP + '/projects/%d/export?format=msproject' % self.pid, raw=True)
+        assert '<Project' in xml and t['title'] in xml, 'export MS Project sans la tâche de contrôle'
+        url = self.a.base + APP + '/projects/%d/export?format=xlsx' % self.pid
+        req = urllib.request.Request(url, headers={'Authorization': self.a.auth, 'OCS-APIRequest': 'true'})
+        with self.a.opener.open(req, timeout=60) as r:
+            data = r.read()
+        sheet = zipfile.ZipFile(io.BytesIO(data)).read('xl/worksheets/sheet1.xml').decode('utf-8')
+        assert t['title'].replace('&', '&amp;') in sheet, 'export Excel sans la tâche de contrôle'
+        msp = ('<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Tasks>'
+               '<Task><UID>1</UID><Name>%(tag)s Lot importé</Name><OutlineLevel>1</OutlineLevel><Summary>1</Summary>'
+               '<Start>2027-03-01T08:00:00</Start><Finish>2027-03-12T17:00:00</Finish></Task>'
+               '<Task><UID>2</UID><Name>%(tag)s Étape A</Name><OutlineLevel>2</OutlineLevel>'
+               '<Start>2027-03-01T08:00:00</Start><Finish>2027-03-05T17:00:00</Finish></Task>'
+               '<Task><UID>3</UID><Name>%(tag)s Étape B</Name><OutlineLevel>2</OutlineLevel>'
+               '<Start>2027-03-08T08:00:00</Start><Finish>2027-03-12T17:00:00</Finish>'
+               '<PredecessorLink><PredecessorUID>2</PredecessorUID><Type>1</Type></PredecessorLink></Task>'
+               '</Tasks></Project>') % {'tag': self.tag}
+        res = self.upload('/projects/%d/import/file' % self.pid, 'file', 'plan.xml', msp.encode('utf-8'), 'application/xml')
+        imported = [x for x in self.tasks() if x['title'].startswith(self.tag) and ('Étape' in x['title'] or 'Lot importé' in x['title'])]
+        for x in imported:
+            self.cleanup.append(('task', x['id']))
+        assert res.get('format') == 'msproject' and res.get('created') == 3 and res.get('dependencies') == 1, 'import MS Project : %s' % res
+        lot = next(x for x in imported if 'Lot' in x['title'])
+        assert all(x['parentId'] == lot['id'] for x in imported if 'Étape' in x['title']), 'hiérarchie MS Project perdue'
+        csv = ('Tâche;Échéance;Statut\n%s Ligne CSV;15/03/2027;En cours\n' % self.tag).encode('utf-8')
+        res2 = self.upload('/projects/%d/import/file' % self.pid, 'file', 'plan.csv', csv, 'text/csv')
+        for x in self.tasks():
+            if x['title'] == '%s Ligne CSV' % self.tag:
+                self.cleanup.append(('task', x['id']))
+                assert x['endDate'] == '2027-03-15' and x['status'] == 'in_progress', 'ligne CSV mal lue : %s / %s' % (x['endDate'], x['status'])
+        assert res2.get('created') == 1, 'import CSV : %s' % res2
+        return 'exports MS Project et Excel ; import MS Project (3 tâches, hiérarchie, 1 dépendance) et CSV'
+
+    def c_chat_accounts(self):
+        before = self.b.app('GET', '/me/chat-accounts') or {}
+        st, _ = self.b.call('PUT', APP + '/me/chat-accounts', {'matrix': 'pas-un-identifiant'}, raw=True, ok=None)
+        assert st == 400, 'identifiant Matrix invalide accepté (HTTP %s)' % st
+        saved = self.b.app('PUT', '/me/chat-accounts', {'matrix': '@verif-%s:exemple.fr' % self.tag[7:13], 'mattermost': '@Verif.Bob'})
+        try:
+            assert saved.get('mattermost') == 'verif.bob', 'nom Mattermost non normalisé : %s' % saved.get('mattermost')
+            st, _ = self.a.call('PUT', APP + '/me/chat-accounts', {'mattermost': 'verif.bob'}, raw=True, ok=None)
+            assert st == 400, 'même compte Mattermost accepté pour deux utilisateurs (HTTP %s)' % st
+        finally:
+            self.b.app('PUT', '/me/chat-accounts', {k: before.get(k) for k in ('matrix', 'mattermost', 'rocketchat')})
+        return 'comptes enregistrés et normalisés, format contrôlé, doublon refusé'
+
+    def c_approval(self):
+        approver = self.b.user
+        t = self.new_task('Livrable à valider', startDate=str(date.today()), endDate=str(date.today() + timedelta(days=3)))
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'approver': approver})
+        status, _ = self.a.call('PUT', APP + '/tasks/%d' % t['id'], {'status': 'done'}, raw=True, ok=None)
+        assert status == 403, 'tâche terminée sans validation (HTTP %s)' % status
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+        assert any(x['id'] == t['id'] for x in self.b.app('GET', '/approvals')), 'tâche absente des validations du validateur'
+        st, _ = self.b.call('POST', APP + '/tasks/%d/approval' % t['id'], {'decision': 'reject'}, raw=True, ok=None)
+        assert st == 400, 'refus sans motif accepté (HTTP %s)' % st
+        r = self.b.app('POST', '/tasks/%d/approval' % t['id'], {'decision': 'reject', 'comment': 'Logo à corriger'})
+        assert r['status'] == 'in_progress' and r['approvalStatus'] == 'rejected', 'refus : %s / %s' % (r['status'], r['approvalStatus'])
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+        ok = self.b.app('POST', '/tasks/%d/approval' % t['id'], {'decision': 'approve'})
+        assert ok['status'] == 'done' and ok['approvalStatus'] == 'approved', 'approbation : %s / %s' % (ok['status'], ok['approvalStatus'])
+        return 'clôture refusée sans validation, refus motivé → en cours, approbation → terminée'
+
+    def c_recurrence(self):
+        t = self.new_task('Contrôle mensuel', startDate='2027-01-29', endDate='2027-01-31', recurrence='monthly')
+        self.a.app('POST', '/tasks/%d/checklist' % t['id'], {'title': 'Point 1'})
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+        done = self.a.app('GET', '/tasks/%d' % t['id'])
+        nid = done.get('recurrenceNextId')
+        assert nid, 'occurrence suivante non créée'
+        self.cleanup.append(('task', nid))
+        nxt = self.a.app('GET', '/tasks/%d' % nid)
+        assert (nxt['startDate'], nxt['endDate']) == ('2027-02-26', '2027-02-28'), \
+            'dates de l\'occurrence suivante : %s → %s' % (nxt['startDate'], nxt['endDate'])
+        items = nxt.get('checklistItems') or []
+        assert [i['title'] for i in items] == ['Point 1'] and not items[0]['done'], 'liste de contrôle non recopiée décochée'
+        again = self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'todo'})
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+        assert self.a.app('GET', '/tasks/%d' % t['id'])['recurrenceNextId'] == nid, 'occurrence créée deux fois'
+        return 'terminée → occurrence du 26/02 au 28/02 (fin de mois), liste de contrôle recopiée, pas de doublon'
+
+    def c_risks(self):
+        member = self.b.user
+        r = self.a.app('POST', '/projects/%d/risks' % self.pid, {
+            'title': '%s Risque de contrôle' % self.tag, 'category': 'schedule', 'probability': 4, 'impact': 4,
+            'owner': member, 'reviewDate': str(date.today()), 'strategy': 'reduce', 'actionPlan': 'Plan de contrôle'})
+        self.cleanup.append(('risk', r['id']))
+        assert r['score'] == 16 and r['level'] == 'critical', 'criticité attendue 16 (critique), obtenue %s' % r.get('score')
+        notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                      if self.tag in json.dumps(n, ensure_ascii=False)])
+        task = self.a.app('POST', '/risks/%d/task' % r['id'])
+        self.cleanup.append(('task', task['taskId']))
+        assert task['status'] == 'mitigating', 'risque non passé « en traitement » avec sa tâche'
+        occurred = self.a.app('PUT', '/risks/%d' % r['id'], {'status': 'occurred'})
+        assert occurred['status'] == 'occurred'
+        reg = self.a.app('GET', '/projects/%d/risks' % self.pid)
+        assert any(x['id'] == r['id'] for x in reg['risks']), 'risque absent du registre'
+        assert reg['occurred'] >= 1, 'risque survenu non compté'
+        return 'risque critique (16) → %s, tâche de traitement, survenu compté' % (
+            'responsable prévenu' if notified else 'notification non vue')
+
+    def c_baseline(self):
+        t = self.task or self._no_task()
+        before = self.a.app('GET', '/projects/%d/baselines' % self.pid)
+        res = self.a.app('POST', '/projects/%d/baselines' % self.pid, {'name': '%s Référence' % self.tag})
+        bid = res['referenceId']
+        self.cleanup.append(('baseline', (self.pid, bid, before.get('referenceId'))))
+        current = self.a.app('GET', '/tasks/%d' % t['id'])
+        end = date.fromisoformat(current['endDate'][:10])
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'endDate': str(end + timedelta(days=3))})
+        v = self.a.app('GET', '/projects/%d/baseline/variance' % self.pid)
+        delta = v['tasks'].get(str(t['id']), {}).get('endDelta')
+        assert delta == 3, 'écart attendu +3 j, obtenu %s' % delta
+        assert v['summary']['late'] >= 1, 'tâche décalée non comptée en retard'
+        return 'planning figé (%d tâches), tâche décalée → +3 j, %d tâche(s) en retard' % (
+            next(b['tasks'] for b in res['baselines'] if b['id'] == bid), v['summary']['late'])
 
     def c_workload(self):
         res = self.a.app('GET', '/resources/workload')
@@ -632,6 +785,12 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Échanges', 'Import et export MS Project, Excel, CSV', self.c_exchange),
+            ('Comptes de messagerie', 'Correspondance des comptes', self.c_chat_accounts),
+            ('Validation', 'Circuit d\'approbation des tâches', self.c_approval),
+            ('Tâches récurrentes', 'Occurrence suivante à la clôture', self.c_recurrence),
+            ('Risques', 'Registre, criticité, traitement', self.c_risks),
+            ('Planning de référence', 'Écarts au planning figé', self.c_baseline),
             ('Ressources', 'Plan de charge', self.c_workload),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
         ]
@@ -658,6 +817,13 @@ class Verifier:
                     self.a.call('DELETE', '/index.php/apps/notes/api/v1/notes/%d' % ref, ok=None)
                 elif kind == 'card':
                     self.a.call('DELETE', '/index.php/apps/deck/api/v1.0/boards/%d/stacks/%d/cards/%d' % ref, ok=None)
+                elif kind == 'risk':
+                    self.a.app('DELETE', '/risks/%d' % ref, ok=None)
+                elif kind == 'baseline':
+                    pid, bid, previous = ref
+                    self.a.app('DELETE', '/projects/%d/baselines/%d' % (pid, bid), ok=None)
+                    if previous:
+                        self.a.app('PUT', '/projects/%d/baseline' % pid, {'baselineId': previous}, ok=None)
                 elif kind == 'row':
                     self.a.call('DELETE', '/index.php/apps/tables/api/1/rows/%d' % ref, ok=None)
             except Exception:  # noqa: BLE001 — nettoyage au mieux

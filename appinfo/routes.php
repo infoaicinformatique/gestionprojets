@@ -50,10 +50,33 @@ return [
 		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
 		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
 		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
+		['name' => 'mattermost#action', 'url' => '/api/v1/mattermost/action', 'verb' => 'POST'],
+		// Comptes de messagerie (Element, Mattermost, Rocket.Chat)
+		['name' => 'chat_account#mine', 'url' => '/api/v1/me/chat-accounts', 'verb' => 'GET'],
+		['name' => 'chat_account#saveMine', 'url' => '/api/v1/me/chat-accounts', 'verb' => 'PUT'],
+		['name' => 'chat_account#index', 'url' => '/api/v1/admin/chat-accounts', 'verb' => 'GET'],
+		['name' => 'chat_account#save', 'url' => '/api/v1/admin/chat-accounts/{userId}', 'verb' => 'PUT'],
+		// Circuit de validation des tâches
+		['name' => 'approval#decide', 'url' => '/api/v1/tasks/{taskId}/approval', 'verb' => 'POST'],
+		['name' => 'approval#pending', 'url' => '/api/v1/approvals', 'verb' => 'GET'],
+		// Registre des risques
+		['name' => 'risk#index', 'url' => '/api/v1/projects/{id}/risks', 'verb' => 'GET'],
+		['name' => 'risk#create', 'url' => '/api/v1/projects/{id}/risks', 'verb' => 'POST'],
+		['name' => 'risk#update', 'url' => '/api/v1/risks/{riskId}', 'verb' => 'PUT'],
+		['name' => 'risk#destroy', 'url' => '/api/v1/risks/{riskId}', 'verb' => 'DELETE'],
+		['name' => 'risk#mitigationTask', 'url' => '/api/v1/risks/{riskId}/task', 'verb' => 'POST'],
+		// Plannings de référence (baselines) et écarts
+		['name' => 'baseline#index', 'url' => '/api/v1/projects/{id}/baselines', 'verb' => 'GET'],
+		['name' => 'baseline#create', 'url' => '/api/v1/projects/{id}/baselines', 'verb' => 'POST'],
+		['name' => 'baseline#reference', 'url' => '/api/v1/projects/{id}/baseline', 'verb' => 'PUT'],
+		['name' => 'baseline#destroy', 'url' => '/api/v1/projects/{id}/baselines/{baselineId}', 'verb' => 'DELETE'],
+		['name' => 'baseline#variance', 'url' => '/api/v1/projects/{id}/baseline/variance', 'verb' => 'GET'],
 		['name' => 'project#rocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'POST'],
 		['name' => 'project#unlinkRocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'DELETE'],
 		// Commande « !projet » de Rocket.Chat (webhook sortant, contrôlé par son jeton)
 		['name' => 'rocket_chat#webhook', 'url' => '/api/v1/rocketchat/webhook', 'verb' => 'POST'],
+		// Bot Talk joint par webhook (Talk 20 / Nextcloud 30, sans bots d'application ; appels signés)
+		['name' => 'talk#webhook', 'url' => '/api/v1/talk/webhook', 'verb' => 'POST'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
 
@@ -86,6 +109,9 @@ return [
 		['name' => 'task#update', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'PUT'],
 		['name' => 'task#destroy', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'DELETE'],
 		['name' => 'task#import', 'url' => '/api/v1/projects/{id}/import', 'verb' => 'POST'],
+		// Échanges de plannings : MS Project (XML), Excel (.xlsx), CSV
+		['name' => 'exchange#import', 'url' => '/api/v1/projects/{id}/import/file', 'verb' => 'POST'],
+		['name' => 'exchange#export', 'url' => '/api/v1/projects/{id}/export', 'verb' => 'GET'],
 		['name' => 'task#tableRows', 'url' => '/api/v1/projects/{id}/table/rows', 'verb' => 'PUT'],
 		['name' => 'task#deckCards', 'url' => '/api/v1/projects/{id}/deck/cards', 'verb' => 'PUT'],
 		['name' => 'task#createDependency', 'url' => '/api/v1/projects/{id}/dependencies', 'verb' => 'POST'],

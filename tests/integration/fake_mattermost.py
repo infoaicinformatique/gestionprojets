@@ -103,6 +103,7 @@ def main():
                 if b.get('channel_id') not in channels:
                     return self.send(403, {'message': 'You do not have the appropriate permissions.'})
                 entry = {'channel_id': b['channel_id'], 'channel': channels[b['channel_id']]['name'], 'message': b.get('message', ''),
+                         'props': b.get('props') or {},
                          'members': sorted(users[u]['username'] for u in members[b['channel_id']] if u in users)}
                 with open(args.log, 'a', encoding='utf-8') as f:
                     f.write(json.dumps(entry, ensure_ascii=False) + '\n')

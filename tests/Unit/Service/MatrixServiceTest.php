@@ -8,6 +8,7 @@ use OCA\GestionProjets\Db\MemberMapper;
 use OCA\GestionProjets\Db\Project;
 use OCA\GestionProjets\Db\ProjectMapper;
 use OCA\GestionProjets\Db\Task;
+use OCA\GestionProjets\Service\ChatAccountService;
 use OCA\GestionProjets\Service\MatrixService;
 use OCA\GestionProjets\Service\PrincipalService;
 use OCA\GestionProjets\Service\SettingsService;
@@ -18,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class MatrixServiceTest extends TestCase {
-	private function service(array $settings, bool $riotchat = false): MatrixService {
+	private function service(array $settings, bool $riotchat = false, array $linked = []): MatrixService {
 		$s = $this->createMock(SettingsService::class);
 		$s->method('get')->willReturnCallback(static fn ($k) => $settings[$k] ?? null);
 		$s->method('getMatrixToken')->willReturn($settings['token'] ?? '');
@@ -29,8 +30,10 @@ class MatrixServiceTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturn($riotchat);
 		$apps->method('isEnabledForUser')->willReturn($riotchat);
+		$accounts = $this->createMock(ChatAccountService::class);
+		$accounts->method('externalFor')->willReturnCallback(static fn ($uid, $service) => $linked[$uid] ?? null);
 		return new MatrixService($this->createMock(IClientService::class), $s, $this->createMock(ProjectMapper::class),
-			$this->createMock(MemberMapper::class), $principals, $url, $apps, $this->createMock(LoggerInterface::class));
+			$this->createMock(MemberMapper::class), $principals, $url, $apps, $this->createMock(LoggerInterface::class), $accounts);
 	}
 
 	private function project(?string $room = '!r:ex.fr'): Project {
@@ -39,6 +42,12 @@ class MatrixServiceTest extends TestCase {
 		$p->setName('Site <web>');
 		$p->setMatrixRoomId($room);
 		return $p;
+	}
+
+	public function testLinkedAccountWinsOverTemplate(): void {
+		$m = $this->service(['matrix_user_template' => '@{uid}:exemple.fr'], false, ['bob' => '@robert.martin:matrix.exemple.fr']);
+		$this->assertSame('@robert.martin:matrix.exemple.fr', $m->matrixUserId('bob'));
+		$this->assertSame('@alice:exemple.fr', $m->matrixUserId('alice'));
 	}
 
 	public function testMatrixUserId(): void {

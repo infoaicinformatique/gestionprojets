@@ -95,7 +95,7 @@ def main():
                 r = rooms.get(b.get('roomId'))
                 if not r or bot['_id'] not in r['members']:
                     return self.fail(400, 'error-not-allowed')
-                entry = {'room_id': r['_id'], 'room': r['name'], 'text': b.get('text', ''),
+                entry = {'room_id': r['_id'], 'room': r['name'], 'text': b.get('text', ''), 'attachments': b.get('attachments') or [],
                          'members': sorted(users[m]['username'] for m in r['members'] if m in users)}
                 with open(args.log, 'a', encoding='utf-8') as f:
                     f.write(json.dumps(entry, ensure_ascii=False) + '\n')

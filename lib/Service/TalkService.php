@@ -25,6 +25,8 @@ use Psr\Log\LoggerInterface;
 class TalkService {
 	public const BOT_NAME = 'Gestion de projets';
 	public const BOT_URL = 'nextcloudapp://gestionprojets';
+	/** Bot appelé par Talk en HTTP (webhook) : Talk antérieur à la version 21, sans bots d'application */
+	private const FEATURE_WEBHOOK = 1;
 	private const FEATURE_RESPONSE = 2;
 	/** Réception des messages des conversations (commandes « !tâche », « !statut »…) */
 	private const FEATURE_EVENT = 4;
@@ -68,21 +70,45 @@ class TalkService {
 		if (!$force && $this->appConfig->getValueString(Application::APP_ID, 'talk_bot_installed', '') === self::BOT_VERSION) {
 			return true;
 		}
+		$description = 'Publie les événements des projets dans leur conversation et répond aux commandes !tâche, !statut, !mes-tâches et !aide.';
 		try {
-			$this->dispatcher->dispatchTyped(new $class(
-				self::BOT_NAME,
-				$this->secret(),
-				self::BOT_URL,
-				'Publie les événements des projets dans leur conversation et répond aux commandes !tâche, !statut, !mes-tâches et !aide.',
-				self::FEATURE_RESPONSE | self::FEATURE_EVENT,
-			));
-			$this->enableEvents();
-			$this->appConfig->setValueString(Application::APP_ID, 'talk_bot_installed', self::BOT_VERSION);
-			return true;
+			$this->dispatcher->dispatchTyped(new $class(self::BOT_NAME, $this->secret(), self::BOT_URL, $description,
+				self::FEATURE_RESPONSE | self::FEATURE_EVENT));
+			$this->appConfig->setValueString(Application::APP_ID, 'talk_bot_url', self::BOT_URL);
 		} catch (\Throwable $e) {
-			$this->logger->warning('Déclaration du bot Talk impossible : ' . $e->getMessage(), ['exception' => $e]);
-			return false;
+			// Talk 20 (Nextcloud 30) n'accepte que des bots joignables en HTTP : le bot reçoit alors les messages
+			// par webhook (TalkController::webhook)
+			$webhook = $this->webhookUrl();
+			try {
+				$this->dispatcher->dispatchTyped(new $class(self::BOT_NAME, $this->secret(), $webhook, $description,
+					self::FEATURE_WEBHOOK | self::FEATURE_RESPONSE));
+				$this->appConfig->setValueString(Application::APP_ID, 'talk_bot_url', $webhook);
+			} catch (\Throwable $e2) {
+				$this->logger->warning('Déclaration du bot Talk impossible : ' . $e2->getMessage(), ['exception' => $e2]);
+				return false;
+			}
 		}
+		$this->enableEvents();
+		$this->appConfig->setValueString(Application::APP_ID, 'talk_bot_installed', self::BOT_VERSION);
+		return true;
+	}
+
+	/** Adresse à laquelle Talk appelle le bot quand il ne prend pas en charge les bots d'application */
+	public function webhookUrl(): string {
+		return $this->urlGenerator->linkToRouteAbsolute('gestionprojets.talk.webhook');
+	}
+
+	/** Adresse sous laquelle le bot est déclaré auprès de Talk */
+	public function botUrl(): string {
+		return $this->appConfig->getValueString(Application::APP_ID, 'talk_bot_url', self::BOT_URL);
+	}
+
+	/**
+	 * Signature d'un appel du webhook par Talk : HMAC-SHA256 (aléa + corps) avec le secret du bot.
+	 */
+	public function verifyWebhook(string $random, string $signature, string $body): bool {
+		return $random !== '' && $signature !== ''
+			&& hash_equals(hash_hmac('sha256', $random . $body, $this->secret()), strtolower($signature));
 	}
 
 	/**
@@ -96,8 +122,8 @@ class TalkService {
 		}
 		try {
 			$mapper = \OCP\Server::get($class);
-			$bot = $mapper->findByUrl(self::BOT_URL);
-			if (((int)$bot->getFeatures() & self::FEATURE_EVENT) === 0) {
+			$bot = $mapper->findByUrl($this->botUrl());
+			if ($this->botUrl() === self::BOT_URL && ((int)$bot->getFeatures() & self::FEATURE_EVENT) === 0) {
 				$bot->setFeatures((int)$bot->getFeatures() | self::FEATURE_EVENT);
 				$mapper->update($bot);
 			}
@@ -133,7 +159,7 @@ class TalkService {
 		$this->send($token, $message['text'] . "\n" . $link);
 	}
 
-	public function send(string $token, string $message): bool {
+	public function send(string $token, string $message, ?int $replyTo = null): bool {
 		$random = bin2hex(random_bytes(32));
 		$signature = hash_hmac('sha256', $random . $message, $this->secret());
 		try {
@@ -148,7 +174,8 @@ class TalkService {
 						'X-Nextcloud-Talk-Bot-Random' => $random,
 						'X-Nextcloud-Talk-Bot-Signature' => $signature,
 					],
-					'body' => json_encode(['message' => $message, 'referenceId' => hash('sha256', $random)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+					'body' => json_encode(['message' => $message, 'referenceId' => hash('sha256', $random)] + ($replyTo ? ['replyTo' => $replyTo] : []),
+						JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
 					'nextcloud' => ['allow_local_address' => true],
 				],
 			);

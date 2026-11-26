@@ -1,0 +1,79 @@
+name: Release
+
+# Chaque nouvelle version (appinfo/info.xml) arrivée sur main est publiée comme release GitHub v<version> :
+# archive à décompresser dans custom_apps, son empreinte SHA-256 et le script de mise à jour Nextcloud AIO.
+# Aussi depuis une étiquette v<version>, ou à la main (Actions → Release → Run workflow).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Archive et release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version d'info.xml, pas encore publiée ?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::étiquette $GITHUB_REF_NAME, mais appinfo/info.xml annonce $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version est déjà publiée : rien à faire"
+            echo "PUBLISH=no" >> "$GITHUB_ENV"
+          else
+            echo "PUBLISH=yes" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-node@v4
+        if: env.PUBLISH == 'yes'
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Archive
+        if: env.PUBLISH == 'yes'
+        run: |
+          npm ci
+          make appstore
+          cd build && sha256sum "gestionprojets-$VERSION.tar.gz" > "gestionprojets-$VERSION.tar.gz.sha256"
+      - name: Release
+        if: env.PUBLISH == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(awk -v v="## $VERSION " 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md)
+          cat > notes.md <<NOTES
+          Gestion de projets $VERSION pour Nextcloud 30 à 35.
+
+          $notes
+
+          ### Mise à jour sur Nextcloud AIO, en une commande
+          En root sur la machine qui héberge Docker (téléchargement, contrôle SHA-256, sauvegarde, occ upgrade ;
+          retour à la version d'avant : \`--retour\` ; mise à jour automatique chaque nuit : \`--auto\`) :
+
+          \`\`\`bash
+          wget -O maj-gestionprojets-aio.sh https://github.com/${{ github.repository }}/releases/latest/download/maj-gestionprojets-aio.sh && chmod +x maj-gestionprojets-aio.sh
+          sudo ./maj-gestionprojets-aio.sh
+          \`\`\`
+
+          ### Installation classique
+          \`\`\`bash
+          sudo tar -xzf gestionprojets-$VERSION.tar.gz -C /var/www/nextcloud/custom_apps/
+          sudo chown -R www-data:www-data /var/www/nextcloud/custom_apps/gestionprojets
+          sudo -u www-data php /var/www/nextcloud/occ app:enable gestionprojets
+          sudo -u www-data php /var/www/nextcloud/occ upgrade
+          \`\`\`
+
+          SHA-256 : $(cut -d' ' -f1 "build/gestionprojets-$VERSION.tar.gz.sha256")
+          NOTES
+          gh release create "v$VERSION" "build/gestionprojets-$VERSION.tar.gz" "build/gestionprojets-$VERSION.tar.gz.sha256" \
+            scripts/maj-gestionprojets-aio.sh --target "$GITHUB_SHA" --title "Gestion de projets $VERSION" --notes-file notes.md

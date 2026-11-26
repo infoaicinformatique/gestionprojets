@@ -28,6 +28,7 @@ class TalkBotListener implements IEventListener {
 			return;
 		}
 		if ($event->getBotUrl() !== TalkService::BOT_URL) {
+			// Bot déclaré en webhook (Talk 20) : messages reçus par TalkController::webhook
 			return;
 		}
 		$answer = $this->commands->handle($event->getMessage());
