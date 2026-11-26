@@ -398,6 +398,7 @@ import ChatIcon from 'vue-material-design-icons/Chat.vue'
 import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
 import PoundIcon from 'vue-material-design-icons/Pound.vue'
 import RocketIcon from 'vue-material-design-icons/Rocket.vue'
+import ShieldAlertIcon from 'vue-material-design-icons/ShieldAlertOutline.vue'
 import MatrixIcon from 'vue-material-design-icons/Matrix.vue'
 import WidgetsIcon from 'vue-material-design-icons/Widgets.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
@@ -468,13 +469,14 @@ const VIEWS = {
 	time: () => import('../components/project/TimeSheet.vue'),
 	workload: () => import('../components/project/ProjectWorkload.vue'),
 	members: () => import('../components/project/ProjectMembers.vue'),
+	risks: () => import('../components/project/RiskRegister.vue'),
 }
 
 export default {
 	name: 'ProjectView',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
-		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, ShieldAlertIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
 	props: {
@@ -539,6 +541,7 @@ export default {
 				{ id: 'kanban', label: this.t('gestionprojets', 'Kanban'), icon: ViewColumnIcon },
 				{ id: 'gantt', label: this.t('gestionprojets', 'Gantt'), icon: ChartGanttIcon },
 				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },
+				{ id: 'risks', label: this.t('gestionprojets', 'Risques'), icon: ShieldAlertIcon },
 				{ id: 'files', label: this.t('gestionprojets', 'Fichiers'), icon: PaperclipIcon },
 				store.config.notesEnabled && { id: 'notes', label: this.t('gestionprojets', 'Notes'), icon: NoteMultipleIcon },
 				(store.config.bookmarksEnabled || store.config.passwordsEnabled) && { id: 'links', label: this.t('gestionprojets', 'Liens et accès'), icon: LinkBoxVariantIcon },

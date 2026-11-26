@@ -40,6 +40,19 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Registre des risques
+- Onglet **Risques** : chaque risque a une catégorie, une **probabilité** et un **impact** (1 à 5), d'où sa
+  **criticité** (faible, moyenne, élevée, critique au-delà de 15/25), un responsable, une réponse (éviter, réduire,
+  transférer, accepter), un plan d'action et une date de revue.
+- **Matrice 5 × 5** des risques ouverts (un clic sur une case filtre le registre) et synthèse par criticité ;
+  carte « Risques » dans la vue d'ensemble.
+- **Tâche de traitement** créée en un clic depuis le risque, affectée à son responsable (le risque passe « en
+  traitement »). Un risque **survenu** devient un problème suivi dans le registre.
+- Le responsable est **prévenu** quand on lui confie un risque et le jour de la revue ; un risque **critique** ou
+  **survenu** peut être publié dans Talk, Element, Mattermost et Rocket.Chat (événements choisis par l'administrateur).
+
+![Registre des risques](docs/capture-registre-risques.png)
+
 ### Planning de référence et écarts
 - **Figer le planning** (Gantt ou vue d'ensemble, gestionnaires) : les dates de toutes les tâches sont enregistrées
   sous un nom (« Lancement », « Avenant n° 1 »…). Plusieurs plannings peuvent être gardés ; l'un d'eux sert de

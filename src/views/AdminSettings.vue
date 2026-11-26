@@ -347,6 +347,9 @@ export default {
 				{ id: 'project_status', label: 'Statut du projet' },
 				{ id: 'task_due', label: 'Échéance proche' },
 				{ id: 'task_overdue', label: 'Tâche en retard' },
+				{ id: 'risk_created', label: 'Risque identifié' },
+				{ id: 'risk_critical', label: 'Risque critique' },
+				{ id: 'risk_occurred', label: 'Risque survenu' },
 			],
 			days: [
 				{ id: 1, label: 'Lundi' }, { id: 2, label: 'Mardi' }, { id: 3, label: 'Mercredi' }, { id: 4, label: 'Jeudi' },

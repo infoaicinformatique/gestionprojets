@@ -92,11 +92,27 @@ class Notifier implements INotifier {
 					$params['project'] = ['type' => 'highlight', 'id' => (string)$projectId, 'name' => (string)($p['projectName'] ?? '')];
 				}
 				break;
+			case 'risk_assigned':
+			case 'risk_review':
+				$params['risk'] = [
+					'type' => 'highlight',
+					'id' => (string)($p['riskId'] ?? ''),
+					'name' => (string)($p['riskTitle'] ?? ''),
+					'link' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'risks']),
+				];
+				$subject = $notification->getSubject() === 'risk_assigned'
+					? $l->t('{user} vous a confié le suivi du risque {risk} ({project})')
+					: $l->t('Le risque {risk} ({project}) est à revoir (revue prévue le %s)', [
+						!empty($p['reviewDate']) ? date('d/m/Y', strtotime((string)$p['reviewDate'])) : '']);
+				if ($notification->getSubject() === 'risk_review') {
+					unset($params['user']);
+				}
+				break;
 			default:
 				throw new UnknownNotificationException();
 		}
 
-		$link = $taskId ? ($params['task']['link'] ?? '') : ($params['project']['link'] ?? '');
+		$link = $params['risk']['link'] ?? ($taskId ? ($params['task']['link'] ?? '') : ($params['project']['link'] ?? ''));
 		$parsed = $subject;
 		foreach ($params as $key => $param) {
 			$parsed = str_replace('{' . $key . '}', $param['name'], $parsed);

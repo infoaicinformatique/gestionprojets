@@ -544,6 +544,26 @@ class Verifier:
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
 
+    def c_risks(self):
+        member = self.b.user
+        r = self.a.app('POST', '/projects/%d/risks' % self.pid, {
+            'title': '%s Risque de contrôle' % self.tag, 'category': 'schedule', 'probability': 4, 'impact': 4,
+            'owner': member, 'reviewDate': str(date.today()), 'strategy': 'reduce', 'actionPlan': 'Plan de contrôle'})
+        self.cleanup.append(('risk', r['id']))
+        assert r['score'] == 16 and r['level'] == 'critical', 'criticité attendue 16 (critique), obtenue %s' % r.get('score')
+        notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                      if self.tag in json.dumps(n, ensure_ascii=False)])
+        task = self.a.app('POST', '/risks/%d/task' % r['id'])
+        self.cleanup.append(('task', task['taskId']))
+        assert task['status'] == 'mitigating', 'risque non passé « en traitement » avec sa tâche'
+        occurred = self.a.app('PUT', '/risks/%d' % r['id'], {'status': 'occurred'})
+        assert occurred['status'] == 'occurred'
+        reg = self.a.app('GET', '/projects/%d/risks' % self.pid)
+        assert any(x['id'] == r['id'] for x in reg['risks']), 'risque absent du registre'
+        assert reg['occurred'] >= 1, 'risque survenu non compté'
+        return 'risque critique (16) → %s, tâche de traitement, survenu compté' % (
+            'responsable prévenu' if notified else 'notification non vue')
+
     def c_baseline(self):
         t = self.task or self._no_task()
         before = self.a.app('GET', '/projects/%d/baselines' % self.pid)
@@ -648,6 +668,7 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Risques', 'Registre, criticité, traitement', self.c_risks),
             ('Planning de référence', 'Écarts au planning figé', self.c_baseline),
             ('Ressources', 'Plan de charge', self.c_workload),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
@@ -675,6 +696,8 @@ class Verifier:
                     self.a.call('DELETE', '/index.php/apps/notes/api/v1/notes/%d' % ref, ok=None)
                 elif kind == 'card':
                     self.a.call('DELETE', '/index.php/apps/deck/api/v1.0/boards/%d/stacks/%d/cards/%d' % ref, ok=None)
+                elif kind == 'risk':
+                    self.a.app('DELETE', '/risks/%d' % ref, ok=None)
                 elif kind == 'baseline':
                     pid, bid, previous = ref
                     self.a.app('DELETE', '/projects/%d/baselines/%d' % (pid, bid), ok=None)

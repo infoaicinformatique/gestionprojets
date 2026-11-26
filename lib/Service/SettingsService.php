@@ -59,7 +59,7 @@ class SettingsService {
 		'talk_digest_hour' => 8,
 		'mail_account_reports' => true,
 		'talk_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
-			'member_added', 'task_overdue', 'project_status'],
+			'member_added', 'task_overdue', 'project_status', 'risk_critical', 'risk_occurred'],
 		// Intégration Element / Matrix
 		'matrix_enabled' => false,
 		'matrix_homeserver' => '',
@@ -67,21 +67,21 @@ class SettingsService {
 		'matrix_element_url' => '',
 		'matrix_widget' => true,
 		'matrix_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
-			'member_added', 'task_overdue', 'project_status'],
+			'member_added', 'task_overdue', 'project_status', 'risk_critical', 'risk_occurred'],
 		// Intégration Mattermost
 		'mattermost_enabled' => false,
 		'mattermost_url' => '',
 		'mattermost_team' => '',
 		'mattermost_digest' => true,
 		'mattermost_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
-			'member_added', 'task_overdue', 'project_status'],
+			'member_added', 'task_overdue', 'project_status', 'risk_critical', 'risk_occurred'],
 		// Intégration Rocket.Chat
 		'rocketchat_enabled' => false,
 		'rocketchat_url' => '',
 		'rocketchat_user_id' => '',
 		'rocketchat_digest' => true,
 		'rocketchat_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
-			'member_added', 'task_overdue', 'project_status'],
+			'member_added', 'task_overdue', 'project_status', 'risk_critical', 'risk_occurred'],
 	];
 
 	/** Secrets stockés à part (valeurs sensibles), jamais renvoyés au navigateur */

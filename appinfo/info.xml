@@ -41,7 +41,7 @@
 - Deck : import d'un tableau et synchronisation dans les deux sens avec un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.25.0</version>
+	<version>1.26.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>
@@ -61,6 +61,7 @@
 		<job>OCA\GestionProjets\BackgroundJob\DueDateReminderJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\TalkDigestJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\CollectiveStatusJob</job>
+		<job>OCA\GestionProjets\BackgroundJob\RiskReviewJob</job>
 	</background-jobs>
 	<settings>
 		<admin>OCA\GestionProjets\Settings\Admin</admin>

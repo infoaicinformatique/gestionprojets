@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.26.0 — 2026-11-26
+
+- **Registre des risques** (onglet « Risques ») : probabilité × impact, criticité, responsable, réponse, plan
+  d'action, date de revue ; matrice 5 × 5 filtrante, synthèse, carte dans la vue d'ensemble ; tâche de traitement
+  créée en un clic ; risques survenus (problèmes).
+- **Notifications** : risque confié, revue à faire (tâche de fond quotidienne). **Messageries** : événements
+  « risque identifié », « risque critique » et « risque survenu » (les deux derniers publiés par défaut).
+- **Vérification** : contrôle « Risques » ; l'onglet est inclus dans le passage de l'interface.
+
 ## 1.25.0 — 2026-11-26
 
 - **Planning de référence** : figer les dates des tâches (plusieurs plannings nommés, l'un servant de référence),

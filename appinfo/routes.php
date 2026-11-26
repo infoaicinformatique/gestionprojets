@@ -50,6 +50,12 @@ return [
 		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
 		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
 		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
+		// Registre des risques
+		['name' => 'risk#index', 'url' => '/api/v1/projects/{id}/risks', 'verb' => 'GET'],
+		['name' => 'risk#create', 'url' => '/api/v1/projects/{id}/risks', 'verb' => 'POST'],
+		['name' => 'risk#update', 'url' => '/api/v1/risks/{riskId}', 'verb' => 'PUT'],
+		['name' => 'risk#destroy', 'url' => '/api/v1/risks/{riskId}', 'verb' => 'DELETE'],
+		['name' => 'risk#mitigationTask', 'url' => '/api/v1/risks/{riskId}/task', 'verb' => 'POST'],
 		// Plannings de référence (baselines) et écarts
 		['name' => 'baseline#index', 'url' => '/api/v1/projects/{id}/baselines', 'verb' => 'GET'],
 		['name' => 'baseline#create', 'url' => '/api/v1/projects/{id}/baselines', 'verb' => 'POST'],

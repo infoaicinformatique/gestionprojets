@@ -33,6 +33,7 @@ class MatrixService {
 	public const EVENTS = [
 		'project_status', 'member_added', 'task_created', 'task_status', 'task_rescheduled', 'task_assigned',
 		'task_deleted', 'form_submission', 'comment_added', 'attachment_added', 'time_logged', 'task_overdue', 'task_due',
+		'risk_created', 'risk_critical', 'risk_occurred',
 	];
 
 	public function __construct(
@@ -331,12 +332,22 @@ class MatrixService {
 				"La tâche $h est <b>en retard</b> (échéance le " . $e($date($task?->getEndDate())) . ')'],
 			'task_due' => ['⏰', "La tâche $t arrive à échéance le {$date($task?->getEndDate())}",
 				"La tâche $h arrive à échéance le <b>" . $e($date($task?->getEndDate())) . '</b>'],
+			'risk_created' => ['⚠️', "$who a identifié le risque « {$details['riskTitle']} » (criticité {$this->riskLevel($details)})",
+				$e($who) . ' a identifié le risque <b>' . $e($details['riskTitle'] ?? '') . '</b> (criticité ' . $e($this->riskLevel($details)) . ')'],
+			'risk_critical' => ['🚨', "Risque critique : « {$details['riskTitle']} » (score {$details['score']}/25)",
+				'Risque <b>critique</b> : <b>' . $e($details['riskTitle'] ?? '') . '</b> (score ' . $e($details['score'] ?? '') . '/25)'],
+			'risk_occurred' => ['🔥', "$who signale que le risque « {$details['riskTitle']} » est survenu",
+				$e($who) . ' signale que le risque <b>' . $e($details['riskTitle'] ?? '') . '</b> est <b>survenu</b>'],
 			default => [null, '', ''],
 		};
 		if ($icon === null) {
 			return null;
 		}
 		return ['text' => "$icon $text", 'html' => "$icon $html"];
+	}
+
+	private function riskLevel(array $details): string {
+		return RiskService::LEVEL_LABELS[(string)($details['level'] ?? '')] ?? '';
 	}
 
 	/**
