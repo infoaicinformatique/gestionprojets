@@ -109,6 +109,9 @@ return [
 		['name' => 'task#update', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'PUT'],
 		['name' => 'task#destroy', 'url' => '/api/v1/tasks/{taskId}', 'verb' => 'DELETE'],
 		['name' => 'task#import', 'url' => '/api/v1/projects/{id}/import', 'verb' => 'POST'],
+		// Échanges de plannings : MS Project (XML), Excel (.xlsx), CSV
+		['name' => 'exchange#import', 'url' => '/api/v1/projects/{id}/import/file', 'verb' => 'POST'],
+		['name' => 'exchange#export', 'url' => '/api/v1/projects/{id}/export', 'verb' => 'GET'],
 		['name' => 'task#tableRows', 'url' => '/api/v1/projects/{id}/table/rows', 'verb' => 'PUT'],
 		['name' => 'task#deckCards', 'url' => '/api/v1/projects/{id}/deck/cards', 'verb' => 'PUT'],
 		['name' => 'task#createDependency', 'url' => '/api/v1/projects/{id}/dependencies', 'verb' => 'POST'],

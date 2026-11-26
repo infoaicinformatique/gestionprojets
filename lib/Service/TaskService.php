@@ -936,6 +936,20 @@ class TaskService {
 		return ['created' => $created, 'ids' => (object)$keyToId];
 	}
 
+	/**
+	 * Étiquettes de plusieurs tâches.
+	 *
+	 * @param int[] $taskIds
+	 * @return array<int, list<int>> tâche → identifiants d'étiquettes
+	 */
+	public function labelsOf(array $taskIds): array {
+		$labels = [];
+		foreach ($taskIds === [] ? [] : $this->taskLabelMapper->findByIn('task_id', $taskIds) as $tl) {
+			$labels[(int)$tl->getTaskId()][] = (int)$tl->getLabelId();
+		}
+		return $labels;
+	}
+
 	private function keyExists(array $items, string $key): bool {
 		foreach ($items as $i) {
 			if (is_array($i) && isset($i['key']) && (string)$i['key'] === $key) {

@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.31.0 — 2026-11-26
+
+- **Import d'un planning** depuis MS Project (XML), Excel (.xlsx) ou CSV : hiérarchie, jalons, phases, dates,
+  avancement, priorité, charge, notes, dépendances et personnes affectées ; en-têtes reconnus en français et en
+  anglais.
+- **Export** du planning vers MS Project (XML) et Excel (.xlsx, dates au format date) — sans nouvelle dépendance.
+- **Vérification** : contrôle « Échanges » (exports, import MS Project avec hiérarchie et dépendance, import CSV).
+
 ## 1.30.0 — 2026-11-26
 
 - **Boutons d'action dans les messageries** : sous les événements d'une tâche ouverte, « ✅ Terminer »,

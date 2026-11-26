@@ -570,6 +570,49 @@ class Verifier:
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
 
+    def upload(self, path, field, filename, data, mime):
+        boundary = 'gp' + uuid.uuid4().hex
+        body = ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n'
+                % (boundary, field, filename, mime)).encode() + data + ('\r\n--%s--\r\n' % boundary).encode()
+        return self.a.call('POST', APP + path, body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+
+    def c_exchange(self):
+        import io
+        import zipfile
+        t = self.task or self._no_task()
+        st, xml = self.a.call('GET', APP + '/projects/%d/export?format=msproject' % self.pid, raw=True)
+        assert '<Project' in xml and t['title'] in xml, 'export MS Project sans la tâche de contrôle'
+        url = self.a.base + APP + '/projects/%d/export?format=xlsx' % self.pid
+        req = urllib.request.Request(url, headers={'Authorization': self.a.auth, 'OCS-APIRequest': 'true'})
+        with self.a.opener.open(req, timeout=60) as r:
+            data = r.read()
+        sheet = zipfile.ZipFile(io.BytesIO(data)).read('xl/worksheets/sheet1.xml').decode('utf-8')
+        assert t['title'].replace('&', '&amp;') in sheet, 'export Excel sans la tâche de contrôle'
+        msp = ('<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Tasks>'
+               '<Task><UID>1</UID><Name>%(tag)s Lot importé</Name><OutlineLevel>1</OutlineLevel><Summary>1</Summary>'
+               '<Start>2027-03-01T08:00:00</Start><Finish>2027-03-12T17:00:00</Finish></Task>'
+               '<Task><UID>2</UID><Name>%(tag)s Étape A</Name><OutlineLevel>2</OutlineLevel>'
+               '<Start>2027-03-01T08:00:00</Start><Finish>2027-03-05T17:00:00</Finish></Task>'
+               '<Task><UID>3</UID><Name>%(tag)s Étape B</Name><OutlineLevel>2</OutlineLevel>'
+               '<Start>2027-03-08T08:00:00</Start><Finish>2027-03-12T17:00:00</Finish>'
+               '<PredecessorLink><PredecessorUID>2</PredecessorUID><Type>1</Type></PredecessorLink></Task>'
+               '</Tasks></Project>') % {'tag': self.tag}
+        res = self.upload('/projects/%d/import/file' % self.pid, 'file', 'plan.xml', msp.encode('utf-8'), 'application/xml')
+        imported = [x for x in self.tasks() if x['title'].startswith(self.tag) and ('Étape' in x['title'] or 'Lot importé' in x['title'])]
+        for x in imported:
+            self.cleanup.append(('task', x['id']))
+        assert res.get('format') == 'msproject' and res.get('created') == 3 and res.get('dependencies') == 1, 'import MS Project : %s' % res
+        lot = next(x for x in imported if 'Lot' in x['title'])
+        assert all(x['parentId'] == lot['id'] for x in imported if 'Étape' in x['title']), 'hiérarchie MS Project perdue'
+        csv = ('Tâche;Échéance;Statut\n%s Ligne CSV;15/03/2027;En cours\n' % self.tag).encode('utf-8')
+        res2 = self.upload('/projects/%d/import/file' % self.pid, 'file', 'plan.csv', csv, 'text/csv')
+        for x in self.tasks():
+            if x['title'] == '%s Ligne CSV' % self.tag:
+                self.cleanup.append(('task', x['id']))
+                assert x['endDate'] == '2027-03-15' and x['status'] == 'in_progress', 'ligne CSV mal lue : %s / %s' % (x['endDate'], x['status'])
+        assert res2.get('created') == 1, 'import CSV : %s' % res2
+        return 'exports MS Project et Excel ; import MS Project (3 tâches, hiérarchie, 1 dépendance) et CSV'
+
     def c_chat_accounts(self):
         before = self.b.app('GET', '/me/chat-accounts') or {}
         st, _ = self.b.call('PUT', APP + '/me/chat-accounts', {'matrix': 'pas-un-identifiant'}, raw=True, ok=None)
@@ -742,6 +785,7 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Échanges', 'Import et export MS Project, Excel, CSV', self.c_exchange),
             ('Comptes de messagerie', 'Correspondance des comptes', self.c_chat_accounts),
             ('Validation', 'Circuit d\'approbation des tâches', self.c_approval),
             ('Tâches récurrentes', 'Occurrence suivante à la clôture', self.c_recurrence),

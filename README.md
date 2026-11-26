@@ -40,6 +40,20 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Échanges avec MS Project et Excel
+- **Importer un planning (MS Project, Excel, CSV)…** (menu ⋯ du projet) :
+  - **MS Project** : fichier XML (dans MS Project, *Enregistrer sous → Format XML* ; ProjectLibre et GanttProject
+    savent aussi l'exporter) : tâches, phases (récapitulatives), jalons, hiérarchie, dates, avancement, priorité,
+    charge, notes, **dépendances** (fin-début, début-début, fin-fin, début-fin, avec décalage) et personnes affectées
+    (rapprochées par identifiant, e-mail ou nom) ;
+  - **Excel (.xlsx)** et **CSV** : première ligne d'en-têtes reconnue en français ou en anglais (Titre / Tâche / Nom,
+    Début, Fin / Échéance, Statut, Priorité, Responsable, Avancement, Charge, Niveau ou Parent, Jalon, Étiquettes,
+    Description) ; dates JJ/MM/AAAA, AAAA-MM-JJ ou dates Excel ; CSV séparé par point-virgule, virgule ou tabulation.
+- **Exporter vers MS Project (.xml)** : planning complet (hiérarchie, dates, durées, jalons, avancement, dépendances,
+  ressources), à ouvrir dans MS Project ou ProjectLibre.
+- **Exporter vers Excel (.xlsx)** : une ligne par tâche dans l'ordre du plan (n°, niveau, titre, type, statut,
+  priorité, dates au format date d'Excel, avancement, charge, responsables, parent, étiquettes, description).
+
 ### Comptes de messagerie
 - Chacun peut renseigner ses comptes **Element / Matrix**, **Mattermost** et **Rocket.Chat** dans ses paramètres
   personnels → Gestion de projets ; un administrateur peut les saisir pour tous (paramètres d'administration).

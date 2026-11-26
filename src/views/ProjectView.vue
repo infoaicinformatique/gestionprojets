@@ -1,5 +1,10 @@
 <template>
 	<div class="gp-project">
+		<input ref="planningFile"
+			type="file"
+			accept=".xml,.xlsx,.csv,.txt,application/xml,text/xml,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+			hidden
+			@change="importPlanning">
 		<NcEmptyContent v-if="error" class="gp-empty" :name="error">
 			<template #icon>
 				<AlertCircleIcon />
@@ -287,6 +292,24 @@
 							</template>
 							{{ t('gestionprojets', 'Copier le lien d\'abonnement Agenda (iCal)') }}
 						</NcActionButton>
+						<NcActionButton v-if="canEdit" :close-after-click="true" @click="$refs.planningFile.click()">
+							<template #icon>
+								<FileImportIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Importer un planning (MS Project, Excel, CSV)…') }}
+						</NcActionButton>
+						<NcActionLink :href="exportUrl('msproject')" :close-after-click="true">
+							<template #icon>
+								<FileExportIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Exporter vers MS Project (.xml)') }}
+						</NcActionLink>
+						<NcActionLink :href="exportUrl('xlsx')" :close-after-click="true">
+							<template #icon>
+								<MicrosoftExcelIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Exporter vers Excel (.xlsx)') }}
+						</NcActionLink>
 						<NcActionButton :close-after-click="true" @click="exportCsv">
 							<template #icon>
 								<FileDelimitedIcon :size="20" />
@@ -399,6 +422,9 @@ import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
 import PoundIcon from 'vue-material-design-icons/Pound.vue'
 import RocketIcon from 'vue-material-design-icons/Rocket.vue'
 import ShieldAlertIcon from 'vue-material-design-icons/ShieldAlertOutline.vue'
+import FileImportIcon from 'vue-material-design-icons/FileImport.vue'
+import FileExportIcon from 'vue-material-design-icons/FileExport.vue'
+import MicrosoftExcelIcon from 'vue-material-design-icons/MicrosoftExcel.vue'
 import MatrixIcon from 'vue-material-design-icons/Matrix.vue'
 import WidgetsIcon from 'vue-material-design-icons/Widgets.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
@@ -476,7 +502,7 @@ export default {
 	name: 'ProjectView',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
-		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, ShieldAlertIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, ShieldAlertIcon, FileImportIcon, FileExportIcon, MicrosoftExcelIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
 	props: {
@@ -931,6 +957,27 @@ export default {
 			}
 			await actions.deleteProject(this.project.id)
 			this.$router.push({ name: 'home' })
+		},
+		exportUrl(format) {
+			return generateUrl('/apps/gestionprojets/api/v1/projects/{id}/export?format={format}', { id: this.project.id, format })
+		},
+		async importPlanning(event) {
+			const file = event.target.files[0]
+			event.target.value = ''
+			if (!file) return
+			const form = new FormData()
+			form.append('file', file)
+			try {
+				const r = await api.importPlanningFile(this.project.id, form)
+				const kind = { msproject: 'MS Project', excel: 'Excel', csv: 'CSV' }[r.format] || r.format
+				showSuccess(this.n('gestionprojets', '{kind} : {n} tâche importée', '{kind} : {n} tâches importées', r.created, { kind, n: r.created })
+					+ (r.dependencies ? ' · ' + this.n('gestionprojets', '{n} dépendance', '{n} dépendances', r.dependencies, { n: r.dependencies }) : '')
+					+ (r.skipped ? ' · ' + this.n('gestionprojets', '{n} lien ignoré', '{n} liens ignorés', r.skipped, { n: r.skipped }) : ''))
+				await actions.loadProject(this.project.id)
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
 		},
 		exportCsv() {
 			const rows = [['ID', 'WBS', 'Titre', 'Type', 'Statut', 'Priorité', 'Début', 'Fin', 'Avancement %', 'Charge estimée (h)', 'Temps passé (h)', 'Affectés']]
