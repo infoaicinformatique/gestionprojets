@@ -46,6 +46,10 @@ return [
 		['name' => 'project#collectiveStatusPage', 'url' => '/api/v1/projects/{id}/collective/status-page', 'verb' => 'POST'],
 		['name' => 'project#requests', 'url' => '/api/v1/projects/{id}/requests', 'verb' => 'GET'],
 		['name' => 'project#unlinkMatrix', 'url' => '/api/v1/projects/{id}/matrix', 'verb' => 'DELETE'],
+		['name' => 'project#mattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'POST'],
+		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
+		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
+		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
 
@@ -127,6 +131,7 @@ return [
 		// Administration
 		['name' => 'settings#get', 'url' => '/api/v1/admin/settings', 'verb' => 'GET'],
 		['name' => 'settings#testMatrix', 'url' => '/api/v1/admin/matrix/test', 'verb' => 'POST'],
+		['name' => 'settings#testMattermost', 'url' => '/api/v1/admin/mattermost/test', 'verb' => 'POST'],
 		['name' => 'settings#update', 'url' => '/api/v1/admin/settings', 'verb' => 'PUT'],
 	],
 ];

@@ -52,7 +52,9 @@ class Client:
 
     def call(self, method, path, body=None, headers=None, raw=False, ok=(200, 201, 204, 207)):
         url = path if path.startswith('http') else self.base + path
-        h = {'Authorization': self.auth, 'OCS-APIRequest': 'true', 'Accept': 'application/json'}
+        h = {'OCS-APIRequest': 'true', 'Accept': 'application/json'}
+        if self.auth:
+            h['Authorization'] = self.auth
         data = None
         if body is not None:
             if isinstance(body, (bytes, str)):
@@ -350,6 +352,35 @@ class Verifier:
         assert found, 'aucune publication dans le salon pour la tâche de contrôle'
         return 'événement publié dans le salon'
 
+    def c_mattermost(self):
+        channel = self.need('mattermostChannelId', 'canal Mattermost')
+        done = []
+        if self.args.mattermost_log:
+            found = self.wait(lambda: any(self.tag in line and channel in line
+                                          for line in open(self.args.mattermost_log, encoding='utf-8', errors='replace')))
+            assert found, 'aucune publication dans le canal pour la tâche de contrôle'
+            done.append('événement publié dans le canal')
+        if self.args.mattermost_url and self.args.mattermost_token and self.args.mattermost_command_token:
+            mm = Client(self.args.mattermost_url, 'x:x')
+            mm.auth = 'Bearer ' + self.args.mattermost_token
+            author = mm.call('GET', '/api/v4/users/username/%s' % urllib.parse.quote(self.a.user.lower()))
+            # Mattermost appelle la commande sans session Nextcloud, avec le jeton de la commande
+            anon = Client(self.args.url, 'x:x')
+            anon.auth = None
+            form = {'channel_id': channel, 'user_id': author['id'], 'user_name': author['username'], 'command': '/projet', 'text': 'échéances'}
+            headers = {'Content-Type': 'application/x-www-form-urlencoded'}
+            status, _ = anon.call('POST', APP + '/mattermost/command', urllib.parse.urlencode(dict(form, token='mauvais-jeton')),
+                                  headers=headers, raw=True, ok=None)
+            assert status == 401, 'commande acceptée avec un mauvais jeton (HTTP %s)' % status
+            res = anon.call('POST', APP + '/mattermost/command', urllib.parse.urlencode(dict(form, token=self.args.mattermost_command_token)),
+                            headers=headers)
+            assert res.get('response_type') == 'in_channel' and 'échéances' in res.get('text', ''), \
+                'réponse inattendue à /projet échéances : %s' % str(res)[:160]
+            done.append('commande /projet échéances OK, jeton contrôlé')
+        if not done:
+            raise Skip('canal relié, non vérifié (--mattermost-log ou --mattermost-url, --mattermost-token, --mattermost-command-token)')
+        return ' · '.join(done)
+
     def c_element_widget(self):
         if not self.args.widget:
             raise Skip('panneau du chat non vérifié (--widget, --widget-token)')
@@ -554,6 +585,7 @@ class Verifier:
             ('Whiteboard', 'Tableau blanc', self.c_whiteboard),
             ('Talk', 'Publication et commande du bot', self.c_talk),
             ('Element / Matrix', 'Publication dans le salon', self.c_matrix),
+            ('Mattermost', 'Publication et commande /projet', self.c_mattermost),
             ('Element (chat)', 'Panneau « Nextcloud » du chat', self.c_element_widget),
             ('Deck', 'Synchronisation dans les deux sens', self.c_deck),
             ('Tables', 'Synchronisation dans les deux sens', self.c_tables),
@@ -608,6 +640,10 @@ def parse():
     p.add_argument('--member', required=True, help='autre membre du projet, « identifiant:mot de passe »')
     p.add_argument('--smtp-log')
     p.add_argument('--matrix-log')
+    p.add_argument('--mattermost-log', help='journal du faux serveur Mattermost (tests/integration/fake_mattermost.py)')
+    p.add_argument('--mattermost-url', help='serveur Mattermost, pour tester la commande /projet')
+    p.add_argument('--mattermost-token', help='jeton du bot Mattermost (recherche du compte de --user)')
+    p.add_argument('--mattermost-command-token', help='jeton de la commande /projet enregistré dans Gestion de projets')
     p.add_argument('--webmail-account')
     p.add_argument('--widget')
     p.add_argument('--widget-token')

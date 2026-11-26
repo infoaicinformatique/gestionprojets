@@ -46,6 +46,7 @@ class PageController extends Controller {
 			'workingDays' => $settings['working_days'],
 			'talkEnabled' => $settings['enable_talk'] && $this->talkBroker->hasBackend(),
 			'matrixEnabled' => (bool)$settings['matrix_enabled'],
+			'mattermostEnabled' => (bool)$settings['mattermost_enabled'],
 			'deckEnabled' => $settings['deck_integration'] && $this->appManager->isEnabledForUser('deck'),
 			'calendarEnabled' => (bool)$settings['calendar_integration'],
 			'collectivesStatusPage' => $settings['collectives_integration'] && $settings['collectives_status_page'] && $this->appManager->isEnabledForUser('collectives'),

@@ -16,7 +16,7 @@ use OCP\BackgroundJob\TimedJob;
 use OCP\IAppConfig;
 
 /**
- * Point du matin dans la conversation Talk et dans le salon Element de chaque projet (jours ouvrés, à partir de 8 h) :
+ * Point du matin dans la conversation Talk, le salon Element et le canal Mattermost de chaque projet (jours ouvrés, à partir de 8 h) :
  * tâches en retard et échéances du jour et du lendemain. Rien n'est publié s'il n'y a rien à signaler.
  */
 class TalkDigestJob extends TimedJob {
@@ -28,6 +28,7 @@ class TalkDigestJob extends TimedJob {
 		private TalkService $talk,
 		private TalkDigestService $digest,
 		private \OCA\GestionProjets\Service\MatrixService $matrix,
+		private \OCA\GestionProjets\Service\MattermostService $mattermost,
 		private IAppConfig $appConfig,
 	) {
 		parent::__construct($time);
@@ -38,7 +39,8 @@ class TalkDigestJob extends TimedJob {
 	protected function run($argument): void {
 		$toTalk = $this->settings->get('talk_digest') && $this->settings->get('talk_bot') && $this->talk->isAvailable();
 		$toMatrix = $this->settings->get('matrix_digest') && $this->settings->get('matrix_enabled') && $this->matrix->isConfigured();
-		if (!$toTalk && !$toMatrix) {
+		$toMattermost = $this->settings->get('mattermost_digest') && $this->mattermost->isConfigured();
+		if (!$toTalk && !$toMatrix && !$toMattermost) {
 			return;
 		}
 		$now = $this->time->getDateTime('now', new \DateTimeZone(date_default_timezone_get()));
@@ -53,7 +55,8 @@ class TalkDigestJob extends TimedJob {
 		foreach ($this->projectMapper->findAll() as $project) {
 			$talk = $toTalk && $project->getTalkToken();
 			$matrix = $toMatrix && $project->getMatrixRoomId();
-			if ((!$talk && !$matrix) || $project->getArchived() || in_array($project->getStatus(), ['completed', 'cancelled', 'on_hold'], true)) {
+			$mattermost = $toMattermost && $project->getMattermostChannelId();
+			if ((!$talk && !$matrix && !$mattermost) || $project->getArchived() || in_array($project->getStatus(), ['completed', 'cancelled', 'on_hold'], true)) {
 				continue;
 			}
 			$tasks = $this->taskMapper->findByProject((int)$project->getId());
@@ -62,6 +65,9 @@ class TalkDigestJob extends TimedJob {
 			}
 			if ($matrix && ($text = $this->digest->build($project, $tasks, $today, false)) !== null) {
 				$this->matrix->postMessage($project, $text);
+			}
+			if ($mattermost && ($text = $this->digest->build($project, $tasks, $today, false)) !== null) {
+				$this->mattermost->postMessage($project, $text . "\n_Commandes : `/projet aide`_");
 			}
 		}
 	}

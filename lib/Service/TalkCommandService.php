@@ -83,6 +83,15 @@ class TalkCommandService {
 		} catch (DoesNotExistException) {
 			return null;
 		}
+		return $this->execute($project, $userId, $command, $args);
+	}
+
+	/**
+	 * Exécute une commande pour un utilisateur Nextcloud dans un projet (Talk : « !statut » ; Mattermost : « /projet statut »).
+	 * Les droits de l'utilisateur dans le projet s'appliquent comme dans l'application. Null : commande inconnue.
+	 */
+	public function execute(Project $project, string $userId, string $command, string $args): ?string {
+		$command = mb_strtolower(ltrim($command, '!'));
 		try {
 			return match ($command) {
 				'tâche', 'tache', 'task' => $this->createTask($project, $userId, $args),
@@ -99,9 +108,16 @@ class TalkCommandService {
 		} catch (ValidationException $e) {
 			return '⚠️ ' . $e->getMessage();
 		} catch (\Throwable $e) {
-			$this->logger->warning('Commande Talk en échec : ' . $e->getMessage(), ['exception' => $e]);
+			$this->logger->warning('Commande en échec : ' . $e->getMessage(), ['exception' => $e]);
 			return '⚠️ La commande n\'a pas pu être exécutée.';
 		}
+	}
+
+	/**
+	 * Aide des commandes, au format de la messagerie : « !commande » (Talk) ou « /projet commande » (Mattermost).
+	 */
+	public static function help(string $prefix = '!'): string {
+		return str_replace('`!', '`' . $prefix, self::HELP);
 	}
 
 	/**

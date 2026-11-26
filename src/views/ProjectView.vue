@@ -233,6 +233,30 @@
 							</template>
 							{{ t('gestionprojets', 'Dissocier le salon Element') }}
 						</NcActionButton>
+						<NcActionButton v-if="canManage && project.mattermostAvailable && !project.mattermostChannelId" :close-after-click="true" @click="createMattermost">
+							<template #icon>
+								<PoundIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer un canal Mattermost') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.mattermostAvailable && !project.mattermostChannelId" :close-after-click="true" @click="linkMattermost">
+							<template #icon>
+								<LinkVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Associer un canal Mattermost existant…') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.mattermostAvailable && project.mattermostChannelId" :close-after-click="true" @click="createMattermost">
+							<template #icon>
+								<RefreshIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Ajouter l\'équipe au canal Mattermost') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.mattermostChannelId" :close-after-click="true" @click="unlinkMattermost">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier le canal Mattermost') }}
+						</NcActionButton>
 						<NcActionButton v-if="project.calendarUrl" :close-after-click="true" @click="copyCalendar">
 							<template #icon>
 								<CalendarExportIcon :size="20" />
@@ -348,6 +372,7 @@ import CalendarRangeIcon from 'vue-material-design-icons/CalendarRange.vue'
 import AccountIcon from 'vue-material-design-icons/Account.vue'
 import ChatIcon from 'vue-material-design-icons/Chat.vue'
 import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
+import PoundIcon from 'vue-material-design-icons/Pound.vue'
 import MatrixIcon from 'vue-material-design-icons/Matrix.vue'
 import WidgetsIcon from 'vue-material-design-icons/Widgets.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
@@ -424,7 +449,7 @@ export default {
 	name: 'ProjectView',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
-		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
 	props: {
@@ -457,6 +482,7 @@ export default {
 			const c = store.config
 			return [
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
+				p.mattermostUrl && { id: 'mattermost', label: this.t('gestionprojets', 'Canal Mattermost'), href: p.mattermostUrl, icon: PoundIcon },
 				p.mapUrl && c.mapsEnabled && { id: 'maps', label: this.t('gestionprojets', 'Carte du projet (Maps)'), href: p.mapUrl, icon: MapIcon },
 				p.bookmarksUrl && c.bookmarksEnabled && { id: 'bookmarks', label: this.t('gestionprojets', 'Signets (Bookmarks)'), href: p.bookmarksUrl, icon: BookmarkMultipleIcon },
 				p.cospendUrl && c.cospendEnabled && { id: 'cospend', label: this.t('gestionprojets', 'Dépenses (Cospend)'), href: p.cospendUrl, icon: CashMultipleIcon },
@@ -790,6 +816,33 @@ export default {
 		async unlinkMatrix() {
 			if (!window.confirm(this.t('gestionprojets', 'Dissocier le salon Element ? Le salon n\'est pas supprimé, mais les événements n\'y seront plus publiés.'))) return
 			store.project = await api.unlinkMatrix(this.project.id)
+		},
+		async createMattermost() {
+			const linked = !!this.project.mattermostChannelId
+			try {
+				store.project = await api.setupMattermost(this.project.id)
+				showSuccess(linked
+					? this.t('gestionprojets', 'Membres du projet ajoutés au canal Mattermost')
+					: this.t('gestionprojets', 'Canal Mattermost créé, les membres y ont été ajoutés'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async linkMattermost() {
+			const channel = window.prompt(this.t('gestionprojets', 'Adresse du canal Mattermost (https://…/equipe/channels/nom) ou son nom :'))
+			if (!channel) return
+			try {
+				store.project = await api.setupMattermost(this.project.id, channel.trim())
+				showSuccess(this.t('gestionprojets', 'Canal Mattermost associé'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async unlinkMattermost() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier le canal Mattermost ? Le canal n\'est pas supprimé, mais les événements n\'y seront plus publiés.'))) return
+			store.project = await api.unlinkMattermost(this.project.id)
 		},
 		async copyCalendar() {
 			try {

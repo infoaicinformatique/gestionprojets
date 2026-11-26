@@ -35,6 +35,7 @@ class EventService {
 		private LoggerInterface $logger,
 		private MatrixService $matrix,
 		private TalkService $talk,
+		private MattermostService $mattermost,
 	) {
 	}
 
@@ -60,6 +61,7 @@ class EventService {
 		// Publication dans le salon Element / Matrix du projet (selon les événements configurés)
 		$this->matrix->publish($project, $task, $userId, $action, $details);
 		$this->talk->publish($project, $task, $userId, $action, $details);
+		$this->mattermost->publish($project, $task, $userId, $action, $details);
 		return $event;
 	}
 

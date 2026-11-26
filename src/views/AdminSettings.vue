@@ -220,6 +220,46 @@
 				</div>
 			</template>
 
+			<h3>{{ t('gestionprojets', 'Mattermost') }}</h3>
+			<p class="gp-hint">
+				{{ t('gestionprojets', 'Un compte bot Mattermost crée un canal privé par projet dans l\'équipe choisie, y ajoute les membres (même identifiant ou même adresse e-mail que dans Nextcloud) et y publie les événements choisis. Créez le bot dans Mattermost (Console système → Intégrations → Comptes bot), ajoutez-le à l\'équipe, puis collez ici le jeton d\'accès du bot. Pour qu\'il ajoute aussi à l\'équipe les membres qui n\'en font pas partie, donnez-lui le rôle « Administrateur système ».') }}
+			</p>
+			<NcCheckboxRadioSwitch :checked.sync="settings.mattermost_enabled">
+				{{ t('gestionprojets', 'Activer l\'intégration Mattermost') }}
+			</NcCheckboxRadioSwitch>
+			<template v-if="settings.mattermost_enabled">
+				<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.mattermost_digest">
+					{{ t('gestionprojets', 'Point du matin dans le canal Mattermost du projet (jours ouvrés, même heure que pour Talk)') }}
+				</NcCheckboxRadioSwitch>
+				<NcTextField :value.sync="settings.mattermost_url"
+					:label="t('gestionprojets', 'Adresse du serveur Mattermost (ex. https://chat.exemple.fr)')" />
+				<NcTextField :value.sync="settings.mattermost_team"
+					:label="t('gestionprojets', 'Équipe où créer les canaux (nom figurant dans les adresses, ex. palmbeach)')" />
+				<NcPasswordField :value.sync="mattermostToken"
+					:label="settings.mattermost_token_set ? t('gestionprojets', 'Jeton d\'accès du bot (déjà enregistré — laisser vide pour le conserver)') : t('gestionprojets', 'Jeton d\'accès du bot')" />
+				<p>{{ t('gestionprojets', 'Événements publiés dans les canaux') }}</p>
+				<div class="gp-admin__days">
+					<NcCheckboxRadioSwitch v-for="ev in matrixEvents"
+						:key="'mm-' + ev.id"
+						:checked="settings.mattermost_events.includes(ev.id)"
+						@update:checked="toggleList('mattermost_events', ev.id, $event)">
+						{{ ev.label }}
+					</NcCheckboxRadioSwitch>
+				</div>
+				<p class="gp-hint">
+					{{ t('gestionprojets', 'Commande « /projet » (facultatif) : dans Mattermost, Intégrations → Commandes slash → Ajouter, mot-clé « projet », méthode POST, adresse ci-dessous ; collez ensuite le jeton généré par Mattermost.') }}
+				</p>
+				<NcTextField :value="commandUrl" :label="t('gestionprojets', 'Adresse de la commande (à copier dans Mattermost)')" readonly />
+				<NcPasswordField :value.sync="mattermostCommandToken"
+					:label="settings.mattermost_command_token_set ? t('gestionprojets', 'Jeton de la commande /projet (déjà enregistré — laisser vide pour le conserver)') : t('gestionprojets', 'Jeton de la commande /projet')" />
+				<div class="gp-admin__row">
+					<NcButton :disabled="testing" @click="testMattermost">
+						{{ t('gestionprojets', 'Tester la connexion') }}
+					</NcButton>
+					<span v-if="mattermostResult" :class="mattermostResult.ok ? 'gp-ok' : 'gp-ko'">{{ mattermostResult.text }}</span>
+				</div>
+			</template>
+
 			<NcButton type="primary" :disabled="saving" @click="save">
 				{{ t('gestionprojets', 'Enregistrer') }}
 			</NcButton>
@@ -232,6 +272,7 @@ import { NcButton, NcCheckboxRadioSwitch, NcPasswordField, NcSelect, NcSettingsS
 import { loadState } from '@nextcloud/initial-state'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { api, errorMessage } from '../services/api.js'
+import { generateUrl } from '@nextcloud/router'
 
 export default {
 	name: 'AdminSettings',
@@ -244,6 +285,10 @@ export default {
 			testing: false,
 			testResult: null,
 			matrixToken: '',
+			mattermostToken: '',
+			mattermostCommandToken: '',
+			mattermostResult: null,
+			commandUrl: generateUrl('/apps/gestionprojets/api/v1/mattermost/command', {}, { baseURL: window.location.origin }),
 			matrixEvents: [
 				{ id: 'task_created', label: 'Tâche créée' },
 				{ id: 'form_submission', label: 'Demande reçue (formulaire)' },
@@ -278,6 +323,25 @@ export default {
 			else set.delete(id)
 			this.settings.talk_events = [...set]
 		},
+		toggleList(key, id, on) {
+			const set = new Set(this.settings[key])
+			if (on) set.add(id)
+			else set.delete(id)
+			this.settings[key] = [...set]
+		},
+		async testMattermost() {
+			this.testing = true
+			this.mattermostResult = null
+			try {
+				await this.save()
+				const r = await api.testMattermost()
+				this.mattermostResult = { ok: true, text: this.t('gestionprojets', 'Connexion réussie : bot @{bot}, équipe « {team} »', { bot: r.username, team: r.team }) }
+			} catch (e) {
+				this.mattermostResult = { ok: false, text: errorMessage(e, this.t('gestionprojets', 'Connexion impossible')) }
+			} finally {
+				this.testing = false
+			}
+		},
 		toggleEvent(id, on) {
 			const set = new Set(this.settings.matrix_events)
 			if (on) set.add(id)
@@ -302,8 +366,12 @@ export default {
 			try {
 				const data = { ...this.settings }
 				if (this.matrixToken) data.matrix_token = this.matrixToken
+				if (this.mattermostToken) data.mattermost_token = this.mattermostToken
+				if (this.mattermostCommandToken) data.mattermost_command_token = this.mattermostCommandToken
 				this.settings = await api.saveAdminSettings(data)
 				this.matrixToken = ''
+				this.mattermostToken = ''
+				this.mattermostCommandToken = ''
 				showSuccess(this.t('gestionprojets', 'Paramètres enregistrés'))
 			} catch (e) {
 				showError(errorMessage(e))

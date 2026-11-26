@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 1.22.0 — 2026-11-26
+
+- **Mattermost** (nouvelle intégration, via un compte bot) :
+  - canal privé par projet dans l'équipe choisie, ou association d'un canal existant par son adresse ; membres du
+    projet ajoutés au canal (même identifiant ou même adresse e-mail), y compris ceux ajoutés plus tard ;
+  - publication des événements choisis et du point du matin (jours ouvrés) ;
+  - commande `/projet` : mêmes commandes que le bot Talk (`tâche`, `statut`, `échéances`, `fait`, `mes-tâches`,
+    `aide`), exécutées avec les droits de l'auteur ; protégée par le jeton de la commande ;
+  - réglages d'administration avec test de connexion ; lien « Canal Mattermost » dans l'en-tête du projet.
+- **Vérification** : contrôle Mattermost (publication et commande `/projet`, refus d'un mauvais jeton) ; faux serveur
+  Mattermost pour les tests (`tests/integration/fake_mattermost.py`).
+
 ## 1.21.2 — 2026-11-25
 
 - **Nextcloud 34 et 35** : l'application s'installe sur Nextcloud 30 à 35 (auparavant 30 à 33, refusée par les
