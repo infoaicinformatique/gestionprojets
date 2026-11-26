@@ -64,4 +64,11 @@ class TalkCommandTest extends TestCase {
 		$this->assertSame([3], array_map(static fn ($t) => $t->getId(), TalkCommandService::findTasks($tasks, 'ecran')));
 		$this->assertSame([7], array_map(static fn ($t) => $t->getId(), TalkCommandService::findTasks($tasks, 'RECETTE')));
 	}
+
+	public function testPostponeArguments(): void {
+		$this->assertSame(['12', 7], TalkCommandService::parsePostpone('12'));
+		$this->assertSame(['12', 3], TalkCommandService::parsePostpone('12 3'));
+		$this->assertSame(['maquettes', 10], TalkCommandService::parsePostpone('maquettes 10 jours'));
+		$this->assertSame(['page 2', 7], TalkCommandService::parsePostpone('page 2 7j'));
+	}
 }

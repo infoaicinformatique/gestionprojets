@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.30.0 — 2026-11-26
+
+- **Boutons d'action dans les messageries** : sous les événements d'une tâche ouverte, « ✅ Terminer »,
+  « 🙋 Je m'en occupe » et « 📅 Reporter d'une semaine » — boutons interactifs signés dans Mattermost (réponse visible
+  de l'auteur du clic), boutons envoyant la commande `!projet` dans Rocket.Chat.
+- **Nouvelles commandes** (Talk `!`, Mattermost `/projet`, Rocket.Chat `!projet`) : `prendre 12` (s'affecter à la
+  tâche) et `reporter 12 [jours]` (décaler la tâche, une semaine par défaut).
+- **Vérification** : boutons Mattermost (signature falsifiée refusée, clic exécuté) et Rocket.Chat contrôlés.
+
 ## 1.29.0 — 2026-11-26
 
 - **Comptes de messagerie** : correspondance explicite entre un compte Nextcloud et ses comptes Element / Matrix,

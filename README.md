@@ -620,8 +620,15 @@ le projet (compte Nextcloud rapproché comme ci-dessus).
 | `/projet statut` | avancement réel et prévu, retards, tâches bloquées | dans le canal |
 | `/projet échéances` | retards et échéances des 14 prochains jours | dans le canal |
 | `/projet fait 12` ou `/projet fait maquettes` | termine la tâche | dans le canal |
+| `/projet prendre 12` | vous affecte à la tâche (en plus des personnes déjà affectées) | dans le canal |
+| `/projet reporter 12` ou `/projet reporter 12 3` | décale la tâche d'une semaine, ou du nombre de jours indiqué | dans le canal |
 | `/projet mes-tâches` | vos tâches ouvertes dans le projet | pour vous seul |
 | `/projet aide` | liste des commandes | pour vous seul |
+
+**Boutons d'action** : sous chaque événement d'une tâche ouverte (tâche créée, affectée, à échéance, en retard,
+replanifiée, refusée, nouvelle demande), les boutons **✅ Terminer**, **🙋 Je m'en occupe** et **📅 Reporter d'une
+semaine** agissent directement, avec les droits de la personne qui clique (réponse visible d'elle seule). Les boutons
+sont signés : un bouton fabriqué ou modifié est refusé.
 
 ### Configuration
 1. Dans Mattermost, *Console système → Intégrations → Comptes bot* : créer un bot (par exemple `gestionprojets`),
@@ -653,6 +660,8 @@ Un compte bot Rocket.Chat relie chaque projet à un **salon privé**, comme pour
   `!projet fait 12`, `!projet échéances`, `!projet mes-tâches`, `!projet aide`), exécutées avec les droits de
   l'auteur. Rocket.Chat n'ayant pas de commandes slash personnalisées, elle passe par un **webhook sortant** ; la
   réponse est publiée dans le salon par le bot. Les messages des bots ne déclenchent jamais de réponse.
+- **Boutons d'action** sous les événements des tâches ouvertes (✅ Terminer, 🙋 Je m'en occupe, 📅 Reporter d'une
+  semaine) : chacun envoie la commande `!projet` correspondante dans le salon (webhook `!projet` requis).
 
 ### Configuration
 1. Dans Rocket.Chat, *Administration → Utilisateurs* : créer un compte pour le bot (par exemple `gestionprojets`,

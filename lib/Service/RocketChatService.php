@@ -283,8 +283,26 @@ class RocketChatService {
 		return $found;
 	}
 
-	private function post(string $roomId, string $markdown): void {
-		$this->call('POST', 'chat.postMessage', ['roomId' => $roomId, 'text' => $markdown]);
+	private function post(string $roomId, string $markdown, array $attachments = []): void {
+		$this->call('POST', 'chat.postMessage', ['roomId' => $roomId, 'text' => $markdown] + ($attachments !== [] ? ['attachments' => $attachments] : []));
+	}
+
+	/**
+	 * Boutons d'une tâche ouverte : chacun envoie la commande « !projet … » correspondante dans le salon, traitée par le
+	 * webhook sortant (avec les droits de la personne qui clique). Seulement si le webhook est configuré.
+	 */
+	public function actionAttachments(Task $task): array {
+		if ($this->settings->getSecret('rocketchat_webhook_token') === '') {
+			return [];
+		}
+		$id = (int)$task->getId();
+		$button = static fn (string $text, string $command) => [
+			'type' => 'button', 'text' => $text, 'msg' => '!projet ' . $command . ' ' . $id,
+			'msg_in_chat_window' => true, 'msg_processing_type' => 'sendMessage',
+		];
+		return [['button_alignment' => 'horizontal', 'actions' => [
+			$button('✅ Terminer', 'fait'), $button('🙋 Je m\'en occupe', 'prendre'), $button('📅 Reporter d\'une semaine', 'reporter'),
+		]]];
 	}
 
 	/**
@@ -320,8 +338,15 @@ class RocketChatService {
 			return;
 		}
 		$message = $this->formatter->format($project, $task, $userId, $action, $details);
-		if ($message !== null) {
-			$this->postMessage($project, MattermostService::htmlToMarkdown($message['html']));
+		if ($message === null) {
+			return;
+		}
+		$open = $task !== null && !in_array($task->getStatus(), ['done', 'cancelled'], true) && $task->getType() !== 'phase';
+		try {
+			$this->post((string)$project->getRocketchatRoomId(), self::markdown(MattermostService::htmlToMarkdown($message['html'])),
+				$open && in_array($action, MattermostService::ACTION_EVENTS, true) ? $this->actionAttachments($task) : []);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Publication Rocket.Chat impossible : ' . $e->getMessage());
 		}
 	}
 

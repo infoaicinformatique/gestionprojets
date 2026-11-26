@@ -360,6 +360,26 @@ class Verifier:
                                           for line in open(self.args.mattermost_log, encoding='utf-8', errors='replace')))
             assert found, 'aucune publication dans le canal pour la tâche de contrôle'
             done.append('événement publié dans le canal')
+            posts = [json.loads(line) for line in open(self.args.mattermost_log, encoding='utf-8', errors='replace')
+                     if self.tag in line and channel in line]
+            actions = [a for p in posts for att in (p.get('props') or {}).get('attachments', []) for a in att.get('actions', [])]
+            assert actions, 'message de la tâche sans boutons d\'action'
+            if self.args.mattermost_url and self.args.mattermost_token:
+                mm = Client(self.args.mattermost_url, 'x:x')
+                mm.auth = 'Bearer ' + self.args.mattermost_token
+                clicker = mm.call('GET', '/api/v4/users/username/%s' % urllib.parse.quote(self.b.user.lower()))
+                take = next(a for a in actions if a['integration']['context']['action'] == 'take')
+                anon = Client(self.args.url, 'x:x')
+                anon.auth = None
+                forged = dict(take['integration']['context'], sig='0' * 64)
+                status, _ = anon.call('POST', APP + '/mattermost/action', {'context': forged, 'user_id': clicker['id'], 'channel_id': channel},
+                                      raw=True, ok=None)
+                assert status == 401, 'bouton à signature falsifiée accepté (HTTP %s)' % status
+                res = anon.call('POST', APP + '/mattermost/action', {'context': take['integration']['context'], 'user_id': clicker['id'],
+                                                                     'channel_id': channel})
+                text = res.get('ephemeral_text', '')
+                assert 'occupe' in text or 'déjà affecté' in text, 'réponse au bouton : %s' % res
+                done.append('bouton « Je m\'en occupe » (signature contrôlée)')
         if self.args.mattermost_url and self.args.mattermost_token and self.args.mattermost_command_token:
             mm = Client(self.args.mattermost_url, 'x:x')
             mm.auth = 'Bearer ' + self.args.mattermost_token
@@ -389,6 +409,12 @@ class Verifier:
                                           for line in open(self.args.rocketchat_log, encoding='utf-8', errors='replace')))
             assert found, 'aucune publication dans le salon pour la tâche de contrôle'
             done.append('événement publié dans le salon')
+            msgs = [a['msg'] for line in open(self.args.rocketchat_log, encoding='utf-8', errors='replace') if self.tag in line and room in line
+                    for att in json.loads(line).get('attachments', []) for a in att.get('actions', [])]
+            if self.args.rocketchat_webhook_token or msgs:
+                t = self.task or self._no_task()
+                assert '!projet fait %d' % t['id'] in msgs, 'boutons de la tâche absents : %s' % msgs[:3]
+                done.append('boutons !projet')
         if self.args.rocketchat_url and self.args.rocketchat_user_id and self.args.rocketchat_token and self.args.rocketchat_webhook_token:
             rc = Client(self.args.rocketchat_url, 'x:x')
             rc.auth = None

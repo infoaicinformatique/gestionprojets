@@ -11,6 +11,7 @@ use OCA\GestionProjets\Db\Task;
 use OCA\GestionProjets\Exception\ExternalServiceException;
 use OCA\GestionProjets\Exception\ValidationException;
 use OCP\Http\Client\IClientService;
+use OCP\IAppConfig;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
@@ -44,6 +45,7 @@ class MattermostService {
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 		private ChatAccountService $accounts,
+		private IAppConfig $appConfig,
 	) {
 	}
 
@@ -341,8 +343,49 @@ class MattermostService {
 		return $found;
 	}
 
-	private function post(string $channelId, string $markdown): void {
-		$this->call('POST', '/posts', ['channel_id' => $channelId, 'message' => $markdown]);
+	private function post(string $channelId, string $markdown, array $props = []): void {
+		$this->call('POST', '/posts', ['channel_id' => $channelId, 'message' => $markdown] + ($props !== [] ? ['props' => $props] : []));
+	}
+
+	/** Événements dont le message porte les boutons d'action de la tâche (tâche encore ouverte) */
+	public const ACTION_EVENTS = ['task_created', 'task_assigned', 'task_due', 'task_overdue', 'form_submission', 'task_rescheduled', 'task_rejected'];
+	public const ACTIONS = ['done' => '✅ Terminer', 'take' => '🙋 Je m\'en occupe', 'postpone' => '📅 Reporter d\'une semaine'];
+
+	/** Secret de signature des boutons (créé au premier usage, jamais transmis au navigateur) */
+	private function actionSecret(): string {
+		$secret = $this->appConfig->getValueString(\OCA\GestionProjets\AppInfo\Application::APP_ID, 'mattermost_action_secret', '');
+		if ($secret === '') {
+			$secret = bin2hex(random_bytes(32));
+			$this->appConfig->setValueString(\OCA\GestionProjets\AppInfo\Application::APP_ID, 'mattermost_action_secret', $secret, false, true);
+		}
+		return $secret;
+	}
+
+	public function signAction(string $action, int $taskId): string {
+		return hash_hmac('sha256', $action . '|' . $taskId, $this->actionSecret());
+	}
+
+	public function verifyAction(string $action, int $taskId, string $signature): bool {
+		return $signature !== '' && hash_equals($this->signAction($action, $taskId), $signature);
+	}
+
+	/**
+	 * Boutons interactifs Mattermost d'une tâche ouverte (Terminer, Je m'en occupe, Reporter d'une semaine).
+	 */
+	public function actionProps(Task $task): array {
+		$url = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.mattermost.action');
+		$actions = [];
+		foreach (self::ACTIONS as $id => $label) {
+			$actions[] = [
+				'id' => 'gp' . $id,
+				'name' => $label,
+				'type' => 'button',
+				'integration' => ['url' => $url, 'context' => [
+					'action' => $id, 'taskId' => (int)$task->getId(), 'sig' => $this->signAction($id, (int)$task->getId()),
+				]],
+			];
+		}
+		return ['attachments' => [['text' => '', 'actions' => $actions]]];
 	}
 
 	/**
@@ -371,8 +414,15 @@ class MattermostService {
 			return;
 		}
 		$message = $this->formatter->format($project, $task, $userId, $action, $details);
-		if ($message !== null) {
-			$this->postMessage($project, self::htmlToMarkdown($message['html']));
+		if ($message === null) {
+			return;
+		}
+		$open = $task !== null && !in_array($task->getStatus(), ['done', 'cancelled'], true) && $task->getType() !== 'phase';
+		try {
+			$this->post((string)$project->getMattermostChannelId(), self::htmlToMarkdown($message['html']),
+				$open && in_array($action, self::ACTION_EVENTS, true) ? $this->actionProps($task) : []);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Publication Mattermost impossible : ' . $e->getMessage());
 		}
 	}
 
