@@ -1,50 +1,52 @@
+import { translate as t } from '@nextcloud/l10n'
+
 export const TASK_STATUSES = [
-	{ id: 'todo', label: 'À faire', color: '#8a8a8a' },
-	{ id: 'in_progress', label: 'En cours', color: '#0082c9' },
-	{ id: 'review', label: 'En revue', color: '#9b59b6' },
-	{ id: 'blocked', label: 'Bloquée', color: '#e9322d' },
-	{ id: 'done', label: 'Terminée', color: '#46ba61' },
-	{ id: 'cancelled', label: 'Annulée', color: '#b0b0b0' },
+	{ id: 'todo', label: t('gestionprojets', 'À faire'), color: '#8a8a8a' },
+	{ id: 'in_progress', label: t('gestionprojets', 'En cours'), color: '#0082c9' },
+	{ id: 'review', label: t('gestionprojets', 'En revue'), color: '#9b59b6' },
+	{ id: 'blocked', label: t('gestionprojets', 'Bloquée'), color: '#e9322d' },
+	{ id: 'done', label: t('gestionprojets', 'Terminée'), color: '#46ba61' },
+	{ id: 'cancelled', label: t('gestionprojets', 'Annulée'), color: '#b0b0b0' },
 ]
 
 export const PROJECT_STATUSES = [
-	{ id: 'planned', label: 'Planifié', color: '#8a8a8a' },
-	{ id: 'active', label: 'Actif', color: '#0082c9' },
-	{ id: 'on_hold', label: 'En pause', color: '#eca700' },
-	{ id: 'completed', label: 'Terminé', color: '#46ba61' },
-	{ id: 'cancelled', label: 'Annulé', color: '#b0b0b0' },
+	{ id: 'planned', label: t('gestionprojets', 'Planifié'), color: '#8a8a8a' },
+	{ id: 'active', label: t('gestionprojets', 'Actif'), color: '#0082c9' },
+	{ id: 'on_hold', label: t('gestionprojets', 'En pause'), color: '#eca700' },
+	{ id: 'completed', label: t('gestionprojets', 'Terminé'), color: '#46ba61' },
+	{ id: 'cancelled', label: t('gestionprojets', 'Annulé'), color: '#b0b0b0' },
 ]
 
 export const PRIORITIES = [
-	{ id: 0, label: 'Basse', color: '#8a8a8a' },
-	{ id: 1, label: 'Normale', color: '#0082c9' },
-	{ id: 2, label: 'Haute', color: '#eca700' },
-	{ id: 3, label: 'Critique', color: '#e9322d' },
+	{ id: 0, label: t('gestionprojets', 'Basse'), color: '#8a8a8a' },
+	{ id: 1, label: t('gestionprojets', 'Normale'), color: '#0082c9' },
+	{ id: 2, label: t('gestionprojets', 'Haute'), color: '#eca700' },
+	{ id: 3, label: t('gestionprojets', 'Critique'), color: '#e9322d' },
 ]
 
 export const TASK_TYPES = [
-	{ id: 'task', label: 'Tâche' },
-	{ id: 'phase', label: 'Phase' },
-	{ id: 'milestone', label: 'Jalon' },
+	{ id: 'task', label: t('gestionprojets', 'Tâche') },
+	{ id: 'phase', label: t('gestionprojets', 'Phase') },
+	{ id: 'milestone', label: t('gestionprojets', 'Jalon') },
 ]
 
 export const DEPENDENCY_TYPES = [
-	{ id: 'FS', label: 'Fin → Début (FD)' },
-	{ id: 'SS', label: 'Début → Début (DD)' },
-	{ id: 'FF', label: 'Fin → Fin (FF)' },
-	{ id: 'SF', label: 'Début → Fin (DF)' },
+	{ id: 'FS', label: t('gestionprojets', 'Fin → Début (FD)') },
+	{ id: 'SS', label: t('gestionprojets', 'Début → Début (DD)') },
+	{ id: 'FF', label: t('gestionprojets', 'Fin → Fin (FF)') },
+	{ id: 'SF', label: t('gestionprojets', 'Début → Fin (DF)') },
 ]
 
 export const ROLES = [
-	{ id: 'manager', label: 'Gestionnaire' },
-	{ id: 'member', label: 'Membre' },
-	{ id: 'viewer', label: 'Lecteur' },
+	{ id: 'manager', label: t('gestionprojets', 'Gestionnaire') },
+	{ id: 'member', label: t('gestionprojets', 'Membre') },
+	{ id: 'viewer', label: t('gestionprojets', 'Lecteur') },
 ]
 
 export const RESOURCE_TYPES = [
-	{ id: 'user', label: 'Personne (Nextcloud)' },
-	{ id: 'material', label: 'Matériel / équipement' },
-	{ id: 'external', label: 'Prestataire externe' },
+	{ id: 'user', label: t('gestionprojets', 'Personne (Nextcloud)') },
+	{ id: 'material', label: t('gestionprojets', 'Matériel / équipement') },
+	{ id: 'external', label: t('gestionprojets', 'Prestataire externe') },
 ]
 
 export const COLORS = ['#0082c9', '#46ba61', '#eca700', '#e9322d', '#9b59b6', '#1abc9c', '#e67e22', '#34495e', '#d81b60', '#795548']

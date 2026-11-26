@@ -26,7 +26,7 @@ lint:
 appstore: build
 	rm -rf $(build_dir)
 	mkdir -p $(package_dir)
-	cp -r appinfo lib templates img css js LICENSE README.md CHANGELOG.md $(package_dir)/
+	cp -r appinfo lib templates img css js l10n LICENSE README.md CHANGELOG.md $(package_dir)/
 	rm -f $(package_dir)/js/*.map
 	tar -czf $(build_dir)/$(app_name)-$(version).tar.gz -C $(build_dir)/package $(app_name)
 	@echo "Archive : $(build_dir)/$(app_name)-$(version).tar.gz"

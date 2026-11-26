@@ -691,6 +691,15 @@ Un compte bot Rocket.Chat relie chaque projet à un **salon privé**, comme pour
    (`https://cloud…/index.php/apps/gestionprojets/api/v1/rocketchat/webhook`), publier en tant que le bot ; copier
    le **jeton** du webhook dans le champ « Jeton du webhook !projet ». Sans ce jeton, la commande est refusée.
 
+## Langues
+L'interface est rédigée en français et traduite en **anglais** (`l10n/en.json`, `l10n/en_GB.json`) : menus, vues,
+paramètres, notifications et flux d'activité suivent la langue de chaque utilisateur. Les contenus saisis (titres,
+descriptions, commentaires) ne sont pas traduits, ni pour l'instant les messages des bots et les textes de
+l'historique interne du projet.
+
+- `python3 scripts/l10n_extraire.py . chaines.json` : extrait toutes les chaînes à traduire ;
+- `python3 scripts/l10n_verifier.py` : liste celles qui n'ont pas encore de traduction (avertissement dans la CI).
+
 ## Prérequis
 - Nextcloud **30 à 35**
 - PHP **8.1** ou plus récent

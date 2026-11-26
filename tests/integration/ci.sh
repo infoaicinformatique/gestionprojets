@@ -19,8 +19,16 @@ NC="$DIR/nextcloud"
 
 echo "▶ Nextcloud $MAJEURE dans $DIR"
 if [ ! -f "$NC/occ" ]; then
-	curl -fsSL -o "$DIR/nc.tar.bz2" "https://download.nextcloud.com/server/releases/latest-$MAJEURE.tar.bz2"
-	tar -xjf "$DIR/nc.tar.bz2" -C "$DIR" && rm "$DIR/nc.tar.bz2"
+	# Archive gardée entre deux exécutions (NC_CACHE, cache de la CI) ; téléchargement borné et répété en cas d'échec
+	CACHE="${NC_CACHE:-$DIR}"; CACHE="${CACHE/#\~/$HOME}"
+	ARCHIVE="$CACHE/nextcloud-latest-$MAJEURE.tar.bz2"
+	mkdir -p "$(dirname "$ARCHIVE")"
+	if [ ! -s "$ARCHIVE" ] || ! bzip2 -tq "$ARCHIVE" 2>/dev/null; then
+		curl -fsSL --connect-timeout 20 --max-time 600 --retry 4 --retry-delay 10 --retry-all-errors \
+			-o "$ARCHIVE.part" "https://download.nextcloud.com/server/releases/latest-$MAJEURE.tar.bz2"
+		mv "$ARCHIVE.part" "$ARCHIVE"
+	fi
+	tar -xjf "$ARCHIVE" -C "$DIR"
 fi
 rm -rf "$DIR/data" "$NC/config/config.php" "$NC/custom_apps"
 php "$NC/occ" maintenance:install --database sqlite --admin-user admin --admin-pass 'Adm1n-Pass-2026!' --data-dir "$DIR/data" >/dev/null
@@ -35,7 +43,7 @@ php "$NC/occ" status | grep versionstring
 
 echo "▶ Application installée dans custom_apps (comme sur Nextcloud AIO)"
 rm -rf "$NC/custom_apps/gestionprojets" && mkdir -p "$NC/custom_apps/gestionprojets"
-(cd "$APP_DIR" && cp -r appinfo lib templates img css js "$NC/custom_apps/gestionprojets/")
+(cd "$APP_DIR" && cp -r appinfo lib templates img css js l10n "$NC/custom_apps/gestionprojets/")
 
 echo "▶ Serveurs"
 # Un serveur déjà présent sur ce port fausserait tout le test

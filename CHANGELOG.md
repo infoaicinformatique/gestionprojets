@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.32.0 — 2026-11-26
+
+- **Interface en anglais** : 1 000 chaînes traduites (menus, vues, paramètres, notifications, flux d'activité,
+  libellés de statuts, priorités, risques…), selon la langue de chaque utilisateur ; l'interface française est
+  inchangée.
+- **Outils de traduction** : extraction des chaînes et vérification des traductions manquantes dans la CI.
+- **CI** : téléchargement de Nextcloud borné et répété en cas d'échec, archive mise en cache (une coupure du
+  serveur de téléchargement bloquait les tests de bout en bout).
+
 ## 1.31.0 — 2026-11-26
 
 - **Import d'un planning** depuis MS Project (XML), Excel (.xlsx) ou CSV : hiérarchie, jalons, phases, dates,
