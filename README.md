@@ -40,6 +40,18 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Chemin critique** et marge de chaque tâche
 - Zoom jour / semaine / mois / trimestre, jours non ouvrés grisés, ligne « aujourd'hui »
 
+### Planning de référence et écarts
+- **Figer le planning** (Gantt ou vue d'ensemble, gestionnaires) : les dates de toutes les tâches sont enregistrées
+  sous un nom (« Lancement », « Avenant n° 1 »…). Plusieurs plannings peuvent être gardés ; l'un d'eux sert de
+  référence.
+- **Gantt** : sous chaque barre, la barre hachurée des dates de référence ; à côté du titre, l'écart de fin en jours
+  (« +6 j » en rouge, « −2 j » en vert, « nouv. » pour une tâche ajoutée depuis).
+- **Vue d'ensemble** : écart de fin du projet, tâches en retard, jalons décalés (dates de référence → actuelles),
+  tâches ajoutées ou retirées ; choix de la référence et suppression des anciens plannings.
+- **Portefeuille** : écart de fin de chaque projet par rapport à sa référence (« 📌 +12 j »).
+
+![Planning de référence dans le Gantt](docs/capture-planning-reference-gantt.png)
+
 ### Ressources, temps et coûts
 - Ressources de type **personne** (compte Nextcloud), **matériel** ou **prestataire externe**
 - Capacité journalière, taux horaire, couleur, activation

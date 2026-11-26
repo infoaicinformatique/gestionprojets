@@ -77,6 +77,7 @@ class Provider implements IProvider {
 			'owner_changed' => $l->t($you . ' transféré le projet {project} à %s', [(string)($p['ownerName'] ?? '')]),
 			'matrix_linked' => $l->t($you . ' associé un salon Element au projet {project}'),
 			'mattermost_linked' => $l->t($you . ' associé un canal Mattermost au projet {project}'),
+			'baseline_created' => $l->t($you . ' figé le planning de référence du projet {project}'),
 			'rocketchat_linked' => $l->t($you . ' associé un salon Rocket.Chat au projet {project}'),
 			'tasks_imported' => $l->t($you . ' importé %s tâche(s) depuis %s dans {project}', [(string)($p['count'] ?? ''), ($p['source'] ?? '') === 'notes' ? 'une note' : 'Deck']),
 			'deck_synced' => $l->t($you . ' synchronisé le projet {project} avec Deck'),

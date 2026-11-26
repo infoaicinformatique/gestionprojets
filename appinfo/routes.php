@@ -50,6 +50,12 @@ return [
 		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
 		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
 		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
+		// Plannings de référence (baselines) et écarts
+		['name' => 'baseline#index', 'url' => '/api/v1/projects/{id}/baselines', 'verb' => 'GET'],
+		['name' => 'baseline#create', 'url' => '/api/v1/projects/{id}/baselines', 'verb' => 'POST'],
+		['name' => 'baseline#reference', 'url' => '/api/v1/projects/{id}/baseline', 'verb' => 'PUT'],
+		['name' => 'baseline#destroy', 'url' => '/api/v1/projects/{id}/baselines/{baselineId}', 'verb' => 'DELETE'],
+		['name' => 'baseline#variance', 'url' => '/api/v1/projects/{id}/baseline/variance', 'verb' => 'GET'],
 		['name' => 'project#rocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'POST'],
 		['name' => 'project#unlinkRocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'DELETE'],
 		// Commande « !projet » de Rocket.Chat (webhook sortant, contrôlé par son jeton)

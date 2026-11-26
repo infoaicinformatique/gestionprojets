@@ -96,6 +96,11 @@
 				<div class="gp-pcard__meta">
 					<span>{{ t('gestionprojets', '{done}/{total} tâches', { done: p.stats.done, total: p.stats.total }) }}</span>
 					<span v-if="p.stats.overdue" class="gp-overdue">{{ n('gestionprojets', '{n} en retard', '{n} en retard', p.stats.overdue, { n: p.stats.overdue }) }}</span>
+					<span v-if="p.baselineSlip"
+						:class="{ 'gp-overdue': p.baselineSlip > 0 }"
+						:title="t('gestionprojets', 'Écart de fin par rapport au planning de référence')">
+						📌 {{ (p.baselineSlip > 0 ? '+' : '−') + Math.abs(p.baselineSlip) }} j
+					</span>
 					<span v-if="p.endDate" :class="{ 'gp-overdue': p.endDate < today && p.status !== 'completed' }">
 						{{ t('gestionprojets', 'Fin : {d}', { d: formatDate(p.endDate) }) }}
 					</span>

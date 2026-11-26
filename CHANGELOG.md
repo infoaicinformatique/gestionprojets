@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 1.25.0 — 2026-11-26
+
+- **Planning de référence** : figer les dates des tâches (plusieurs plannings nommés, l'un servant de référence),
+  puis suivre les dérives en jours :
+  - Gantt : barre hachurée des dates de référence sous chaque tâche, pastille d'écart (« +6 j », « −2 j », « nouv. ») ;
+  - vue d'ensemble : écart de fin du projet, tâches en retard, jalons décalés, tâches ajoutées ou retirées, gestion
+    des plannings enregistrés ;
+  - portefeuille : écart de fin de chaque projet.
+- **Vérification** : contrôle « Planning de référence » (planning figé, tâche décalée de 3 jours → écart mesuré).
+
 ## 1.24.0 — 2026-11-26
 
 - **Mises à jour en une commande** : chaque version est publiée automatiquement dans les releases GitHub (archive,

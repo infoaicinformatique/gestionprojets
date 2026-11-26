@@ -59,6 +59,7 @@ class ProjectService {
 		private LoggerInterface $logger,
 		private MatrixService $matrix,
 		private MattermostService $mattermost,
+		private \OCA\GestionProjets\Db\BaselineTaskMapper $baselineTasks,
 		private RocketChatService $rocketchat,
 		private TalkService $talk,
 		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
@@ -79,11 +80,25 @@ class ProjectService {
 		$out = [];
 		foreach ($projects as $p) {
 			$data = $this->serialize($p, $userId, $roles[(int)$p->getId()] ?? null);
-			$data['stats'] = $this->computeTaskStats($this->taskMapper->findByProject((int)$p->getId()), $today);
+			$tasks = $this->taskMapper->findByProject((int)$p->getId());
+			$data['stats'] = $this->computeTaskStats($tasks, $today);
 			$data['progress'] = $data['stats']['progress'];
+			$data['baselineSlip'] = $p->getBaselineId() ? $this->baselineSlip((int)$p->getBaselineId(), $tasks) : null;
 			$out[] = $data;
 		}
 		return $out;
+	}
+
+	/**
+	 * Écart de fin du projet par rapport à son planning de référence, en jours (positif : retard).
+	 *
+	 * @param \OCA\GestionProjets\Db\Task[] $tasks
+	 */
+	private function baselineSlip(int $baselineId, array $tasks): ?int {
+		$base = array_filter(array_map(static fn ($r) => $r->getEndDate() ?: $r->getStartDate(),
+			$this->baselineTasks->findBy('baseline_id', $baselineId)));
+		$current = array_filter(array_map(static fn ($t) => $t->getStatus() === 'cancelled' ? null : ($t->getEndDate() ?: $t->getStartDate()), $tasks));
+		return $base && $current ? BaselineService::days(max($base), max($current)) : null;
 	}
 
 	public function serialize(Project $p, string $userId, ?string $role = null): array {

@@ -544,6 +544,22 @@ class Verifier:
         known = sum(1 for f in feeds if (f.get('url') if isinstance(f, dict) else f) in text)
         return '%d flux de veille, dont %d suivi(s) dans News par %s (bouton « Suivre la veille »)' % (len(feeds), known, self.a.user)
 
+    def c_baseline(self):
+        t = self.task or self._no_task()
+        before = self.a.app('GET', '/projects/%d/baselines' % self.pid)
+        res = self.a.app('POST', '/projects/%d/baselines' % self.pid, {'name': '%s Référence' % self.tag})
+        bid = res['referenceId']
+        self.cleanup.append(('baseline', (self.pid, bid, before.get('referenceId'))))
+        current = self.a.app('GET', '/tasks/%d' % t['id'])
+        end = date.fromisoformat(current['endDate'][:10])
+        self.a.app('PUT', '/tasks/%d' % t['id'], {'endDate': str(end + timedelta(days=3))})
+        v = self.a.app('GET', '/projects/%d/baseline/variance' % self.pid)
+        delta = v['tasks'].get(str(t['id']), {}).get('endDelta')
+        assert delta == 3, 'écart attendu +3 j, obtenu %s' % delta
+        assert v['summary']['late'] >= 1, 'tâche décalée non comptée en retard'
+        return 'planning figé (%d tâches), tâche décalée → +3 j, %d tâche(s) en retard' % (
+            next(b['tasks'] for b in res['baselines'] if b['id'] == bid), v['summary']['late'])
+
     def c_workload(self):
         res = self.a.app('GET', '/resources/workload')
         return 'plan de charge : %d ressource(s)' % len(as_list(res, 'resources'))
@@ -632,6 +648,7 @@ class Verifier:
             ('Polls', 'Sondages du projet', self.c_simple('/projects/%d/polls', 'sondages')),
             ('News', 'Flux de veille', self.c_news),
             ('Analytics', 'Source de données', self.c_analytics),
+            ('Planning de référence', 'Écarts au planning figé', self.c_baseline),
             ('Ressources', 'Plan de charge', self.c_workload),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
         ]
@@ -658,6 +675,11 @@ class Verifier:
                     self.a.call('DELETE', '/index.php/apps/notes/api/v1/notes/%d' % ref, ok=None)
                 elif kind == 'card':
                     self.a.call('DELETE', '/index.php/apps/deck/api/v1.0/boards/%d/stacks/%d/cards/%d' % ref, ok=None)
+                elif kind == 'baseline':
+                    pid, bid, previous = ref
+                    self.a.app('DELETE', '/projects/%d/baselines/%d' % (pid, bid), ok=None)
+                    if previous:
+                        self.a.app('PUT', '/projects/%d/baseline' % pid, {'baselineId': previous}, ok=None)
                 elif kind == 'row':
                     self.a.call('DELETE', '/index.php/apps/tables/api/1/rows/%d' % ref, ok=None)
             except Exception:  # noqa: BLE001 — nettoyage au mieux
