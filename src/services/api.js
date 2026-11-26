@@ -17,6 +17,8 @@ export const api = {
 	createTalkRoom: (id) => unwrap(axios.post(base(`/projects/${id}/talk`))),
 	setupMatrix: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/matrix`), room ? { room } : {})),
 	setupMattermost: (id, channel = null) => unwrap(axios.post(base(`/projects/${id}/mattermost`), channel ? { channel } : {})),
+	setupRocketchat: (id, room = null) => unwrap(axios.post(base(`/projects/${id}/rocketchat`), room ? { room } : {})),
+	unlinkRocketchat: (id) => unwrap(axios.delete(base(`/projects/${id}/rocketchat`))),
 	unlinkMattermost: (id) => unwrap(axios.delete(base(`/projects/${id}/mattermost`))),
 	addMatrixWidget: (id) => unwrap(axios.post(base(`/projects/${id}/matrix/widget`))),
 	regenerateWidget: (id) => unwrap(axios.post(base(`/projects/${id}/widget-token`))),
@@ -125,6 +127,7 @@ export const api = {
 	getAdminSettings: () => unwrap(axios.get(base('/admin/settings'))),
 	testMatrix: () => unwrap(axios.post(base('/admin/matrix/test'))),
 	testMattermost: () => unwrap(axios.post(base('/admin/mattermost/test'))),
+	testRocketchat: () => unwrap(axios.post(base('/admin/rocketchat/test'))),
 	saveAdminSettings: (data) => unwrap(axios.put(base('/admin/settings'), data)),
 }
 

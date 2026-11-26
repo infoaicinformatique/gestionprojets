@@ -73,6 +73,13 @@ class ProjectMapper extends BaseMapper {
 		return $this->findEntity($qb);
 	}
 
+	public function findByRocketchatRoom(string $roomId): Project {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('rocketchat_room_id', $qb->createNamedParameter($roomId)));
+		return $this->findEntity($qb);
+	}
+
 	public function findByWidgetToken(string $token): Project {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())

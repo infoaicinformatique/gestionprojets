@@ -50,6 +50,10 @@ return [
 		['name' => 'project#unlinkMattermost', 'url' => '/api/v1/projects/{id}/mattermost', 'verb' => 'DELETE'],
 		// Commande « /projet » de Mattermost (publique, contrôlée par le jeton de la commande)
 		['name' => 'mattermost#command', 'url' => '/api/v1/mattermost/command', 'verb' => 'POST'],
+		['name' => 'project#rocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'POST'],
+		['name' => 'project#unlinkRocketchat', 'url' => '/api/v1/projects/{id}/rocketchat', 'verb' => 'DELETE'],
+		// Commande « !projet » de Rocket.Chat (webhook sortant, contrôlé par son jeton)
+		['name' => 'rocket_chat#webhook', 'url' => '/api/v1/rocketchat/webhook', 'verb' => 'POST'],
 		['name' => 'project#regenerateCalendar', 'url' => '/api/v1/projects/{id}/calendar-token', 'verb' => 'POST'],
 		['name' => 'project#events', 'url' => '/api/v1/projects/{id}/events', 'verb' => 'GET'],
 
@@ -132,6 +136,7 @@ return [
 		['name' => 'settings#get', 'url' => '/api/v1/admin/settings', 'verb' => 'GET'],
 		['name' => 'settings#testMatrix', 'url' => '/api/v1/admin/matrix/test', 'verb' => 'POST'],
 		['name' => 'settings#testMattermost', 'url' => '/api/v1/admin/mattermost/test', 'verb' => 'POST'],
+		['name' => 'settings#testRocketchat', 'url' => '/api/v1/admin/rocketchat/test', 'verb' => 'POST'],
 		['name' => 'settings#update', 'url' => '/api/v1/admin/settings', 'verb' => 'PUT'],
 	],
 ];

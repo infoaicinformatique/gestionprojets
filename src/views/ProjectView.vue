@@ -257,6 +257,30 @@
 							</template>
 							{{ t('gestionprojets', 'Dissocier le canal Mattermost') }}
 						</NcActionButton>
+						<NcActionButton v-if="canManage && project.rocketchatAvailable && !project.rocketchatRoomId" :close-after-click="true" @click="createRocketchat">
+							<template #icon>
+								<RocketIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Créer un salon Rocket.Chat') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.rocketchatAvailable && !project.rocketchatRoomId" :close-after-click="true" @click="linkRocketchat">
+							<template #icon>
+								<LinkVariantIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Associer un salon Rocket.Chat existant…') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.rocketchatAvailable && project.rocketchatRoomId" :close-after-click="true" @click="createRocketchat">
+							<template #icon>
+								<RefreshIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Inviter l\'équipe dans le salon Rocket.Chat') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && project.rocketchatRoomId" :close-after-click="true" @click="unlinkRocketchat">
+							<template #icon>
+								<LinkVariantOffIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Dissocier le salon Rocket.Chat') }}
+						</NcActionButton>
 						<NcActionButton v-if="project.calendarUrl" :close-after-click="true" @click="copyCalendar">
 							<template #icon>
 								<CalendarExportIcon :size="20" />
@@ -373,6 +397,7 @@ import AccountIcon from 'vue-material-design-icons/Account.vue'
 import ChatIcon from 'vue-material-design-icons/Chat.vue'
 import ChatPlusIcon from 'vue-material-design-icons/ChatPlus.vue'
 import PoundIcon from 'vue-material-design-icons/Pound.vue'
+import RocketIcon from 'vue-material-design-icons/Rocket.vue'
 import MatrixIcon from 'vue-material-design-icons/Matrix.vue'
 import WidgetsIcon from 'vue-material-design-icons/Widgets.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
@@ -449,7 +474,7 @@ export default {
 	name: 'ProjectView',
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
-		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
+		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
 		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
 	},
 	props: {
@@ -483,6 +508,7 @@ export default {
 			return [
 				p.matrixUrl && { id: 'element', label: this.t('gestionprojets', 'Salon Element'), href: p.matrixUrl, icon: MatrixIcon },
 				p.mattermostUrl && { id: 'mattermost', label: this.t('gestionprojets', 'Canal Mattermost'), href: p.mattermostUrl, icon: PoundIcon },
+				p.rocketchatUrl && { id: 'rocketchat', label: this.t('gestionprojets', 'Salon Rocket.Chat'), href: p.rocketchatUrl, icon: RocketIcon },
 				p.mapUrl && c.mapsEnabled && { id: 'maps', label: this.t('gestionprojets', 'Carte du projet (Maps)'), href: p.mapUrl, icon: MapIcon },
 				p.bookmarksUrl && c.bookmarksEnabled && { id: 'bookmarks', label: this.t('gestionprojets', 'Signets (Bookmarks)'), href: p.bookmarksUrl, icon: BookmarkMultipleIcon },
 				p.cospendUrl && c.cospendEnabled && { id: 'cospend', label: this.t('gestionprojets', 'Dépenses (Cospend)'), href: p.cospendUrl, icon: CashMultipleIcon },
@@ -843,6 +869,33 @@ export default {
 		async unlinkMattermost() {
 			if (!window.confirm(this.t('gestionprojets', 'Dissocier le canal Mattermost ? Le canal n\'est pas supprimé, mais les événements n\'y seront plus publiés.'))) return
 			store.project = await api.unlinkMattermost(this.project.id)
+		},
+		async createRocketchat() {
+			const linked = !!this.project.rocketchatRoomId
+			try {
+				store.project = await api.setupRocketchat(this.project.id)
+				showSuccess(linked
+					? this.t('gestionprojets', 'Membres du projet invités dans le salon Rocket.Chat')
+					: this.t('gestionprojets', 'Salon Rocket.Chat créé, les membres y ont été invités'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async linkRocketchat() {
+			const room = window.prompt(this.t('gestionprojets', 'Adresse du salon Rocket.Chat (https://…/group/nom ou /channel/nom) ou son nom :'))
+			if (!room) return
+			try {
+				store.project = await api.setupRocketchat(this.project.id, room.trim())
+				showSuccess(this.t('gestionprojets', 'Salon Rocket.Chat associé'))
+				actions.touch()
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async unlinkRocketchat() {
+			if (!window.confirm(this.t('gestionprojets', 'Dissocier le salon Rocket.Chat ? Le salon n\'est pas supprimé, mais les événements n\'y seront plus publiés.'))) return
+			store.project = await api.unlinkRocketchat(this.project.id)
 		},
 		async copyCalendar() {
 			try {

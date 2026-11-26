@@ -59,6 +59,7 @@ class ProjectService {
 		private LoggerInterface $logger,
 		private MatrixService $matrix,
 		private MattermostService $mattermost,
+		private RocketChatService $rocketchat,
 		private TalkService $talk,
 		private \OCA\GestionProjets\Db\StakeholderMapper $stakeholderMapper,
 		private CospendService $cospend,
@@ -95,6 +96,7 @@ class ProjectService {
 			: null;
 		$data['matrixUrl'] = $this->matrix->roomUrl($p, $userId);
 		$data['mattermostUrl'] = $this->mattermost->channelUrl($p);
+		$data['rocketchatUrl'] = $this->rocketchat->roomUrl($p);
 		return $data;
 	}
 
@@ -121,6 +123,7 @@ class ProjectService {
 		$data['talkAvailable'] = $this->settings->get('enable_talk') && $this->talkBroker->hasBackend();
 		$data['matrixAvailable'] = $this->matrix->isConfigured();
 		$data['mattermostAvailable'] = $this->mattermost->isConfigured();
+		$data['rocketchatAvailable'] = $this->rocketchat->isConfigured();
 		$data['talkBotName'] = $this->settings->get('talk_bot') && $this->talk->ensureBot() ? TalkService::BOT_NAME : null;
 		$data['formUrl'] = $project->getFormHash() ? $this->urlGenerator->getAbsoluteURL('/index.php/apps/forms/' . $project->getFormHash()) : null;
 		$data['formResultsUrl'] = $project->getFormHash() && $data['role'] === PermissionService::ROLE_MANAGER
@@ -735,6 +738,28 @@ class ProjectService {
 	public function unlinkMattermostChannel(int $id, string $userId): array {
 		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
 		$this->mattermost->unlinkChannel($project);
+		return $this->getDetail($id, $userId);
+	}
+
+	/**
+	 * Crée ou associe le salon Rocket.Chat du projet (ou y invite l'équipe s'il existe déjà).
+	 */
+	public function setupRocketchatRoom(int $id, string $userId, ?string $existingRoom): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		if ($existingRoom !== null && trim($existingRoom) !== '') {
+			$this->rocketchat->linkRoom($project, $existingRoom);
+		} elseif (!$project->getRocketchatRoomId()) {
+			$this->rocketchat->createRoom($project);
+		} else {
+			$this->rocketchat->syncMembers($project);
+		}
+		$this->events->log($project, null, $userId, 'rocketchat_linked', ['roomId' => $project->getRocketchatRoomId()], false);
+		return $this->getDetail($id, $userId);
+	}
+
+	public function unlinkRocketchatRoom(int $id, string $userId): array {
+		$project = $this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		$this->rocketchat->unlinkRoom($project);
 		return $this->getDetail($id, $userId);
 	}
 

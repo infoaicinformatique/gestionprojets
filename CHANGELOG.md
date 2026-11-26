@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 1.23.0 — 2026-11-26
+
+- **Rocket.Chat** (nouvelle intégration, via un compte bot et son jeton d'accès personnel) :
+  - salon privé par projet, ou association d'un salon existant par son adresse ; membres du projet invités (même
+    identifiant ou même adresse e-mail), y compris ceux ajoutés plus tard ;
+  - publication des événements choisis et du point du matin (jours ouvrés) ;
+  - commande `!projet` par webhook sortant : mêmes commandes que le bot Talk, exécutées avec les droits de l'auteur ;
+    protégée par le jeton du webhook ; les messages des bots sont ignorés ;
+  - réglages d'administration avec test de connexion ; lien « Salon Rocket.Chat » dans l'en-tête du projet.
+- **Vérification** : contrôle Rocket.Chat (publication, commande `!projet`, refus d'un mauvais jeton, silence sur les
+  messages du bot) ; faux serveur Rocket.Chat pour les tests (`tests/integration/fake_rocketchat.py`).
+
 ## 1.22.0 — 2026-11-26
 
 - **Mattermost** (nouvelle intégration, via un compte bot) :
