@@ -33,6 +33,7 @@ class MemberService {
 		private ITimeFactory $time,
 		private MatrixService $matrix,
 		private MattermostService $mattermost,
+		private RocketChatService $rocketchat,
 		private PhotosService $photos,
 	) {
 	}
@@ -74,6 +75,7 @@ class MemberService {
 		$this->notifications->notify($recipients, 'member_added', $project, null, $userId, ['role' => $role]);
 		$this->matrix->syncMembers($project, $recipients);
 		$this->mattermost->syncMembers($project, $recipients);
+		$this->rocketchat->syncMembers($project, $recipients);
 		$this->photos->syncCollaborators($project);
 		return $data;
 	}

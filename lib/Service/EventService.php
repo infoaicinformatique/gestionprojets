@@ -36,6 +36,7 @@ class EventService {
 		private MatrixService $matrix,
 		private TalkService $talk,
 		private MattermostService $mattermost,
+		private RocketChatService $rocketchat,
 	) {
 	}
 
@@ -62,6 +63,7 @@ class EventService {
 		$this->matrix->publish($project, $task, $userId, $action, $details);
 		$this->talk->publish($project, $task, $userId, $action, $details);
 		$this->mattermost->publish($project, $task, $userId, $action, $details);
+		$this->rocketchat->publish($project, $task, $userId, $action, $details);
 		return $event;
 	}
 

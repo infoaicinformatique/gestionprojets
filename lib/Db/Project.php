@@ -66,6 +66,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMattermostChannelId(string|null $mattermostChannelId)
  * @method string|null getMattermostChannelUrl()
  * @method void setMattermostChannelUrl(string|null $mattermostChannelUrl)
+ * @method string|null getRocketchatRoomId()
+ * @method void setRocketchatRoomId(string|null $rocketchatRoomId)
+ * @method string|null getRocketchatRoomUrl()
+ * @method void setRocketchatRoomUrl(string|null $rocketchatRoomUrl)
  * @method string|null getTalkToken()
  * @method void setTalkToken(string|null $talkToken)
  * @method string|null getCalendarToken()
@@ -93,6 +97,8 @@ class Project extends Entity implements JsonSerializable {
 	protected $matrixRoomId = null;
 	protected $mattermostChannelId = null;
 	protected $mattermostChannelUrl = null;
+	protected $rocketchatRoomId = null;
+	protected $rocketchatRoomUrl = null;
 	protected $widgetToken = null;
 	protected $deckBoardId = null;
 	protected $collectiveId = null;
@@ -128,6 +134,8 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('matrixRoomId', 'string');
 		$this->addType('mattermostChannelId', 'string');
 		$this->addType('mattermostChannelUrl', 'string');
+		$this->addType('rocketchatRoomId', 'string');
+		$this->addType('rocketchatRoomUrl', 'string');
 		$this->addType('widgetToken', 'string');
 		$this->addType('deckBoardId', 'integer');
 		$this->addType('collectiveId', 'integer');
@@ -171,6 +179,7 @@ class Project extends Entity implements JsonSerializable {
 			'talkToken' => $this->talkToken,
 			'matrixRoomId' => $this->matrixRoomId,
 			'mattermostChannelId' => $this->mattermostChannelId,
+			'rocketchatRoomId' => $this->rocketchatRoomId,
 			'deckBoardId' => $this->deckBoardId,
 			'collectiveId' => $this->collectiveId,
 			'formId' => $this->formId,

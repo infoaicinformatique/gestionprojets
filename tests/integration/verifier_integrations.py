@@ -381,6 +381,37 @@ class Verifier:
             raise Skip('canal relié, non vérifié (--mattermost-log ou --mattermost-url, --mattermost-token, --mattermost-command-token)')
         return ' · '.join(done)
 
+    def c_rocketchat(self):
+        room = self.need('rocketchatRoomId', 'salon Rocket.Chat')
+        done = []
+        if self.args.rocketchat_log:
+            found = self.wait(lambda: any(self.tag in line and room in line
+                                          for line in open(self.args.rocketchat_log, encoding='utf-8', errors='replace')))
+            assert found, 'aucune publication dans le salon pour la tâche de contrôle'
+            done.append('événement publié dans le salon')
+        if self.args.rocketchat_url and self.args.rocketchat_user_id and self.args.rocketchat_token and self.args.rocketchat_webhook_token:
+            rc = Client(self.args.rocketchat_url, 'x:x')
+            rc.auth = None
+            auth = {'X-Auth-Token': self.args.rocketchat_token, 'X-User-Id': self.args.rocketchat_user_id}
+            author = rc.call('GET', '/api/v1/users.info?username=%s' % urllib.parse.quote(self.a.user), headers=auth)['user']
+            # Webhook sortant de Rocket.Chat : sans session Nextcloud, avec le jeton du webhook
+            anon = Client(self.args.url, 'x:x')
+            anon.auth = None
+            hook = {'channel_id': room, 'user_id': author['_id'], 'user_name': author['username'], 'bot': False,
+                    'text': '!projet échéances', 'trigger_word': '!projet'}
+            status, _ = anon.call('POST', APP + '/rocketchat/webhook', dict(hook, token='mauvais-jeton'), raw=True, ok=None)
+            assert status == 401, 'webhook accepté avec un mauvais jeton (HTTP %s)' % status
+            res = anon.call('POST', APP + '/rocketchat/webhook', dict(hook, token=self.args.rocketchat_webhook_token))
+            assert 'échéances' in res.get('text', ''), 'réponse inattendue à !projet échéances : %s' % str(res)[:160]
+            silent = anon.call('POST', APP + '/rocketchat/webhook', dict(hook, token=self.args.rocketchat_webhook_token,
+                                                                         user_id=self.args.rocketchat_user_id))
+            assert not silent, 'le webhook répond aux messages du bot (risque de boucle)'
+            done.append('commande !projet échéances OK, jeton contrôlé')
+        if not done:
+            raise Skip('salon relié, non vérifié (--rocketchat-log ou --rocketchat-url, --rocketchat-user-id, '
+                       '--rocketchat-token, --rocketchat-webhook-token)')
+        return ' · '.join(done)
+
     def c_element_widget(self):
         if not self.args.widget:
             raise Skip('panneau du chat non vérifié (--widget, --widget-token)')
@@ -586,6 +617,7 @@ class Verifier:
             ('Talk', 'Publication et commande du bot', self.c_talk),
             ('Element / Matrix', 'Publication dans le salon', self.c_matrix),
             ('Mattermost', 'Publication et commande /projet', self.c_mattermost),
+            ('Rocket.Chat', 'Publication et commande !projet', self.c_rocketchat),
             ('Element (chat)', 'Panneau « Nextcloud » du chat', self.c_element_widget),
             ('Deck', 'Synchronisation dans les deux sens', self.c_deck),
             ('Tables', 'Synchronisation dans les deux sens', self.c_tables),
@@ -644,6 +676,11 @@ def parse():
     p.add_argument('--mattermost-url', help='serveur Mattermost, pour tester la commande /projet')
     p.add_argument('--mattermost-token', help='jeton du bot Mattermost (recherche du compte de --user)')
     p.add_argument('--mattermost-command-token', help='jeton de la commande /projet enregistré dans Gestion de projets')
+    p.add_argument('--rocketchat-log', help='journal du faux serveur Rocket.Chat (tests/integration/fake_rocketchat.py)')
+    p.add_argument('--rocketchat-url', help='serveur Rocket.Chat, pour tester la commande !projet')
+    p.add_argument('--rocketchat-user-id', help='identifiant du compte bot Rocket.Chat')
+    p.add_argument('--rocketchat-token', help='jeton d\'accès personnel du bot Rocket.Chat')
+    p.add_argument('--rocketchat-webhook-token', help='jeton du webhook !projet enregistré dans Gestion de projets')
     p.add_argument('--webmail-account')
     p.add_argument('--widget')
     p.add_argument('--widget-token')

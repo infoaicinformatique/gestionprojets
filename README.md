@@ -80,6 +80,7 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 | Mail / Webmail | Rapport d'avancement par e-mail (depuis votre compte Mail ou le serveur Nextcloud), écriture à l'équipe via le webmail Exchange ou Mail, création de tâches depuis un e-mail (avec ses pièces jointes depuis le webmail) |
 | Tables | Table de suivi des tâches synchronisée dans les deux sens, modifiable par l'équipe |
 | **Element / Matrix** | Salon Matrix par projet, invitation automatique des membres, publication des événements, ouverture dans l'app Element de Nextcloud |
+| **Rocket.Chat** | Salon privé par projet, membres invités automatiquement, publication des événements et du point du matin, commande `!projet` (webhook sortant) |
 | **Mattermost** | Canal privé par projet, membres ajoutés automatiquement, publication des événements et du point du matin, commande `/projet` (mêmes commandes que le bot Talk) |
 | Tâches (CalDAV) | Liste de tâches par projet dans Tâches et les clients CalDAV, hiérarchie et modification dans les deux sens, liste « Mes tâches de projet » |
 | Notes | Notes et comptes rendus du projet, actions converties en tâches, cases à cocher synchronisées avec les tâches |
@@ -585,6 +586,35 @@ le projet (compte Nextcloud rapproché comme ci-dessus).
 
 ![Paramètres Mattermost](docs/capture-mattermost-admin.png)
 
+## Intégration Rocket.Chat
+Un compte bot Rocket.Chat relie chaque projet à un **salon privé**, comme pour Mattermost.
+- **Créer un salon Rocket.Chat** (menu ⋯ du projet, gestionnaires) : salon privé `projet-<n°>-<nom>`, sujet avec le
+  lien du projet. Les membres du projet y sont invités, ainsi que ceux ajoutés plus tard. Les comptes sont rapprochés
+  par **identifiant**, sinon par **adresse e-mail** ; un membre sans compte Rocket.Chat est ignoré.
+- **Associer un salon Rocket.Chat existant…** : adresse du salon (`https://chat…/group/nom` ou `/channel/nom`) ou
+  `#nom`. Pour un salon privé, ajouter d'abord le bot au salon.
+- **Inviter l'équipe dans le salon Rocket.Chat** : rattrape les membres qui n'avaient pas encore de compte.
+- **Publication des événements** choisis par l'administrateur et **point du matin** (jours ouvrés, heure de Talk).
+- Le bouton **Salon Rocket.Chat** de l'en-tête du projet ouvre le salon.
+- **Commande `!projet`** : mêmes commandes que le bot Talk (`!projet statut`, `!projet tâche Titre @bob 05/12`,
+  `!projet fait 12`, `!projet échéances`, `!projet mes-tâches`, `!projet aide`), exécutées avec les droits de
+  l'auteur. Rocket.Chat n'ayant pas de commandes slash personnalisées, elle passe par un **webhook sortant** ; la
+  réponse est publiée dans le salon par le bot. Les messages des bots ne déclenchent jamais de réponse.
+
+### Configuration
+1. Dans Rocket.Chat, *Administration → Utilisateurs* : créer un compte pour le bot (par exemple `gestionprojets`,
+   rôle *bot*). Connecté avec ce compte, *Mon compte → Jetons d'accès personnels* : créer un jeton et noter le
+   **jeton** et l'**identifiant** (« Your user Id ») affichés. Pour retrouver les membres par adresse e-mail, le bot
+   doit pouvoir voir les informations complètes des utilisateurs (rôle *admin*, ou permission
+   *view-full-other-user-info*).
+2. Dans *Paramètres d'administration → Gestion de projets → Rocket.Chat* : activer l'intégration, saisir l'adresse du
+   serveur, l'identifiant et le jeton du bot (stocké comme valeur sensible), choisir les événements, puis
+   **Tester la connexion**.
+3. Commande `!projet` (facultatif) : *Administration → Intégrations → Nouvelle → Webhook sortant*, événement
+   *Message envoyé*, mot déclencheur `!projet`, adresse affichée dans les paramètres de Gestion de projets
+   (`https://cloud…/index.php/apps/gestionprojets/api/v1/rocketchat/webhook`), publier en tant que le bot ; copier
+   le **jeton** du webhook dans le champ « Jeton du webhook !projet ». Sans ce jeton, la commande est refusée.
+
 ## Prérequis
 - Nextcloud **30 à 35**
 - PHP **8.1** ou plus récent
@@ -638,6 +668,9 @@ python3 tests/integration/verifier_integrations.py --url https://cloud.exemple.f
   - `--matrix-log` : journal d'un faux serveur Matrix, pour les salons Element ;
   - `--mattermost-log` : journal du faux serveur Mattermost (`tests/integration/fake_mattermost.py`), pour les
     publications ; `--mattermost-url`, `--mattermost-token` et `--mattermost-command-token` : commande `/projet` ;
+  - `--rocketchat-log` : journal du faux serveur Rocket.Chat (`tests/integration/fake_rocketchat.py`) ;
+    `--rocketchat-url`, `--rocketchat-user-id`, `--rocketchat-token` et `--rocketchat-webhook-token` : commande
+    `!projet` ;
   - `--webmail-account` : agenda du webmail ;
   - `--widget` et `--widget-token` : panneau du chat Element ;
   - `--ui` : toutes les vues de l'interface, avec Playwright ;

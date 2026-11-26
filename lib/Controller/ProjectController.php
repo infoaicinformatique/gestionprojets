@@ -98,6 +98,16 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function rocketchat(int $id, ?string $room = null): JSONResponse {
+		return $this->handle(fn () => $this->projects->setupRocketchatRoom($id, $this->uid(), $room));
+	}
+
+	#[NoAdminRequired]
+	public function unlinkRocketchat(int $id): JSONResponse {
+		return $this->handle(fn () => $this->projects->unlinkRocketchatRoom($id, $this->uid()));
+	}
+
+	#[NoAdminRequired]
 	public function matrixWidget(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->addMatrixWidget($id, $this->uid()));
 	}

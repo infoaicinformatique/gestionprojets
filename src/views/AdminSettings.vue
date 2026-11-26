@@ -260,6 +260,46 @@
 				</div>
 			</template>
 
+			<h3>{{ t('gestionprojets', 'Rocket.Chat') }}</h3>
+			<p class="gp-hint">
+				{{ t('gestionprojets', 'Un compte bot Rocket.Chat crée un salon privé par projet, y invite les membres (même identifiant ou même adresse e-mail que dans Nextcloud) et y publie les événements choisis. Créez le compte dans Rocket.Chat (Administration → Utilisateurs, rôle « bot »), puis, connecté avec ce compte, créez un jeton d\'accès personnel (Mon compte → Jetons d\'accès personnels) : collez ici le jeton et l\'identifiant affichés.') }}
+			</p>
+			<NcCheckboxRadioSwitch :checked.sync="settings.rocketchat_enabled">
+				{{ t('gestionprojets', 'Activer l\'intégration Rocket.Chat') }}
+			</NcCheckboxRadioSwitch>
+			<template v-if="settings.rocketchat_enabled">
+				<NcCheckboxRadioSwitch class="gp-indent" :checked.sync="settings.rocketchat_digest">
+					{{ t('gestionprojets', 'Point du matin dans le salon Rocket.Chat du projet (jours ouvrés, même heure que pour Talk)') }}
+				</NcCheckboxRadioSwitch>
+				<NcTextField :value.sync="settings.rocketchat_url"
+					:label="t('gestionprojets', 'Adresse du serveur Rocket.Chat (ex. https://chat.exemple.fr)')" />
+				<NcTextField :value.sync="settings.rocketchat_user_id"
+					:label="t('gestionprojets', 'Identifiant du compte bot (« Your user Id » affiché avec le jeton)')" />
+				<NcPasswordField :value.sync="rocketchatToken"
+					:label="settings.rocketchat_token_set ? t('gestionprojets', 'Jeton d\'accès personnel du bot (déjà enregistré — laisser vide pour le conserver)') : t('gestionprojets', 'Jeton d\'accès personnel du bot')" />
+				<p>{{ t('gestionprojets', 'Événements publiés dans les salons') }}</p>
+				<div class="gp-admin__days">
+					<NcCheckboxRadioSwitch v-for="ev in matrixEvents"
+						:key="'rc-' + ev.id"
+						:checked="settings.rocketchat_events.includes(ev.id)"
+						@update:checked="toggleList('rocketchat_events', ev.id, $event)">
+						{{ ev.label }}
+					</NcCheckboxRadioSwitch>
+				</div>
+				<p class="gp-hint">
+					{{ t('gestionprojets', 'Commande « !projet » (facultatif) : dans Rocket.Chat, Administration → Intégrations → Nouvelle → Webhook sortant, événement « Message envoyé », mot déclencheur « !projet », adresse ci-dessous, publier en tant que le bot ; copiez ici le jeton du webhook.') }}
+				</p>
+				<NcTextField :value="webhookUrl" :label="t('gestionprojets', 'Adresse du webhook (à copier dans Rocket.Chat)')" readonly />
+				<NcPasswordField :value.sync="rocketchatWebhookToken"
+					:label="settings.rocketchat_webhook_token_set ? t('gestionprojets', 'Jeton du webhook !projet (déjà enregistré — laisser vide pour le conserver)') : t('gestionprojets', 'Jeton du webhook !projet')" />
+				<div class="gp-admin__row">
+					<NcButton :disabled="testing" @click="testRocketchat">
+						{{ t('gestionprojets', 'Tester la connexion') }}
+					</NcButton>
+					<span v-if="rocketchatResult" :class="rocketchatResult.ok ? 'gp-ok' : 'gp-ko'">{{ rocketchatResult.text }}</span>
+				</div>
+			</template>
+
 			<NcButton type="primary" :disabled="saving" @click="save">
 				{{ t('gestionprojets', 'Enregistrer') }}
 			</NcButton>
@@ -288,6 +328,10 @@ export default {
 			mattermostToken: '',
 			mattermostCommandToken: '',
 			mattermostResult: null,
+			rocketchatToken: '',
+			rocketchatWebhookToken: '',
+			rocketchatResult: null,
+			webhookUrl: generateUrl('/apps/gestionprojets/api/v1/rocketchat/webhook', {}, { baseURL: window.location.origin }),
 			commandUrl: generateUrl('/apps/gestionprojets/api/v1/mattermost/command', {}, { baseURL: window.location.origin }),
 			matrixEvents: [
 				{ id: 'task_created', label: 'Tâche créée' },
@@ -329,6 +373,19 @@ export default {
 			else set.delete(id)
 			this.settings[key] = [...set]
 		},
+		async testRocketchat() {
+			this.testing = true
+			this.rocketchatResult = null
+			try {
+				await this.save()
+				const r = await api.testRocketchat()
+				this.rocketchatResult = { ok: true, text: this.t('gestionprojets', 'Connexion réussie : bot @{bot}', { bot: r.username }) }
+			} catch (e) {
+				this.rocketchatResult = { ok: false, text: errorMessage(e, this.t('gestionprojets', 'Connexion impossible')) }
+			} finally {
+				this.testing = false
+			}
+		},
 		async testMattermost() {
 			this.testing = true
 			this.mattermostResult = null
@@ -368,10 +425,14 @@ export default {
 				if (this.matrixToken) data.matrix_token = this.matrixToken
 				if (this.mattermostToken) data.mattermost_token = this.mattermostToken
 				if (this.mattermostCommandToken) data.mattermost_command_token = this.mattermostCommandToken
+				if (this.rocketchatToken) data.rocketchat_token = this.rocketchatToken
+				if (this.rocketchatWebhookToken) data.rocketchat_webhook_token = this.rocketchatWebhookToken
 				this.settings = await api.saveAdminSettings(data)
 				this.matrixToken = ''
 				this.mattermostToken = ''
 				this.mattermostCommandToken = ''
+				this.rocketchatToken = ''
+				this.rocketchatWebhookToken = ''
 				showSuccess(this.t('gestionprojets', 'Paramètres enregistrés'))
 			} catch (e) {
 				showError(errorMessage(e))

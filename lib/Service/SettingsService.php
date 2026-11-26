@@ -75,10 +75,17 @@ class SettingsService {
 		'mattermost_digest' => true,
 		'mattermost_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
 			'member_added', 'task_overdue', 'project_status'],
+		// Intégration Rocket.Chat
+		'rocketchat_enabled' => false,
+		'rocketchat_url' => '',
+		'rocketchat_user_id' => '',
+		'rocketchat_digest' => true,
+		'rocketchat_events' => ['task_created', 'form_submission', 'task_status', 'task_assigned', 'comment_added', 'attachment_added',
+			'member_added', 'task_overdue', 'project_status'],
 	];
 
 	/** Secrets stockés à part (valeurs sensibles), jamais renvoyés au navigateur */
-	private const SECRETS = ['matrix_token', 'mattermost_token', 'mattermost_command_token'];
+	private const SECRETS = ['matrix_token', 'mattermost_token', 'mattermost_command_token', 'rocketchat_token', 'rocketchat_webhook_token'];
 
 	public function __construct(
 		private IAppConfig $appConfig,
@@ -112,7 +119,7 @@ class SettingsService {
 				is_float($default) => max(0.5, min(24.0, (float)$v)),
 				is_int($default) => max(0, (int)$v),
 				is_array($default) => array_values(array_filter((array)$v, static fn ($x) => $x !== '' && $x !== null)),
-				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') || str_starts_with($key, 'mattermost_') ? trim((string)$v) : $default,
+				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') || str_starts_with($key, 'mattermost_') || str_starts_with($key, 'rocketchat_') ? trim((string)$v) : $default,
 			};
 		}
 		$current['working_days'] = array_values(array_unique(array_map('intval', array_filter(
@@ -121,6 +128,7 @@ class SettingsService {
 		$current['folder_root'] = trim(str_replace(['..', '\\'], '', (string)$current['folder_root']), '/') ?: 'Projets';
 		$current['matrix_homeserver'] = rtrim((string)$current['matrix_homeserver'], '/');
 		$current['mattermost_url'] = rtrim((string)$current['mattermost_url'], '/');
+		$current['rocketchat_url'] = rtrim((string)$current['rocketchat_url'], '/');
 		foreach (self::SECRETS as $secret) {
 			if (array_key_exists($secret, $values) && is_string($values[$secret]) && trim($values[$secret]) !== '') {
 				// Stocké à part, marqué sensible, et jamais renvoyé au navigateur
