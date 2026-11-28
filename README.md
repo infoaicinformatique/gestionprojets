@@ -698,7 +698,12 @@ descriptions, commentaires) ne sont pas traduits, ni pour l'instant les messages
 l'historique interne du projet.
 
 - `python3 scripts/l10n_extraire.py . chaines.json` : extrait toutes les chaînes à traduire ;
-- `python3 scripts/l10n_verifier.py` : liste celles qui n'ont pas encore de traduction (avertissement dans la CI).
+- `python3 scripts/l10n_verifier.py` : liste celles qui n'ont pas encore de traduction (avertissement dans la CI) ;
+- `python3 scripts/l10n_francais.py` : régénère le catalogue français (`l10n/fr.json`) après l'ajout de chaînes.
+
+Le catalogue français reprend les chaînes sources telles quelles : sans lui, Nextcloud considérait l'app comme
+non traduite en français et servait aux utilisateurs réglés en français la langue de leur navigateur (souvent
+l'anglais). Un utilisateur sans langue choisie reçoit le français si son navigateur est en français.
 
 ## Prérequis
 - Nextcloud **30 à 35**
