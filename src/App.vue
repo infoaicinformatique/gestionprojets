@@ -23,6 +23,11 @@
 						<CheckboxMarkedCircleOutlineIcon :size="20" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('gestionprojets', 'Météo des projets')" :to="{ name: 'weather' }">
+					<template #icon>
+						<WeatherPartlyCloudyIcon :size="20" />
+					</template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem :name="t('gestionprojets', 'Planning global')" :to="{ name: 'timeline' }">
 					<template #icon>
 						<ChartTimelineIcon :size="20" />
@@ -36,6 +41,11 @@
 				<NcAppNavigationItem :name="t('gestionprojets', 'Plan de charge')" :to="{ name: 'workload' }">
 					<template #icon>
 						<ChartBarIcon :size="20" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('gestionprojets', 'Absences')" :to="{ name: 'absences' }">
+					<template #icon>
+						<BeachIcon :size="20" />
 					</template>
 				</NcAppNavigationItem>
 
@@ -96,6 +106,8 @@ import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxM
 import ChartTimelineIcon from 'vue-material-design-icons/ChartTimeline.vue'
 import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
 import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
+import BeachIcon from 'vue-material-design-icons/Beach.vue'
+import WeatherPartlyCloudyIcon from 'vue-material-design-icons/WeatherPartlyCloudy.vue'
 import ArchiveIcon from 'vue-material-design-icons/Archive.vue'
 
 import TaskSidebar from './components/TaskSidebar.vue'
@@ -108,7 +120,7 @@ export default {
 	components: {
 		NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
 		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble,
-		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, ArchiveIcon,
+		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon,
 		TaskSidebar, ProjectFormModal, TimerWidget,
 	},
 	data() {

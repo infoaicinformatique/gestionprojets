@@ -58,6 +58,32 @@
 						:disabled="!settings.weekly_digest">
 				</label>
 			</div>
+			<NcCheckboxRadioSwitch :checked.sync="settings.weather_report">
+				{{ t('gestionprojets', 'Météo des projets : synthèse hebdomadaire envoyée par e-mail (rappel la veille aux responsables sans météo)') }}
+			</NcCheckboxRadioSwitch>
+			<div v-if="settings.weather_report" class="gp-admin__row">
+				<label>
+					{{ t('gestionprojets', 'Jour d\'envoi') }}
+					<select v-model.number="settings.weather_report_day">
+						<option v-for="(d, i) in weekDays" :key="i" :value="i + 1">{{ d }}</option>
+					</select>
+				</label>
+				<label>
+					{{ t('gestionprojets', 'Heure') }}
+					<input v-model.number="settings.weather_report_hour" type="number" min="0" max="23">
+				</label>
+				<label style="flex: 1 1 100%">
+					{{ t('gestionprojets', 'Destinataires (direction) : group:direction, user:alice ou adresses e-mail, séparés par des virgules') }}
+					<input :value="(settings.weather_report_recipients || []).join(', ')"
+						type="text"
+						@change="settings.weather_report_recipients = $event.target.value.split(',').map((x) => x.trim()).filter(Boolean)">
+				</label>
+				<div>
+					<NcButton :disabled="sendingWeather" @click="sendWeather">
+						{{ t('gestionprojets', 'Envoyer la synthèse maintenant') }}
+					</NcButton>
+				</div>
+			</div>
 			<NcCheckboxRadioSwitch :checked.sync="settings.weekly_digest">
 				{{ t('gestionprojets', 'Récapitulatif hebdomadaire personnel (chacun choisit le jour et le canal dans ses paramètres personnels)') }}
 			</NcCheckboxRadioSwitch>
@@ -413,12 +439,30 @@ export default {
 				{ id: 1, label: this.t('gestionprojets', 'Lundi') }, { id: 2, label: this.t('gestionprojets', 'Mardi') }, { id: 3, label: this.t('gestionprojets', 'Mercredi') }, { id: 4, label: this.t('gestionprojets', 'Jeudi') },
 				{ id: 5, label: this.t('gestionprojets', 'Vendredi') }, { id: 6, label: this.t('gestionprojets', 'Samedi') }, { id: 0, label: this.t('gestionprojets', 'Dimanche') },
 			],
+			weekDays: [
+				this.t('gestionprojets', 'Lundi'), this.t('gestionprojets', 'Mardi'), this.t('gestionprojets', 'Mercredi'), this.t('gestionprojets', 'Jeudi'),
+				this.t('gestionprojets', 'Vendredi'), this.t('gestionprojets', 'Samedi'), this.t('gestionprojets', 'Dimanche'),
+			],
+			sendingWeather: false,
 		}
 	},
 	created() {
 		this.loadAccounts()
 	},
 	methods: {
+		async sendWeather() {
+			this.sendingWeather = true
+			try {
+				await this.save()
+				const { sent } = await api.sendWeatherReport()
+				if (sent) showSuccess(this.n('gestionprojets', 'Synthèse envoyée à {n} destinataire', 'Synthèse envoyée à {n} destinataires', sent, { n: sent }))
+				else showError(this.t('gestionprojets', 'Aucun destinataire joignable : vérifiez la liste et leurs adresses e-mail.'))
+			} catch (e) {
+				showError(errorMessage(e))
+			} finally {
+				this.sendingWeather = false
+			}
+		},
 		async loadAccounts() {
 			try {
 				this.accountRows = (await api.listChatAccounts()).map((r) => ({ ...r, accounts: { matrix: '', mattermost: '', rocketchat: '', ...r.accounts } }))

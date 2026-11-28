@@ -440,6 +440,8 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import ViewDashboardIcon from 'vue-material-design-icons/ViewDashboard.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
 import AccountVoiceIcon from 'vue-material-design-icons/AccountVoice.vue'
+import WrenchIcon from 'vue-material-design-icons/Wrench.vue'
+import RobotIcon from 'vue-material-design-icons/Robot.vue'
 import ViewColumnIcon from 'vue-material-design-icons/ViewColumn.vue'
 import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
 import CalendarMonthIcon from 'vue-material-design-icons/CalendarMonth.vue'
@@ -498,6 +500,8 @@ const VIEWS = {
 	members: () => import('../components/project/ProjectMembers.vue'),
 	risks: () => import('../components/project/RiskRegister.vue'),
 	meeting: () => import('../components/project/MeetingView.vue'),
+	equipment: () => import('../components/project/EquipmentRegistry.vue'),
+	automations: () => import('../components/project/AutomationRules.vue'),
 }
 
 export default {
@@ -571,6 +575,7 @@ export default {
 				{ id: 'gantt', label: this.t('gestionprojets', 'Gantt'), icon: ChartGanttIcon },
 				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },
 				{ id: 'risks', label: this.t('gestionprojets', 'Risques'), icon: ShieldAlertIcon },
+				{ id: 'equipment', label: this.t('gestionprojets', 'Équipements'), icon: WrenchIcon },
 				{ id: 'files', label: this.t('gestionprojets', 'Fichiers'), icon: PaperclipIcon },
 				store.config.notesEnabled && { id: 'notes', label: this.t('gestionprojets', 'Notes'), icon: NoteMultipleIcon },
 				(store.config.bookmarksEnabled || store.config.passwordsEnabled) && { id: 'links', label: this.t('gestionprojets', 'Liens et accès'), icon: LinkBoxVariantIcon },
@@ -578,6 +583,7 @@ export default {
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
+				this.canEdit && { id: 'automations', label: this.t('gestionprojets', 'Automatisations'), icon: RobotIcon },
 			].filter(Boolean)
 		},
 	},

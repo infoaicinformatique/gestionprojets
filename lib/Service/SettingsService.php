@@ -26,6 +26,12 @@ class SettingsService {
 		// Récapitulatif hebdomadaire personnel (e-mail ou notification, jour choisi par chacun)
 		'weekly_digest' => true,
 		'weekly_digest_hour' => 7,
+		// Météo des projets : synthèse envoyée chaque semaine (jour 1 = lundi … 7 = dimanche) aux destinataires
+		// (« user:uid », « group:gid » ou adresses e-mail), rappel la veille aux responsables sans météo
+		'weather_report' => false,
+		'weather_report_day' => 5,
+		'weather_report_hour' => 16,
+		'weather_report_recipients' => [],
 		'calendar_integration' => true,
 		'deck_integration' => true,
 		'deck_two_way' => true,

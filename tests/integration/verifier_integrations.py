@@ -24,6 +24,7 @@ import base64
 import json
 import os
 import re
+import shlex
 import ssl
 import subprocess
 import sys
@@ -824,6 +825,117 @@ class Verifier:
             if r is not None:
                 self.a.app('DELETE', '/reviews/%d' % r['id'], ok=None)
 
+    # ------------------------------------------------------------------ technique et pilotage (1.39 à 1.42)
+    def c_equipment(self):
+        e = self.a.app('POST', '/projects/%d/equipments' % self.pid, {'code': 'CTA-%s' % self.tag[7:11], 'name': '%s Centrale de traitement d\'air' % self.tag,
+                                                                      'category': 'Ventilation / CVC', 'location': 'Toiture B', 'supplier': 'Dalkia'})
+        try:
+            nxt = str(date.today() + timedelta(days=5))
+            plan = self.a.app('POST', '/equipments/%d/plans' % e['id'], {'title': 'Filtres', 'every': 3, 'unit': 'month', 'nextDate': nxt,
+                                                                       'leadDays': 14, 'assignee': self.b.user, 'checklist': 'Couper\nRemplacer', 'regulatory': True})
+            d = self.a.app('GET', '/equipments/%d' % e['id'])
+            gen = [t for t in d['interventions'] if t.get('maintPlanId') == plan['id']]
+            assert gen, 'tâche de maintenance non générée'
+            t = gen[0]
+            self.cleanup.append(('task', t['id']))
+            assert t['endDate'] == nxt and t['checklist']['total'] == 2, 'tâche générée : %s / %s' % (t['endDate'], t['checklist'])
+            assert any(a.get('resource', {}).get('userId') == self.b.user for a in t['assignees']), 'responsable du plan non affecté'
+            self.b.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+            p2 = self.a.app('GET', '/equipments/%d' % e['id'])['plans'][0]
+            m = date.fromisoformat(nxt)
+            expected = date(m.year + (m.month + 2) // 12, (m.month + 2) % 12 + 1, 1)
+            assert p2['nextDate'][:7] == str(expected)[:7], 'échéance suivante : %s' % p2['nextDate']
+            token = e['qrUrl'].rstrip('/').split('/')[-1]
+            scanned = self.b.app('GET', '/equipments/by-token/%s' % token)
+            assert scanned['id'] == e['id'], 'QR code : mauvais équipement'
+            inter = self.b.app('POST', '/equipments/%d/interventions' % e['id'], {'title': '%s Bruit anormal' % self.tag})
+            self.cleanup.append(('task', inter['id']))
+            png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+            res = self.upload('/projects/%d/attachments/upload?taskId=%d' % (self.pid, inter['id']), 'file[]', '%s photo.png' % self.tag, png, 'image/png')
+            assert res, 'photo non jointe'
+            for att in as_list(res, 'attachments'):
+                self.cleanup.append(('attachment', att['id']))
+            assert inter.get('equipmentId') == e['id'], 'intervention non reliée à l\'équipement'
+            return 'fiche, plan trimestriel → tâche (checklist, responsable), clôture → échéance %s, QR code, intervention avec photo' % p2['nextDate']
+        finally:
+            self.a.app('DELETE', '/equipments/%d' % e['id'], ok=None)
+
+    def c_rules(self):
+        lab = self.a.app('POST', '/projects/%d/labels' % self.pid, {'name': '%s Sécu' % self.tag[1:12], 'color': '#e9322d'})
+        rules = []
+        try:
+            rules.append(self.a.app('POST', '/projects/%d/rules' % self.pid, {'name': '%s Sécurité' % self.tag, 'trigger': 'label_added', 'triggerValue': str(lab['id']),
+                                                                                'actions': [{'type': 'set_priority', 'value': 3}, {'type': 'assign', 'value': self.b.user}]}))
+            rules.append(self.a.app('POST', '/projects/%d/rules' % self.pid, {'name': '%s Réception' % self.tag, 'trigger': 'status_changed', 'triggerValue': 'done',
+                                                                                'actions': [{'type': 'add_checklist', 'value': ['PV signé']}]}))
+            rules.append(self.a.app('POST', '/projects/%d/rules' % self.pid, {'name': '%s Retard' % self.tag, 'trigger': 'overdue', 'triggerValue': '2',
+                                                                                'actions': [{'type': 'notify', 'to': self.b.user, 'message': '%s retard' % self.tag}]}))
+            st, _ = self.b.call('POST', APP + '/projects/%d/rules' % self.pid, {'name': 'x', 'trigger': 'task_created', 'actions': [{'type': 'set_priority', 'value': 1}]}, raw=True, ok=None)
+            assert st == 403, 'règle créée par un membre (HTTP %s)' % st
+            t = self.new_task('Règle étiquette', startDate=str(date.today() - timedelta(days=10)), endDate=str(date.today() - timedelta(days=4)))
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'labels': [lab['id']]})
+            d = self.get_task(t['id'])
+            assert d['priority'] == 3 and any(a.get('resource', {}).get('userId') == self.b.user for a in d['assignees']), 'règle étiquette non appliquée'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+            assert [i['title'] for i in self.get_task(t['id']).get('checklistItems', [])] == ['PV signé'], 'checklist de réception absente'
+            late = self.new_task('Règle retard', startDate=str(date.today() - timedelta(days=10)), endDate=str(date.today() - timedelta(days=3)))
+            occ = shlex.split(self.args.occ) if self.args.occ else None
+            timed = 'non vérifiée (--occ)'
+            if occ:
+                jobs = subprocess.run(occ + ['background-job:list', '--class', 'OCA\\GestionProjets\\BackgroundJob\\RuleJob'], capture_output=True, text=True).stdout
+                job = re.search(r'\|\s*(\d+)\s*\|\s*OCA\\\\GestionProjets\\\\BackgroundJob\\\\RuleJob', jobs) or re.search(r'\|\s*(\d+)\s*\|\s*OCA.GestionProjets.BackgroundJob.RuleJob', jobs)
+                if job:
+                    subprocess.run(occ + ['background-job:execute', job.group(1), '--force-execute'], capture_output=True, text=True)
+                    notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                                  if self.tag + ' retard' in json.dumps(n, ensure_ascii=False)])
+                    assert notified, 'retard de 3 jours : personne prévenue'
+                    timed = 'retard de 3 j → notification'
+            runs = self.a.app('GET', '/projects/%d/rules' % self.pid)['runs']
+            assert any(r['taskId'] == t['id'] for r in runs), 'exécutions non journalisées'
+            self.cleanup.append(('task', late['id']))
+            return 'étiquette → priorité critique + affectation, terminée → checklist, %s, règle refusée au membre' % timed
+        finally:
+            for r in rules:
+                self.a.app('DELETE', '/projects/%d/rules/%d' % (self.pid, r['id']), ok=None)
+            self.a.call('DELETE', APP + '/labels/%d' % lab['id'], ok=None)
+
+    def c_absences(self):
+        start = date.today() + timedelta(days=30)
+        while start.weekday() != 0:
+            start += timedelta(days=1)
+        end = start + timedelta(days=4)
+        a = self.b.app('POST', '/absences', {'startDate': str(start), 'endDate': str(end), 'kind': 'leave', 'note': self.tag})
+        try:
+            listed = self.a.app('GET', '/absences?from=%s&to=%s' % (start, end))
+            mine = [x for x in listed if x['id'] == a['id']]
+            assert mine and mine[0]['userId'] == self.b.user, 'absence invisible'
+            w = self.a.app('GET', '/resources/workload?from=%s&to=%s' % (start, end))
+            row = next((r for r in w['resources'] if r.get('userId') == self.b.user), None)
+            assert row is not None and len(row['absent']) == 5 and row['capacityHours'] == 0, 'capacité pendant l\'absence : %s' % (row and row['capacityHours'])
+            dispo = self.a.app('GET', '/projects/%d/availability?from=%s&to=%s' % (self.pid, start, end))
+            bob = next(x for x in dispo if x['userId'] == self.b.user)
+            assert not bob['available'], 'absent proposé comme disponible'
+            assert dispo[0]['available'], 'remplaçant disponible non proposé en premier'
+            return 'absence saisie, capacité à 0 h sur 5 jours ouvrés, %s proposé(e) en remplacement' % dispo[0]['displayName']
+        finally:
+            self.b.app('DELETE', '/absences/%d' % a['id'], ok=None)
+
+    def c_weather(self):
+        before = self.a.app('GET', '/projects/%d/weather' % self.pid)
+        st, _ = self.b.call('PUT', APP + '/projects/%d/weather' % self.pid, {'weather': 'sunny'}, raw=True, ok=None)
+        assert st == 403, 'météo donnée par un simple membre (HTTP %s)' % st
+        res = self.a.app('PUT', '/projects/%d/weather' % self.pid, {'weather': 'rainy', 'comment': '%s Livraison décalée' % self.tag})
+        assert res['current']['weather'] == 'rainy', 'météo non enregistrée'
+        projects = as_list(self.a.app('GET', '/projects'), 'projects')
+        mine = next(p for p in projects if p['id'] == self.pid)
+        assert mine.get('weather', {}).get('weather') == 'rainy', 'météo absente du portefeuille'
+        report = self.a.app('GET', '/weather')
+        row = next(p for p in report['projects'] if p['id'] == self.pid)
+        assert row['weather']['comment'].endswith('Livraison décalée') and report['counts']['rainy'] >= 1, 'synthèse incorrecte'
+        if before.get('current'):
+            self.a.app('PUT', '/projects/%d/weather' % self.pid, {'weather': before['current']['weather'], 'comment': before['current'].get('comment') or ''})
+        return 'météo 🌧️ + commentaire, visible au portefeuille et dans la synthèse, refusée au simple membre'
+
     # ------------------------------------------------------------------ webmail
     def c_webmail(self):
         if not self.args.webmail_account:
@@ -920,6 +1032,10 @@ class Verifier:
             ('Chronomètre', 'Démarrage, bascule, enregistrement', self.c_timer),
             ('Récapitulatif', 'Préférences et aperçu hebdomadaire', self.c_digest),
             ('Réunion d\'équipe', 'Revue, fil Element, compte rendu', self.c_review),
+            ('Équipements', 'QR code, maintenance préventive, intervention', self.c_equipment),
+            ('Automatisations', 'Règles quand / si / alors', self.c_rules),
+            ('Absences', 'Capacité et remplaçant', self.c_absences),
+            ('Météo des projets', 'Météo, portefeuille, synthèse', self.c_weather),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
         ]
         try:
@@ -945,6 +1061,8 @@ class Verifier:
                     self.a.call('DELETE', '/index.php/apps/notes/api/v1/notes/%d' % ref, ok=None)
                 elif kind == 'card':
                     self.a.call('DELETE', '/index.php/apps/deck/api/v1.0/boards/%d/stacks/%d/cards/%d' % ref, ok=None)
+                elif kind == 'attachment':
+                    self.a.app('DELETE', '/attachments/%d?deleteFile=1' % ref, ok=None)
                 elif kind == 'risk':
                     self.a.app('DELETE', '/risks/%d' % ref, ok=None)
                 elif kind == 'baseline':
@@ -979,6 +1097,7 @@ def parse():
     p.add_argument('--webmail-account')
     p.add_argument('--widget')
     p.add_argument('--widget-token')
+    p.add_argument('--occ', help='commande occ (tâches de fond des automatisations), ex. « php /srv/nextcloud/occ »')
     p.add_argument('--ui', action='store_true')
     p.add_argument('--json')
     p.add_argument('-v', '--verbose', action='store_true')

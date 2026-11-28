@@ -78,6 +78,17 @@ class Notifier implements INotifier {
 					->setLink($this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.section', ['section' => 'my-tasks']))
 					->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
 				return $notification;
+			case 'weather_reminder':
+				$subject = $l->t('Donnez la météo de la semaine du projet {project}');
+				unset($params['user']);
+				break;
+			case 'rule_notice':
+				$subject = $l->t('Automatisation « %s » : {task} ({project})', [(string)($p['ruleName'] ?? '')]);
+				unset($params['user']);
+				if (!empty($p['message'])) {
+					$notification->setParsedMessage((string)$p['message']);
+				}
+				break;
 			case 'task_assigned':
 				$subject = $l->t('{user} vous a affecté à la tâche {task} ({project})');
 				break;

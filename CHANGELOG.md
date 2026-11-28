@@ -1,5 +1,26 @@
 # Journal des modifications
 
+## 1.42.0 — 2026-11-28
+
+- **Météo des projets** : météo hebdomadaire (☀️ ⛅ 🌧️ ⛈️) et commentaire sur la synthèse du projet, tendance dans le
+  portefeuille, page « Météo des projets », synthèse envoyée chaque semaine à la direction (rappel la veille).
+
+## 1.41.0 — 2026-11-28
+
+- **Absences et capacité réelle** : page Absences (congés, formation, maladie, astreintes), import depuis l'agenda
+  Nextcloud, capacité réduite dans le plan de charge, avertissement à l'affectation et remplaçant proposé.
+
+## 1.40.0 — 2026-11-28
+
+- **Automatisations** : règles « quand… si… alors… » par projet (création, statut, étiquette, affectation, retard,
+  échéance proche → priorité, statut, affectation, étiquette, checklist, échéance, notification, messageries),
+  modèles prêts à l'emploi et historique des exécutions.
+
+## 1.39.0 — 2026-11-28
+
+- **Équipements** : registre par projet, QR codes et planche d'étiquettes, page mobile de scan (signalement avec
+  photos), plans de maintenance préventive qui créent les tâches avant chaque échéance, historique des interventions.
+
 ## 1.38.0 — 2026-11-28
 
 - **Réunion d'équipe avec Element / Matrix** (onglet Réunion) : revue guidée des tâches (terminées depuis la

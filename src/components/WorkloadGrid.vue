@@ -68,7 +68,9 @@
 							<td v-for="b in buckets"
 								:key="b.start"
 								class="gp-workload__cell"
+								:class="{ 'gp-workload__cell--absent': absentDays(r, b) > 0 && absentDays(r, b) >= b.days }"
 								:title="cellTitle(r, b)">
+								<span v-if="absentDays(r, b) && !cellLoad(r, b)" class="gp-workload__absent">🏖</span>
 								<div v-if="cellLoad(r, b) > 0"
 									class="gp-workload__fill"
 									:style="{ background: color(cellLoad(r, b) / capacity(r, b)), opacity: 0.35 + Math.min(1, cellLoad(r, b) / capacity(r, b)) * 0.65 }">
@@ -202,8 +204,15 @@ export default {
 			for (let d = b.start; d <= b.end; d = addDays(d, 1)) sum += r.days[d] || 0
 			return sum
 		},
+		/** Jours ouvrés d'absence de la ressource dans la colonne */
+		absentDays(r, b) {
+			if (!r.absent) return 0
+			let n = 0
+			for (let d = b.start; d <= b.end; d = addDays(d, 1)) if (r.absent[d]) n++
+			return n
+		},
 		capacity(r, b) {
-			return Math.max(0.01, (r.capacity || 7) * Math.max(1, b.days))
+			return Math.max(0.01, (r.capacity || 7) * Math.max(0, b.days - this.absentDays(r, b)))
 		},
 		color(ratio) {
 			if (ratio > 1.001) return '#e9322d'
@@ -215,7 +224,9 @@ export default {
 		},
 		cellTitle(r, b) {
 			const l = this.cellLoad(r, b)
-			return `${r.displayName} — ${formatDate(b.start)} : ${formatHours(l)} / ${formatHours(this.capacity(r, b))}`
+			const abs = this.absentDays(r, b)
+			return `${r.displayName} — ${formatDate(b.start)} : ${formatHours(l)} / ${formatHours(abs >= b.days ? 0 : this.capacity(r, b))}`
+				+ (abs ? ' — ' + this.n('gestionprojets', '{n} jour d\'absence', '{n} jours d\'absence', abs, { n: abs }) : '')
 		},
 		taskUrl(tk) {
 			return generateUrl('/apps/gestionprojets/projects/{p}/tasks/{t}', { p: tk.projectId, t: tk.taskId })
@@ -343,5 +354,13 @@ export default {
 	display: flex;
 	justify-content: center;
 	padding: 40px;
+}
+
+.gp-workload__cell--absent {
+	background: repeating-linear-gradient(45deg, rgba(70, 186, 97, .15), rgba(70, 186, 97, .15) 4px, transparent 4px, transparent 8px);
+}
+
+.gp-workload__absent {
+	font-size: 12px;
 }
 </style>

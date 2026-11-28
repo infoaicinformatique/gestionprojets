@@ -74,6 +74,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setApprovalAt(int|null $approvalAt)
  * @method int|null getRecurrenceDay()
  * @method void setRecurrenceDay(int|null $recurrenceDay)
+ * @method int|null getEquipmentId()
+ * @method void setEquipmentId(int|null $equipmentId)
+ * @method int|null getMaintPlanId()
+ * @method void setMaintPlanId(int|null $maintPlanId)
  */
 class Task extends Entity implements JsonSerializable {
 	protected $projectId = null;
@@ -108,6 +112,8 @@ class Task extends Entity implements JsonSerializable {
 	protected $requester = null;
 	protected $formSubmissionId = null;
 	protected $tableRowId = null;
+	protected $equipmentId = null;
+	protected $maintPlanId = null;
 
 	public function __construct() {
 		$this->addType('projectId', 'integer');
@@ -135,6 +141,8 @@ class Task extends Entity implements JsonSerializable {
 		$this->addType('deckCardId', 'integer');
 		$this->addType('formSubmissionId', 'integer');
 		$this->addType('tableRowId', 'integer');
+		$this->addType('equipmentId', 'integer');
+		$this->addType('maintPlanId', 'integer');
 	}
 
 	public function jsonSerialize(): array {
@@ -151,6 +159,8 @@ class Task extends Entity implements JsonSerializable {
 			'approvalBy' => $this->approvalBy,
 			'approvalAt' => $this->approvalAt,
 			'parentId' => $this->parentId,
+			'equipmentId' => $this->equipmentId,
+			'maintPlanId' => $this->maintPlanId,
 			'title' => $this->title,
 			'description' => $this->description,
 			'type' => $this->type,

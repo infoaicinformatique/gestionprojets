@@ -30,6 +30,11 @@
 				<InformationOutlineIcon :size="20" />
 			</template>
 			<div class="gp-side">
+				<p v-if="task.equipmentId && equipment" class="gp-equipchip">
+					🔧 <a href="#" @click.prevent="$router.push({ name: 'project', params: { id: equipment.projectId, view: 'equipment' } })">{{ [equipment.code, equipment.name].filter(Boolean).join(' · ') }}</a>
+					<span v-if="equipment.location" class="gp-muted"> — {{ equipment.location }}</span>
+					<span v-if="task.maintPlanId" class="gp-muted"> · {{ t('gestionprojets', 'maintenance préventive') }}</span>
+				</p>
 				<div v-if="task.approver && task.approvalStatus" class="gp-approval" :class="'gp-approval--' + task.approvalStatus">
 					<template v-if="task.approvalStatus === 'pending'">
 						<strong>⏳ {{ t('gestionprojets', 'En attente de la validation de {name}', { name: approverName }) }}</strong>
@@ -183,6 +188,12 @@
 				<div class="gp-field">
 					<span>{{ t('gestionprojets', 'Ressources affectées') }}</span>
 					<ResourcePicker v-if="canEdit" :value="assigneeValue" @input="saveAssignees" />
+					<AbsenceWarning :user-ids="assigneeValue.map((a) => a.userId).filter(Boolean)"
+						:start="task.startDate"
+						:end="task.endDate"
+						:project-id="task.projectId"
+						:suggest="canEdit"
+						@replace="replaceAssignee" />
 					<div v-for="a in task.assignees" :key="a.id" class="gp-alloc">
 						<span>{{ a.resource ? a.resource.displayName : '?' }}</span>
 						<input type="number"
@@ -452,6 +463,7 @@ import PaperclipIcon from 'vue-material-design-icons/Paperclip.vue'
 import CommentOutlineIcon from 'vue-material-design-icons/CommentOutline.vue'
 import TimerIcon from 'vue-material-design-icons/Timer.vue'
 import TimerButton from './TimerButton.vue'
+import AbsenceWarning from './AbsenceWarning.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import LinkIcon from 'vue-material-design-icons/Link.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
@@ -474,7 +486,7 @@ export default {
 	name: 'TaskSidebar',
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
-		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
+		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, AbsenceWarning, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
 		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
 	},
 	props: {
@@ -503,6 +515,7 @@ export default {
 			showExpense: false,
 			timeForm: { date: todayISO(), hours: 1, comment: '' },
 			history: [],
+			equipment: null,
 		}
 	},
 	computed: {
@@ -625,6 +638,19 @@ export default {
 		},
 	},
 	watch: {
+		'task.equipmentId': {
+			immediate: true,
+			async handler(id) {
+				this.equipment = null
+				if (id) {
+					try {
+						this.equipment = await api.getEquipment(id)
+					} catch (e) {
+						// équipement inaccessible
+					}
+				}
+			},
+		},
 		taskId: {
 			immediate: true,
 			handler() {
@@ -719,6 +745,11 @@ export default {
 			const p = this.progressDraft
 			this.progressDraft = null
 			if (p !== null && p !== this.task.progress) await this.save({ progress: p })
+		},
+		replaceAssignee({ from, to }) {
+			const list = this.assigneeValue.filter((a) => a.userId !== from)
+			list.push({ key: 'u:' + to, userId: to, resourceId: null })
+			this.saveAssignees(list)
 		},
 		saveAssignees(list) {
 			const existing = Object.fromEntries(this.task.assignees.map((a) => [a.resourceId, a.allocation]))
@@ -837,6 +868,13 @@ export default {
 	flex-direction: column;
 	gap: 14px;
 	padding: 4px 2px 24px;
+}
+
+.gp-equipchip {
+	margin: 0 0 10px;
+	padding: 6px 10px;
+	border-radius: var(--border-radius-large);
+	background: var(--color-background-hover);
 }
 
 .gp-timer-row {

@@ -58,6 +58,47 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Par e-mail, par notification Nextcloud ou les deux, ou désactivé : **Paramètres personnels → Gestion de projets**,
   avec un bouton « M'envoyer un aperçu maintenant ». Rien n'est envoyé une semaine sans rien à signaler.
 
+### Équipements, QR codes et maintenance préventive
+- Onglet **Équipements** du projet : fiche de chaque équipement (code, catégorie, emplacement, prestataire, contrat,
+  n° de série, mise en service, notes), recherche, filtre par catégorie et « maintenance à prévoir (30 j) ».
+- **QR code** sur la fiche et **planche d'étiquettes** à imprimer (A4, 3 par ligne, avec code, nom et emplacement).
+  L'étiquette ouvre, sur le téléphone du technicien connecté, une page adaptée : fiche, prochaine maintenance,
+  interventions en cours (« Terminer » d'un geste) et **« Signaler une intervention »** avec photos prises sur place
+  (jointes à la tâche). Le lien de l'étiquette reste valable si l'équipement change de nom.
+- **Plans de maintenance préventive** (réglementaires ou non) : tous les N jours, semaines, mois ou ans, responsable,
+  points de contrôle. La tâche de chaque échéance est créée automatiquement N jours avant (14 par défaut), affectée
+  au responsable, avec sa checklist ; quand elle est terminée, l'échéance suivante est calculée (fin de mois gardée).
+- Chaque tâche peut être reliée à un équipement (fenêtre « Nouvelle tâche ») ; l'historique des interventions est sur
+  la fiche, et le panneau de la tâche rappelle l'équipement.
+
+### Automatisations (« quand… si… alors… »)
+- Onglet **Automatisations** (règles créées par les gestionnaires) : **quand** une tâche est créée, change de statut
+  (vers un statut donné), reçoit une étiquette, est affectée, est en retard de N jours ou arrive à échéance dans
+  N jours ; **si** elle porte une étiquette, a une priorité minimale, un titre contenant…, est liée à un équipement ;
+  **alors** changer la priorité ou le statut, affecter, étiqueter, ajouter une checklist, fixer l'échéance à J+N,
+  prévenir (personnes affectées, gestionnaires, propriétaire, toute l'équipe ou une personne) ou publier dans les
+  messageries du projet (Element, Talk, Mattermost, Rocket.Chat), avec {task}, {project}, {due}, {status}, {url}.
+- Modèles prêts à l'emploi (tâches « Sécurité » prioritaires, escalade des retards, checklist de réception, priorité
+  critique annoncée), historique des exécutions. Les actions passent par les mêmes règles qu'une modification
+  manuelle, au nom de l'auteur ; une règle ne déclenche pas les autres (pas de boucle).
+
+### Absences et capacité réelle
+- Page **Absences** : congés, formations, maladie, autres absences et astreintes (pour information), en planning sur
+  8 semaines et en liste. Chacun saisit les siennes ; les responsables des ressources, celles de toute l'équipe.
+- **Import depuis l'agenda Nextcloud** (paramètres personnels) : un agenda dédié, ou tous les agendas en ne gardant que
+  les événements « congés », « RTT », « formation », « absent »… ; mis à jour toutes les 6 heures.
+- **Plan de charge** : capacité nulle les jours d'absence (case hachurée 🏖), surcharge si du travail y est prévu.
+- **À l'affectation** (panneau de la tâche, fenêtre « Nouvelle tâche ») : avertissement si la personne est absente
+  pendant la tâche, et « Proposer un remplaçant » (membres de l'équipe disponibles, les moins chargés d'abord).
+
+### Météo des projets
+- Carte **Météo de la semaine** sur la synthèse du projet : ☀️ tout va bien, ⛅ vigilance, 🌧️ difficultés, ⛈️ critique,
+  avec un commentaire, par les gestionnaires ; historique des semaines précédentes.
+- **Portefeuille** : météo de chaque projet avec sa tendance (↗ ↘) ; page **Météo des projets** : compteurs, projets
+  du plus critique au plus serein, commentaires, avancement, retards.
+- **Synthèse hebdomadaire par e-mail** à la direction (administration : jour, heure, destinataires « group:… »,
+  « user:… » ou adresses), avec la veille un rappel aux responsables qui n'ont pas encore donné la météo.
+
 ### Réunion d'équipe (avec Element / Matrix)
 - Onglet **Réunion** du projet : choix des participants et de la date de la prochaine réunion, puis **Démarrer**.
   La revue est guidée : tâches terminées depuis la dernière réunion, en retard, bloquées, à échéance d'ici la
