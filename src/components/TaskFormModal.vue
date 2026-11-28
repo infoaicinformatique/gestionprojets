@@ -21,6 +21,14 @@
 						:placeholder="t('gestionprojets', 'Aucune (niveau racine)')" />
 				</div>
 
+				<label v-if="equipments.length" class="gp-field">
+					<span>{{ t('gestionprojets', 'Équipement concerné') }}</span>
+					<select v-model="equipmentId">
+						<option :value="null">{{ t('gestionprojets', 'Aucun') }}</option>
+						<option v-for="e in equipments" :key="e.id" :value="e.id">{{ [e.code, e.name, e.location].filter(Boolean).join(' · ') }}</option>
+					</select>
+				</label>
+
 				<div class="gp-form-row">
 					<NcSelect v-model="status"
 						:options="statuses"
@@ -85,6 +93,9 @@
 				<div class="gp-field">
 					<span>{{ t('gestionprojets', 'Ressources affectées') }}</span>
 					<ResourcePicker v-model="assignees" />
+					<AbsenceWarning :user-ids="assignees.map((a) => a.userId).filter(Boolean)"
+						:start="form.startDate"
+						:end="isMilestone ? form.startDate : form.endDate" />
 					<div v-for="a in assignees" :key="a.key" class="gp-alloc">
 						<span>{{ a.label }}</span>
 						<input v-model.number="allocations[a.key]"
@@ -248,6 +259,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import PaperclipIcon from 'vue-material-design-icons/Paperclip.vue'
 import ResourcePicker from './ResourcePicker.vue'
 import TextEditor from './TextEditor.vue'
+import AbsenceWarning from './AbsenceWarning.vue'
 import { TASK_TYPES, TASK_STATUSES, PRIORITIES, DEPENDENCY_TYPES, COLORS, byId } from '../utils/constants.js'
 import { todayISO, addDays } from '../utils/dates.js'
 import { store, getters, actions } from '../store/index.js'
@@ -270,7 +282,7 @@ const emptyForm = (start, end) => ({
 
 export default {
 	name: 'TaskFormModal',
-	components: { NcButton, NcCheckboxRadioSwitch, NcModal, NcSelect, NcTextField, ResourcePicker, TextEditor, CloseIcon, PaperclipIcon },
+	components: { NcButton, NcCheckboxRadioSwitch, NcModal, NcSelect, NcTextField, ResourcePicker, TextEditor, AbsenceWarning, CloseIcon, PaperclipIcon },
 	props: {
 		defaults: { type: Object, default: () => ({}) },
 	},
@@ -297,6 +309,8 @@ export default {
 			checklist: [],
 			newItem: '',
 			files: [],
+			equipments: [],
+			equipmentId: this.defaults.equipmentId || null,
 			form: emptyForm(start, this.defaults.endDate || addDays(start, 4)),
 		}
 	},
@@ -334,6 +348,7 @@ export default {
 		},
 	},
 	created() {
+		api.listEquipments(store.project.id).then((list) => { this.equipments = list }).catch(() => {})
 		if (this.defaults.parentId) {
 			this.parent = this.parents.find((p) => p.id === this.defaults.parentId) || null
 		}
@@ -365,6 +380,7 @@ export default {
 					estimatedHours: f.estimatedHours === '' || this.isMilestone ? null : Number(f.estimatedHours),
 					approver: f.approver || null,
 					color: f.color,
+					equipmentId: this.equipmentId,
 					labels: this.labels.map((l) => l.id),
 					assignees: this.assignees.map((a) => ({ resourceId: a.resourceId, userId: a.userId, allocation: this.allocations[a.key] ?? 100 })),
 				}

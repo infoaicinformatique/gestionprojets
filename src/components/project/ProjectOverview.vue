@@ -80,6 +80,7 @@
 			</div>
 
 			<div class="gp-overview__grid">
+				<WeatherCard :project-id="project.id" />
 				<BaselineCard :project-id="project.id" />
 				<RiskCard :project-id="project.id" />
 				<ExpensesCard v-if="project.cospendUrl && store.config.cospendEnabled" :project="project" @changed="load" />
@@ -175,6 +176,7 @@ import PollsCard from './PollsCard.vue'
 import MeetingsCard from './MeetingsCard.vue'
 import RequestsCard from './RequestsCard.vue'
 import BaselineCard from './BaselineCard.vue'
+import WeatherCard from './WeatherCard.vue'
 import RiskCard from './RiskCard.vue'
 import PlacesCard from './PlacesCard.vue'
 import NewsCard from './NewsCard.vue'
@@ -185,7 +187,7 @@ import { formatDate, formatHours, formatMoney, todayISO } from '../../utils/date
 
 export default {
 	name: 'ProjectOverview',
-	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard, MeetingsCard, RequestsCard, BaselineCard, RiskCard, PollsCard, PlacesCard, NewsCard },
+	components: { NcAvatar, NcLoadingIcon, NcRichText, ProgressBar, ActivityList, ExpensesCard, MeetingsCard, RequestsCard, BaselineCard, WeatherCard, RiskCard, PollsCard, PlacesCard, NewsCard },
 	data() {
 		return { store, stats: null, events: [], today: todayISO() }
 	},

@@ -65,4 +65,4 @@ echo "▶ Vérification"
 python3 "$HERE/verifier_integrations.py" --url "$URL" --project "$PROJET" --user 'alice:Alice-Pass-2026!' --member 'bob:Bob-Pass-2026!' \
 	--mattermost-log "$DIR/mattermost.log" --mattermost-url http://127.0.0.1:8065 --mattermost-token jeton-bot --mattermost-command-token jeton-commande \
 	--rocketchat-log "$DIR/rocketchat.log" --rocketchat-url http://127.0.0.1:3000 --rocketchat-user-id botid0000000000 --rocketchat-token jeton-rc \
-	--rocketchat-webhook-token jeton-webhook --matrix-log "$DIR/matrix.log" --matrix-url http://127.0.0.1:8008 --ui --json "$DIR/rapport.json"
+	--rocketchat-webhook-token jeton-webhook --matrix-log "$DIR/matrix.log" --matrix-url http://127.0.0.1:8008 --occ "php $NC/occ" --ui --json "$DIR/rapport.json"

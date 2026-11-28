@@ -118,4 +118,11 @@ class PageController extends Controller {
 	public function section(string $section): TemplateResponse {
 		return $this->index();
 	}
+
+	/** Fiche d'un équipement ouverte depuis son QR code */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function equipment(string $token): TemplateResponse {
+		return $this->index();
+	}
 }

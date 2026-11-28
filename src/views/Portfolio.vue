@@ -86,6 +86,12 @@
 				:style="{ '--pc': p.color }">
 				<div class="gp-pcard__top">
 					<span class="gp-pcard__code">{{ p.code }}</span>
+					<span v-if="p.weather"
+						class="gp-pcard__weather"
+						:class="{ stale: !p.weather.current }"
+						:title="weatherTitle(p.weather)">
+						{{ weatherIcon(p.weather.weather) }}<span v-if="p.weather.trend > 0" class="up">↗</span><span v-else-if="p.weather.trend < 0" class="down">↘</span>
+					</span>
 					<StatusBadge :status="p.status" kind="project" />
 				</div>
 				<h3>{{ p.name }}</h3>
@@ -124,6 +130,7 @@ import { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@ne
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { weatherOf } from '../utils/weather.js'
 import ProgressBar from '../components/ProgressBar.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
 import DeckImportModal from '../components/DeckImportModal.vue'
@@ -173,6 +180,12 @@ export default {
 		},
 	},
 	methods: {
+		weatherIcon(id) {
+			return weatherOf(id)?.icon || ''
+		},
+		weatherTitle(w) {
+			return weatherOf(w.weather)?.label + (w.comment ? ' — « ' + w.comment + ' »' : '') + (w.current ? '' : ' (' + this.t('gestionprojets', 'météo de la semaine {w}', { w: w.week.slice(6) }) + ')')
+		},
 		formatDate,
 		excerpt(text) {
 			const s = (text || '').replace(/[#*_>`[\]]/g, '').trim()
@@ -249,6 +262,25 @@ export default {
 		.spacer {
 			flex: 1;
 		}
+	}
+}
+.gp-pcard__weather {
+	margin-left: auto;
+	margin-right: 6px;
+	font-size: 18px;
+
+	&.stale {
+		opacity: .45;
+	}
+
+	.up {
+		color: #46ba61;
+		font-size: 13px;
+	}
+
+	.down {
+		color: #e9322d;
+		font-size: 13px;
 	}
 }
 </style>

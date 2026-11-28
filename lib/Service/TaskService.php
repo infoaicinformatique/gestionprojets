@@ -245,6 +245,16 @@ class TaskService {
 		}
 		$this->rollup($projectId);
 		$this->events->log($project, $task, $userId, 'task_created', ['type' => $task->getType()]);
+		// Règles d'automatisation
+		$rules = \OCP\Server::get(RuleService::class);
+		$fresh = $this->taskMapper->find((int)$task->getId());
+		$rules->onTaskEvent('task_created', $project, $fresh);
+		if (!empty($input['labels']) && is_array($input['labels'])) {
+			$rules->onTaskEvent('label_added', $project, $this->taskMapper->find((int)$task->getId()), ['labels' => array_map('intval', $input['labels'])]);
+		}
+		if (!empty($input['assignees']) && is_array($input['assignees'])) {
+			$rules->onTaskEvent('assigned', $project, $this->taskMapper->find((int)$task->getId()));
+		}
 		return $this->getDetail((int)$task->getId(), $userId);
 	}
 
@@ -262,12 +272,16 @@ class TaskService {
 			$task->setUpdatedAt($this->time->getTime());
 			$task = $this->taskMapper->update($task);
 		}
+		$addedLabels = [];
 		if (array_key_exists('labels', $input) && is_array($input['labels'])) {
+			$previous = $this->labelsOf([(int)$task->getId()])[(int)$task->getId()] ?? [];
 			$this->setLabels($task, $input['labels']);
+			$addedLabels = array_values(array_diff($this->labelsOf([(int)$task->getId()])[(int)$task->getId()] ?? [], $previous));
 			$changes[] = 'labels';
 		}
+		$newlyAssigned = false;
 		if (array_key_exists('assignees', $input) && is_array($input['assignees'])) {
-			$this->setAssignments($task, $project, $input['assignees'], $userId, true);
+			$newlyAssigned = $this->setAssignments($task, $project, $input['assignees'], $userId, true);
 		}
 		if (array_intersect($changes, ['startDate', 'endDate']) !== [] && ($input['autoSchedule'] ?? true)) {
 			$shifted = $this->propagate((int)$project->getId(), [(int)$task->getId()]);
@@ -291,6 +305,8 @@ class TaskService {
 				$this->notifications->dismissForTask((int)$task->getId());
 				// Tâche récurrente : l'occurrence suivante est créée à la clôture
 				\OCP\Server::get(RecurrenceService::class)->completed($task, $userId);
+				// Maintenance préventive : échéance suivante du plan
+				\OCP\Server::get(EquipmentService::class)->taskCompleted($task);
 			}
 			$changes = array_diff($changes, ['status', 'progress', 'completedAt']);
 		}
@@ -305,6 +321,17 @@ class TaskService {
 		$changes = array_values(array_diff($changes, ['sortOrder']));
 		if ($changes !== []) {
 			$this->events->log($project, $task, $userId, 'task_updated', ['fields' => $changes], !($changes === ['progress']));
+		}
+		// Règles d'automatisation
+		$rules = \OCP\Server::get(RuleService::class);
+		if ($task->getStatus() !== $before['status']) {
+			$rules->onTaskEvent('status_changed', $project, $this->taskMapper->find((int)$task->getId()), ['status' => (string)$task->getStatus()]);
+		}
+		if ($addedLabels !== []) {
+			$rules->onTaskEvent('label_added', $project, $this->taskMapper->find((int)$task->getId()), ['labels' => $addedLabels]);
+		}
+		if ($newlyAssigned) {
+			$rules->onTaskEvent('assigned', $project, $this->taskMapper->find((int)$task->getId()));
 		}
 		return ['task' => $this->getDetail((int)$task->getId(), $userId), 'shifted' => $shifted];
 	}
@@ -435,6 +462,17 @@ class TaskService {
 		}
 		if (array_key_exists('sortOrder', $input)) {
 			$set('sortOrder', (int)$input['sortOrder']);
+		}
+		if (array_key_exists('equipmentId', $input)) {
+			$eid = $input['equipmentId'] ? (int)$input['equipmentId'] : null;
+			if ($eid !== null) {
+				try {
+					\OCP\Server::get(\OCA\GestionProjets\Db\EquipmentMapper::class)->find($eid);
+				} catch (DoesNotExistException) {
+					throw new ValidationException('Équipement introuvable');
+				}
+			}
+			$set('equipmentId', $eid);
 		}
 		if (array_key_exists('parentId', $input)) {
 			$parentId = $input['parentId'] ? (int)$input['parentId'] : null;
@@ -673,6 +711,11 @@ class TaskService {
 				$this->taskMapper->update($t);
 				if (in_array('status', $changes, true)) {
 					$this->events->log($project, $t, $userId, 'task_status', ['from' => $oldStatus, 'to' => $t->getStatus()]);
+					if ($t->getStatus() === 'done') {
+						\OCP\Server::get(RecurrenceService::class)->completed($t, $userId);
+						\OCP\Server::get(EquipmentService::class)->taskCompleted($t);
+					}
+					\OCP\Server::get(RuleService::class)->onTaskEvent('status_changed', $project, $t, ['status' => (string)$t->getStatus()]);
 					$rollup = true;
 				}
 				$rollup = $rollup || in_array('parentId', $changes, true);
@@ -735,7 +778,8 @@ class TaskService {
 	 *
 	 * Chaque élément : {resourceId?: int, userId?: string, allocation?: int}
 	 */
-	private function setAssignments(Task $task, Project $project, array $items, string $actor, bool $log): void {
+	/** @return bool au moins une nouvelle personne ou ressource affectée */
+	private function setAssignments(Task $task, Project $project, array $items, string $actor, bool $log): bool {
 		$existing = [];
 		foreach ($this->assignmentMapper->findBy('task_id', (int)$task->getId()) as $a) {
 			$existing[(int)$a->getResourceId()] = $a;
@@ -754,6 +798,7 @@ class TaskService {
 			$wanted[$rid] = max(0, min(200, (int)($item['allocation'] ?? 100)));
 		}
 		$newUsers = [];
+		$added = false;
 		foreach ($wanted as $rid => $alloc) {
 			if (isset($existing[$rid])) {
 				if ((int)$existing[$rid]->getAllocation() !== $alloc) {
@@ -762,6 +807,7 @@ class TaskService {
 				}
 				continue;
 			}
+			$added = true;
 			$a = new Assignment();
 			$a->setTaskId((int)$task->getId());
 			$a->setResourceId($rid);
@@ -785,6 +831,7 @@ class TaskService {
 		if ($newUsers !== []) {
 			$this->notifications->notify($newUsers, 'task_assigned', $project, $task, $actor);
 		}
+		return $added;
 	}
 
 	/**

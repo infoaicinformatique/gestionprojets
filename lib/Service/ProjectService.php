@@ -78,8 +78,14 @@ class ProjectService {
 		$projects = $this->projectMapper->findByIds(array_keys($roles));
 		$today = $this->time->getDateTime()->format('Y-m-d');
 		$out = [];
+		try {
+			$weather = \OCP\Server::get(WeatherService::class)->latest(array_map(static fn ($p) => (int)$p->getId(), $projects));
+		} catch (\Throwable) {
+			$weather = [];
+		}
 		foreach ($projects as $p) {
 			$data = $this->serialize($p, $userId, $roles[(int)$p->getId()] ?? null);
+			$data['weather'] = $weather[(int)$p->getId()] ?? null;
 			$tasks = $this->taskMapper->findByProject((int)$p->getId());
 			$data['stats'] = $this->computeTaskStats($tasks, $today);
 			$data['progress'] = $data['stats']['progress'];

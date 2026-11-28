@@ -251,11 +251,38 @@ class ResourceService {
 			];
 		}
 		$workingCount = SchedulingService::workingDaysBetween($from, $to, $workingDays);
+		// Absences (hors astreintes) : capacité nulle ces jours-là
+		$absentDays = [];
+		$byUser = [];
+		foreach ($out as $rid => $row) {
+			if (!empty($row['userId'])) {
+				$byUser[(string)$row['userId']] = $rid;
+			}
+		}
+		try {
+			$absences = \OCP\Server::get(\OCA\GestionProjets\Db\AbsenceMapper::class)->findOverlapping($from, $to, array_keys($byUser));
+		} catch (\Throwable) {
+			$absences = [];
+		}
+		foreach ($absences as $abs) {
+			if (in_array($abs->getKind(), AbsenceService::INFORMATIVE, true) || !isset($byUser[(string)$abs->getUserId()])) {
+				continue;
+			}
+			$rid = $byUser[(string)$abs->getUserId()];
+			for ($d = max(SchedulingService::toDay((string)$abs->getStartDate()), $fromDay); $d <= min(SchedulingService::toDay((string)$abs->getEndDate()), $toDay); $d++) {
+				if (in_array(($d + 4) % 7, $workingDays, true)) {
+					$absentDays[$rid][SchedulingService::fromDay($d)] = (string)$abs->getKind();
+				}
+			}
+		}
 		foreach ($out as $rid => &$row) {
-			$row['capacityHours'] = round((float)$row['capacity'] * $workingCount, 2);
+			$row['absent'] = (object)($absentDays[$rid] ?? []);
+			$absentCount = count($absentDays[$rid] ?? []);
+			$row['capacityHours'] = round((float)$row['capacity'] * max(0, $workingCount - $absentCount), 2);
 			$row['totalHours'] = round($row['totalHours'], 2);
 			$row['utilization'] = $row['capacityHours'] > 0 ? (int)round($row['totalHours'] / $row['capacityHours'] * 100) : 0;
-			$row['overloadedDays'] = count(array_filter($row['days'], static fn ($h) => $h > (float)$row['capacity'] + 0.01));
+			$row['overloadedDays'] = count(array_filter($row['days'], static fn ($h, $date) => $h > (float)$row['capacity'] + 0.01
+				|| ($h > 0.01 && isset($absentDays[$rid][$date])), ARRAY_FILTER_USE_BOTH));
 		}
 		unset($row);
 		return [

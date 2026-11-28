@@ -33,6 +33,9 @@ export const store = Vue.observable({
 	timerOffset: 0,
 	// Arrêt demandé alors que la durée doit être confirmée (chronomètre oublié)
 	timerConfirm: false,
+	// Absences de l'équipe (J-30 à J+365), pour signaler les affectations pendant une absence
+	absences: [],
+	absencesLoaded: false,
 	// Incrémenté à chaque modification pour rafraîchir les vues dépendantes (timeline, stats…)
 	revision: 0,
 })
@@ -201,6 +204,19 @@ export const actions = {
 		await actions.loadTasks(store.project.id)
 		touch()
 		return result
+	},
+
+	async loadAbsences(force = false) {
+		if (store.absencesLoaded && !force) return store.absences
+		const today = new Date().toISOString().slice(0, 10)
+		const shift = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+		try {
+			store.absences = await api.listAbsences(shift(-30), shift(365))
+			store.absencesLoaded = true
+		} catch (e) {
+			store.absences = []
+		}
+		return store.absences || today
 	},
 
 	async loadTimer() {
