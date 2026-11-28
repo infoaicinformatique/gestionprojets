@@ -66,5 +66,10 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function boot(IBootContext $context): void {
+		// Notifications push de la web-app : relais des notifications de l'application aux appareils abonnés
+		try {
+			\OCP\Server::get(\OCP\Notification\IManager::class)->registerApp(\OCA\GestionProjets\Notification\PushApp::class);
+		} catch (\Throwable) {
+		}
 	}
 }

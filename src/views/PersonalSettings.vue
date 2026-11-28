@@ -1,5 +1,9 @@
 <template>
 	<div>
+	<NcSettingsSection :name="t('gestionprojets', 'Gestion de projets sur votre téléphone')"
+		:description="t('gestionprojets', 'Installez la web-app sur l\'écran d\'accueil de votre iPhone ou de votre téléphone Android.')">
+		<MobileAppCard />
+	</NcSettingsSection>
 	<NcSettingsSection :name="t('gestionprojets', 'Récapitulatif hebdomadaire')"
 		:description="t('gestionprojets', 'Chaque semaine, le jour choisi : vos tâches de la semaine, vos retards, les tâches à valider, les jalons à venir et l\'activité de vos projets.')">
 		<div class="gp-chat-accounts">
@@ -81,10 +85,11 @@ import { NcButton, NcSettingsSection, NcTextField } from '@nextcloud/vue'
 import { loadState } from '@nextcloud/initial-state'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { api, errorMessage } from '../services/api.js'
+import MobileAppCard from '../components/MobileAppCard.vue'
 
 export default {
 	name: 'PersonalSettings',
-	components: { NcButton, NcSettingsSection, NcTextField },
+	components: { NcButton, NcSettingsSection, NcTextField, MobileAppCard },
 	data() {
 		const state = loadState('gestionprojets', 'chat-accounts', { services: [], accounts: {}, uid: '', matrixTemplate: '' })
 		return {

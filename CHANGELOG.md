@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 1.43.0 — 2026-11-28
+
+- **Application mobile (web-app à installer sur iPhone et Android)** : adresse `/apps/gestionprojets/m`, icône sur
+  l'écran d'accueil, plein écran. Onglets Aujourd'hui (retards, aujourd'hui, semaine, à valider), Projets (météo,
+  avancement, tâches, équipements, activité), Scanner (QR codes des équipements avec la caméra), Alertes et Moi.
+  Fiche tâche complète : statut, avancement, checklist, photos prises avec le téléphone, commentaires,
+  chronomètre et saisie de temps, validation, « me l'affecter ». Création de tâche et signalement d'intervention
+  avec photos, déclaration d'absences, météo du projet.
+- **Hors connexion** : dernières données consultables, modifications gardées dans le téléphone et envoyées au
+  retour du réseau.
+- **Notifications push** sur le téléphone (Web Push, iOS 16.4+), même application fermée ; ouverture directe de
+  la tâche concernée.
+- Carte « Sur votre téléphone » (QR code et instructions) dans la navigation et les paramètres personnels ; les QR
+  codes d'équipement scannés avec l'appareil photo d'un téléphone ouvrent la web-app.
+
 ## 1.42.0 — 2026-11-28
 
 - **Météo des projets** : météo hebdomadaire (☀️ ⛅ 🌧️ ⛈️) et commentaire sur la synthèse du projet, tendance dans le

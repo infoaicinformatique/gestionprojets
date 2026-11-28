@@ -5,6 +5,8 @@ webpackConfig.entry = {
 	main: path.join(__dirname, 'src', 'main.js'),
 	admin: path.join(__dirname, 'src', 'admin.js'),
 	personal: path.join(__dirname, 'src', 'personal.js'),
+	// Web-app mobile (écran d'accueil du téléphone)
+	mobile: path.join(__dirname, 'src', 'mobile.js'),
 	// Intégrations chargées dans Talk et dans Files
 	talk: path.join(__dirname, 'src', 'talk.js'),
 	files: path.join(__dirname, 'src', 'files.js'),

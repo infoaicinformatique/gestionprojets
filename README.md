@@ -99,6 +99,24 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - **Synthèse hebdomadaire par e-mail** à la direction (administration : jour, heure, destinataires « group:… »,
   « user:… » ou adresses), avec la veille un rappel aux responsables qui n'ont pas encore donné la météo.
 
+### Application mobile (iPhone et Android)
+
+Une web-app à installer sur l'écran d'accueil, sans passer par l'App Store : `https://votre-nextcloud/apps/gestionprojets/m`
+(ou *Sur votre téléphone* dans la navigation de l'application, avec un QR code).
+
+- **iPhone** : ouvrir l'adresse dans Safari → bouton Partager → *Sur l'écran d'accueil*, puis se connecter dans
+  l'application. **Android** : Chrome → menu ⋮ → *Installer l'application*.
+- Onglets *Aujourd'hui* (en retard, aujourd'hui, cette semaine, à valider), *Projets* (météo, avancement, tâches,
+  équipements, activité), *Scanner* (QR codes des équipements), *Alertes* et *Moi*.
+- Fiche tâche : statut en un geste, avancement, checklist, photos prises avec le téléphone, commentaires,
+  chronomètre et saisie de temps, validation ou refus, « me l'affecter ».
+- Nouvelle tâche et signalement d'intervention sur un équipement, avec photos ; déclaration d'absences.
+- **Hors connexion** : les dernières données restent consultables et les modifications sont envoyées au retour du
+  réseau (bandeau « en attente »).
+- **Notifications push** (onglet *Moi* → *Activer les notifications*) : affectations, commentaires, échéances,
+  validations… même application fermée. Sur iPhone, iOS 16.4 ou plus récent et application installée sur l'écran
+  d'accueil sont nécessaires. Le serveur doit pouvoir joindre les services push d'Apple, Google et Mozilla en HTTPS.
+
 ### Réunion d'équipe (avec Element / Matrix)
 - Onglet **Réunion** du projet : choix des participants et de la date de la prochaine réunion, puis **Démarrer**.
   La revue est guidée : tâches terminées depuis la dernière réunion, en retard, bloquées, à échéance d'ici la

@@ -11,6 +11,13 @@ return [
 		['name' => 'page#projectView', 'url' => '/projects/{id}/{view}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
 		['name' => 'page#section', 'url' => '/s/{section}', 'verb' => 'GET'],
 		['name' => 'page#equipment', 'url' => '/eq/{token}', 'verb' => 'GET'],
+		['name' => 'page#mobile', 'url' => '/m', 'verb' => 'GET'],
+		['name' => 'mobile#manifest', 'url' => '/manifest.webmanifest', 'verb' => 'GET'],
+		['name' => 'mobile#serviceWorker', 'url' => '/sw.js', 'verb' => 'GET'],
+		['name' => 'mobile#pushState', 'url' => '/api/v1/push', 'verb' => 'GET'],
+		['name' => 'mobile#subscribe', 'url' => '/api/v1/push/subscribe', 'verb' => 'POST'],
+		['name' => 'mobile#unsubscribe', 'url' => '/api/v1/push/unsubscribe', 'verb' => 'POST'],
+		['name' => 'mobile#test', 'url' => '/api/v1/push/test', 'verb' => 'POST'],
 
 		// Projets
 		['name' => 'project#index', 'url' => '/api/v1/projects', 'verb' => 'GET'],

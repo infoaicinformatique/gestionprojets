@@ -48,6 +48,11 @@
 						<BeachIcon :size="20" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('gestionprojets', 'Sur votre téléphone')" href="#" @click.prevent="showMobile = true">
+					<template #icon>
+						<CellphoneIcon :size="20" />
+					</template>
+				</NcAppNavigationItem>
 
 				<NcAppNavigationCaption :name="t('gestionprojets', 'Projets')" />
 				<NcAppNavigationItem v-if="store.projectsLoaded && activeProjects.length === 0"
@@ -91,6 +96,13 @@
 
 		<TaskSidebar v-if="store.sidebarTaskId && store.project" :task-id="store.sidebarTaskId" />
 
+		<NcModal v-if="showMobile" size="normal" @close="showMobile = false">
+			<div class="gp-mobile-modal">
+				<h2>{{ t('gestionprojets', 'Gestion de projets sur votre téléphone') }}</h2>
+				<MobileAppCard />
+			</div>
+		</NcModal>
+
 		<ProjectFormModal v-if="showNewProject" @close="showNewProject = false" @saved="onProjectCreated" />
 	</NcContent>
 </template>
@@ -98,7 +110,7 @@
 <script>
 import {
 	NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
-	NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble,
+	NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal,
 } from '@nextcloud/vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ViewDashboardIcon from 'vue-material-design-icons/ViewDashboard.vue'
@@ -109,6 +121,8 @@ import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
 import BeachIcon from 'vue-material-design-icons/Beach.vue'
 import WeatherPartlyCloudyIcon from 'vue-material-design-icons/WeatherPartlyCloudy.vue'
 import ArchiveIcon from 'vue-material-design-icons/Archive.vue'
+import CellphoneIcon from 'vue-material-design-icons/Cellphone.vue'
+import MobileAppCard from './components/MobileAppCard.vue'
 
 import TaskSidebar from './components/TaskSidebar.vue'
 import TimerWidget from './components/TimerWidget.vue'
@@ -119,9 +133,9 @@ export default {
 	name: 'App',
 	components: {
 		NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
-		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble,
-		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon,
-		TaskSidebar, ProjectFormModal, TimerWidget,
+		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal,
+		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon, CellphoneIcon,
+		TaskSidebar, MobileAppCard, ProjectFormModal, TimerWidget,
 	},
 	data() {
 		return {
@@ -129,6 +143,7 @@ export default {
 			filter: '',
 			showNewProject: false,
 			showArchived: false,
+			showMobile: false,
 		}
 	},
 	computed: {
@@ -169,3 +184,13 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.gp-mobile-modal {
+	padding: 20px 24px 24px;
+}
+
+.gp-mobile-modal h2 {
+	margin: 0 0 16px;
+}
+</style>
