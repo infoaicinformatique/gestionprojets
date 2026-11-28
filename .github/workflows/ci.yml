@@ -43,6 +43,8 @@ jobs:
       - run: npm run build
       - name: Traductions (avertissement si une chaîne n'est pas traduite)
         run: python3 scripts/l10n_verifier.py
+      - name: Catalogue français à jour
+        run: python3 scripts/l10n_francais.py --verifier
       - name: Archive installable
         run: make appstore
       - uses: actions/upload-artifact@v4

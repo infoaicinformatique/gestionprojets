@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.32.1 — 2026-11-28
+
+- **Français affiché d'office** : catalogue français ajouté (`l10n/fr.json`). Sans lui, Nextcloud servait l'anglais
+  aux utilisateurs réglés en français dont le navigateur est en anglais ; l'interface, les notifications, les
+  e-mails et le flux d'activité suivent désormais la langue française du compte.
+- **CI** : vérifie que le catalogue français est à jour.
+
 ## 1.32.0 — 2026-11-26
 
 - **Interface en anglais** : 1 000 chaînes traduites (menus, vues, paramètres, notifications, flux d'activité,
