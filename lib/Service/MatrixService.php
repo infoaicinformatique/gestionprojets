@@ -46,6 +46,7 @@ class MatrixService {
 		private IAppManager $appManager,
 		private LoggerInterface $logger,
 		private ChatAccountService $accounts,
+		private \OCP\IUserManager $userManager,
 	) {
 	}
 
@@ -74,8 +75,8 @@ class MatrixService {
 	 *
 	 * @throws ExternalServiceException
 	 */
-	private function call(string $method, string $path, ?array $body = null): array {
-		$url = $this->settings->get('matrix_homeserver') . '/_matrix/client/v3' . $path;
+	private function call(string $method, string $path, ?array $body = null, string $version = 'v3'): array {
+		$url = $this->settings->get('matrix_homeserver') . '/_matrix/client/' . $version . $path;
 		$options = [
 			'timeout' => 8,
 			'headers' => [
@@ -267,14 +268,109 @@ class MatrixService {
 		}
 	}
 
-	private function sendRaw(string $roomId, string $text, string $html): void {
+	/**
+	 * Envoie un message (notice HTML) ; dans un fil si $threadRoot est donné. Renvoie l'identifiant de l'événement.
+	 */
+	private function sendRaw(string $roomId, string $text, string $html, ?string $threadRoot = null, string $msgtype = 'm.notice'): string {
 		$txn = 'gp' . bin2hex(random_bytes(8));
-		$this->call('PUT', '/rooms/' . rawurlencode($roomId) . '/send/m.room.message/' . $txn, [
-			'msgtype' => 'm.notice',
+		$content = [
+			'msgtype' => $msgtype,
 			'body' => $text,
 			'format' => 'org.matrix.custom.html',
 			'formatted_body' => $html,
-		]);
+		];
+		if ($threadRoot !== null) {
+			$content['m.relates_to'] = [
+				'rel_type' => 'm.thread',
+				'event_id' => $threadRoot,
+				'is_falling_back' => true,
+				'm.in_reply_to' => ['event_id' => $threadRoot],
+			];
+		}
+		$data = $this->call('PUT', '/rooms/' . rawurlencode($roomId) . '/send/m.room.message/' . $txn, $content);
+		return (string)($data['event_id'] ?? '');
+	}
+
+	/**
+	 * Envoie un message HTML dans le salon du projet (dans un fil si $threadRoot est donné).
+	 *
+	 * @return string identifiant de l'événement, '' si le salon n'est pas configuré
+	 * @throws ExternalServiceException
+	 */
+	public function sendHtml(Project $project, string $text, string $html, ?string $threadRoot = null, bool $notice = true): string {
+		if (!$this->isConfigured() || !$project->getMatrixRoomId()) {
+			return '';
+		}
+		return $this->sendRaw((string)$project->getMatrixRoomId(), $text, $html, $threadRoot, $notice ? 'm.notice' : 'm.text');
+	}
+
+	/**
+	 * Réponses d'un fil du salon du projet (les plus anciennes d'abord), hors messages du bot.
+	 *
+	 * @return list<array{id: string, sender: string, body: string, ts: int}>
+	 */
+	public function threadReplies(Project $project, string $rootEventId): array {
+		if (!$this->isConfigured() || !$project->getMatrixRoomId() || $rootEventId === '') {
+			return [];
+		}
+		$path = '/rooms/' . rawurlencode((string)$project->getMatrixRoomId()) . '/relations/' . rawurlencode($rootEventId) . '/m.thread';
+		$bot = $this->botUserId();
+		$out = [];
+		$from = null;
+		for ($page = 0; $page < 10; $page++) {
+			$data = $this->call('GET', $path . '?limit=100&dir=f' . ($from !== null ? '&from=' . rawurlencode($from) : ''), null, 'v1');
+			foreach ((array)($data['chunk'] ?? []) as $ev) {
+				if (($ev['type'] ?? '') !== 'm.room.message' || ($ev['sender'] ?? '') === $bot) {
+					continue;
+				}
+				$body = (string)($ev['content']['body'] ?? '');
+				// Citation de réponse (« > <@x> … ») des anciens clients : retirée
+				$body = trim((string)preg_replace('/^(>.*\n)+\n?/u', '', $body));
+				if ($body === '') {
+					continue;
+				}
+				$out[] = ['id' => (string)$ev['event_id'], 'sender' => (string)$ev['sender'], 'body' => $body, 'ts' => (int)($ev['origin_server_ts'] ?? 0)];
+			}
+			$from = $data['next_batch'] ?? null;
+			if ($from === null) {
+				break;
+			}
+		}
+		usort($out, static fn ($a, $b) => $a['ts'] <=> $b['ts']);
+		return $out;
+	}
+
+	private ?string $botId = null;
+
+	public function botUserId(): string {
+		if ($this->botId === null) {
+			try {
+				$this->botId = $this->whoami();
+			} catch (\Throwable) {
+				$this->botId = '';
+			}
+		}
+		return $this->botId;
+	}
+
+	/**
+	 * Compte Nextcloud d'un utilisateur Matrix : compte relié, sinon d'après le modèle d'identifiant configuré.
+	 */
+	public function nextcloudUser(string $matrixId): ?string {
+		$linked = $this->accounts->userFor('matrix', $matrixId);
+		if ($linked !== null) {
+			return $linked;
+		}
+		$template = (string)$this->settings->get('matrix_user_template');
+		$pattern = '/^' . str_replace(['\\{uid\\}', '\\{UID\\}'], '([^:]+)', preg_quote($template, '/')) . '$/i';
+		if (str_contains($template, '{') && preg_match($pattern, $matrixId, $m)) {
+			foreach ([$m[1], strtolower($m[1])] as $candidate) {
+				if ($this->userManager->userExists($candidate)) {
+					return $this->userManager->get($candidate)?->getUID();
+				}
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -331,8 +427,9 @@ class MatrixService {
 			'task_deleted' => ['🗑️', "$who a supprimé la tâche $t", $e($who) . ' a supprimé la tâche <b>' . $e($title) . '</b>'],
 			'comment_added' => ['💬', "$who a commenté $t : " . ($details['excerpt'] ?? ''),
 				$e($who) . " a commenté $h :<blockquote>" . nl2br($e($details['excerpt'] ?? '')) . '</blockquote>'],
-			'attachment_added' => ['📎', "$who a joint « {$details['fileName']} » à $t",
-				$e($who) . ' a joint <b>' . $e($details['fileName'] ?? '') . "</b> à $h"],
+			'attachment_added' => $title !== ''
+				? ['📎', "$who a joint « {$details['fileName']} » à $t", $e($who) . ' a joint <b>' . $e($details['fileName'] ?? '') . "</b> à $h"]
+				: ['📎', "$who a joint « {$details['fileName']} » au projet", $e($who) . ' a joint <b>' . $e($details['fileName'] ?? '') . '</b> au projet'],
 			'time_logged' => ['⏱️', "$who a saisi {$details['hours']} h sur $t", $e($who) . ' a saisi ' . $e($details['hours'] ?? '') . " h sur $h"],
 			'task_overdue' => ['⚠️', "La tâche $t est en retard (échéance le {$date($task?->getEndDate())})",
 				"La tâche $h est <b>en retard</b> (échéance le " . $e($date($task?->getEndDate())) . ')'],

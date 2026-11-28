@@ -32,6 +32,48 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Vues : **liste WBS** filtrable, **Kanban** (glisser-déposer), **Gantt**, **calendrier** mensuel
 - Export CSV
 
+### Liste des tâches : actions groupées, regroupement et vues
+- **Actions groupées** : cochez des tâches (Maj+clic pour une plage, case d'en-tête pour tout) ; la barre d'actions
+  change d'un coup le statut, la priorité, les personnes (ajouter, retirer, remplacer), les étiquettes, décale les
+  dates de N jours, déplace sous une phase ou supprime. Chaque tâche suit les mêmes règles qu'une modification à
+  l'unité (droits, validation, historique, notifications) ; une tâche refusée n'empêche pas les autres.
+  Le rond ✓ devant chaque tâche la marque terminée.
+- **Regrouper** la liste par personne, étiquette, statut, priorité ou échéance (en retard, cette semaine, semaine
+  prochaine, plus tard, sans échéance, terminées), avec pour chaque groupe le nombre de tâches, les retards,
+  l'avancement moyen et les heures estimées et passées.
+- **Vues enregistrées** : filtres et regroupement sous un nom (« Sécurité – en retard »), personnelles ou partagées
+  avec l'équipe ; une vue partagée se modifie par son auteur ou un gestionnaire.
+
+### Chronomètre de temps
+- Bouton ▶ sur chaque tâche (liste, Mes tâches, onglet Temps de la tâche) : le chronomètre s'affiche en haut de la
+  navigation et continue d'une page à l'autre (et d'un appareil à l'autre). ⏹ enregistre le temps dans la feuille
+  de temps de la tâche, à la date du démarrage. Démarrer sur une autre tâche enregistre la précédente.
+- Moins d'une minute n'est pas enregistré ; au-delà de 12 heures (chronomètre oublié), la durée est demandée.
+  « Arrêter en corrigeant la durée… » et « Abandonner » sont dans le menu du chronomètre.
+
+### Récapitulatif hebdomadaire
+- Chaque semaine, le jour choisi (lundi par défaut, vers 7 h réglable par l'administrateur) : tâches à terminer dans
+  la semaine, retards, autres tâches en cours, tâches à valider, jalons des 14 jours et activité des projets
+  (modifications des autres, tâches créées, commentaires, fichiers), avec un lien vers chaque tâche.
+- Par e-mail, par notification Nextcloud ou les deux, ou désactivé : **Paramètres personnels → Gestion de projets**,
+  avec un bouton « M'envoyer un aperçu maintenant ». Rien n'est envoyé une semaine sans rien à signaler.
+
+### Réunion d'équipe (avec Element / Matrix)
+- Onglet **Réunion** du projet : choix des participants et de la date de la prochaine réunion, puis **Démarrer**.
+  La revue est guidée : tâches terminées depuis la dernière réunion, en retard, bloquées, à échéance d'ici la
+  prochaine réunion et autres tâches modifiées. Statut et avancement se changent sur place, une **note de séance**
+  par tâche ; à droite, **décisions**, **actions** (chaque action crée une tâche, avec responsable et échéance) et
+  remarques.
+- **Dans le salon Element du projet** : l'ordre du jour est publié au démarrage ; chaque note, décision et action est
+  ajoutée dans le **fil** de ce message. L'équipe peut y répondre depuis Element : « décision : … », « action :
+  Titre @personne 05/12 » (la tâche est créée et affectée) ou une simple remarque. Les réponses sont reprises dans la
+  réunion (automatiquement toutes les 20 secondes, ou « Reprendre les réponses Element ») avec leur auteur (compte
+  Matrix relié, sinon modèle d'identifiant).
+- **Terminer** : le compte rendu (avancement, points par rubrique avec les notes, décisions, actions avec lien vers
+  les tâches, remarques du fil, prochaine réunion) est enregistré en Markdown dans le dossier « Comptes rendus » du
+  projet, publié dans le fil et annoncé dans le salon, et peut être envoyé par e-mail aux participants.
+  Sans salon Element, la réunion se tient uniquement dans Gestion de projets.
+
 ### Planification (Gantt)
 - Glisser une barre pour la déplacer, ses bords pour la redimensionner
 - **Dépendances** fin→début, début→début, fin→fin, début→fin, avec avance/retard en jours,

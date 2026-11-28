@@ -439,6 +439,7 @@ import ArchiveIcon from 'vue-material-design-icons/Archive.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import ViewDashboardIcon from 'vue-material-design-icons/ViewDashboard.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
+import AccountVoiceIcon from 'vue-material-design-icons/AccountVoice.vue'
 import ViewColumnIcon from 'vue-material-design-icons/ViewColumn.vue'
 import ChartGanttIcon from 'vue-material-design-icons/ChartGantt.vue'
 import CalendarMonthIcon from 'vue-material-design-icons/CalendarMonth.vue'
@@ -496,6 +497,7 @@ const VIEWS = {
 	workload: () => import('../components/project/ProjectWorkload.vue'),
 	members: () => import('../components/project/ProjectMembers.vue'),
 	risks: () => import('../components/project/RiskRegister.vue'),
+	meeting: () => import('../components/project/MeetingView.vue'),
 }
 
 export default {
@@ -564,6 +566,7 @@ export default {
 			return [
 				{ id: 'overview', label: this.t('gestionprojets', 'Synthèse'), icon: ViewDashboardIcon },
 				{ id: 'list', label: this.t('gestionprojets', 'Tâches'), icon: FormatListBulletedIcon },
+				{ id: 'meeting', label: this.t('gestionprojets', 'Réunion'), icon: AccountVoiceIcon },
 				{ id: 'kanban', label: this.t('gestionprojets', 'Kanban'), icon: ViewColumnIcon },
 				{ id: 'gantt', label: this.t('gestionprojets', 'Gantt'), icon: ChartGanttIcon },
 				{ id: 'calendar', label: this.t('gestionprojets', 'Calendrier'), icon: CalendarMonthIcon },

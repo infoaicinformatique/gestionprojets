@@ -14,7 +14,7 @@ use OCP\Settings\ISettings;
 use OCP\Util;
 
 /**
- * Paramètres personnels : comptes de messagerie de l'utilisateur (seulement les messageries activées).
+ * Paramètres personnels : récapitulatif hebdomadaire et comptes de messagerie (seulement les messageries activées).
  */
 class Personal implements ISettings {
 	public function __construct(
@@ -22,6 +22,7 @@ class Personal implements ISettings {
 		private ChatAccountService $accounts,
 		private IUserSession $userSession,
 		private IInitialState $initialState,
+		private \OCA\GestionProjets\Service\DigestService $digest,
 	) {
 	}
 
@@ -37,13 +38,13 @@ class Personal implements ISettings {
 			'matrixTemplate' => (string)$this->settings->get('matrix_user_template'),
 			'uid' => $uid,
 		]);
+		$this->initialState->provideInitialState('digest', $this->digest->preferences($uid));
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-personal');
 		return new TemplateResponse(Application::APP_ID, 'personal');
 	}
 
 	public function getSection(): ?string {
-		$enabled = $this->settings->get('matrix_enabled') || $this->settings->get('mattermost_enabled') || $this->settings->get('rocketchat_enabled');
-		return $enabled ? Application::APP_ID : null;
+		return Application::APP_ID;
 	}
 
 	public function getPriority(): int {

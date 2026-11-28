@@ -48,8 +48,9 @@ rm -rf "$NC/custom_apps/gestionprojets" && mkdir -p "$NC/custom_apps/gestionproj
 echo "▶ Serveurs"
 # Un serveur déjà présent sur ce port fausserait tout le test
 if curl -fs -o /dev/null "$URL/status.php"; then echo "✘ le port $PORT est déjà utilisé" >&2; exit 1; fi
-: > "$DIR/mattermost.log"; : > "$DIR/rocketchat.log"
+: > "$DIR/mattermost.log"; : > "$DIR/rocketchat.log"; : > "$DIR/matrix.log"
 python3 "$HERE/fake_mattermost.py" --port 8065 --log "$DIR/mattermost.log" --token jeton-bot --team palmbeach --users alice,bob > "$DIR/fake-mm.out" 2>&1 &
+python3 "$HERE/fake_matrix.py" --port 8008 --log "$DIR/matrix.log" --token jeton-matrix > "$DIR/fake-matrix.out" 2>&1 &
 python3 "$HERE/fake_rocketchat.py" --port 3000 --log "$DIR/rocketchat.log" --user-id botid0000000000 --token jeton-rc --users alice,bob > "$DIR/fake-rc.out" 2>&1 &
 # (sans sous-shell : le serveur est bien arrêté à la fin par le « trap »)
 NO_PROXY="localhost,127.0.0.1" no_proxy="localhost,127.0.0.1" PHP_CLI_SERVER_WORKERS=4 php -S "localhost:$PORT" -t "$NC" > "$DIR/php-server.log" 2>&1 &
@@ -57,11 +58,11 @@ trap 'kill $(jobs -p) 2>/dev/null; pkill -P $$ 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do curl -fs -o /dev/null "$URL/status.php" && break; sleep 1; done
 
 python3 "$HERE/preparer_instance.py" --url "$URL" --occ "php $NC/occ" --mattermost http://127.0.0.1:8065 --rocketchat http://127.0.0.1:3000 \
-	| tee "$DIR/preparation.log"
+	--matrix http://127.0.0.1:8008 | tee "$DIR/preparation.log"
 PROJET="$(sed -n 's/^PROJET=//p' "$DIR/preparation.log")"
 
 echo "▶ Vérification"
 python3 "$HERE/verifier_integrations.py" --url "$URL" --project "$PROJET" --user 'alice:Alice-Pass-2026!' --member 'bob:Bob-Pass-2026!' \
 	--mattermost-log "$DIR/mattermost.log" --mattermost-url http://127.0.0.1:8065 --mattermost-token jeton-bot --mattermost-command-token jeton-commande \
 	--rocketchat-log "$DIR/rocketchat.log" --rocketchat-url http://127.0.0.1:3000 --rocketchat-user-id botid0000000000 --rocketchat-token jeton-rc \
-	--rocketchat-webhook-token jeton-webhook --ui --json "$DIR/rapport.json"
+	--rocketchat-webhook-token jeton-webhook --matrix-log "$DIR/matrix.log" --matrix-url http://127.0.0.1:8008 --ui --json "$DIR/rapport.json"

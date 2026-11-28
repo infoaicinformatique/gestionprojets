@@ -64,6 +64,11 @@ class TaskController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function bulk(int $id, array $taskIds = [], string $action = '', array $value = []): JSONResponse {
+		return $this->handle(fn () => $this->tasks->bulk($id, $this->uid(), $taskIds, $action, $value));
+	}
+
+	#[NoAdminRequired]
 	public function import(int $id, array $tasks = [], string $source = 'deck'): JSONResponse {
 		$source = in_array($source, ['deck', 'notes'], true) ? $source : 'deck';
 		return $this->handle(fn () => $this->tasks->import($id, $this->uid(), $tasks, $source), Http::STATUS_CREATED);

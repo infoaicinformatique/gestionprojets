@@ -1,5 +1,38 @@
 <template>
-	<NcSettingsSection :name="t('gestionprojets', 'Mes comptes de messagerie')"
+	<div>
+	<NcSettingsSection :name="t('gestionprojets', 'Récapitulatif hebdomadaire')"
+		:description="t('gestionprojets', 'Chaque semaine, le jour choisi : vos tâches de la semaine, vos retards, les tâches à valider, les jalons à venir et l\'activité de vos projets.')">
+		<div class="gp-chat-accounts">
+			<p v-if="!digest.enabled" class="gp-muted">
+				{{ t('gestionprojets', 'Le récapitulatif hebdomadaire est désactivé par l\'administrateur.') }}
+			</p>
+			<label class="gp-digest-field">
+				<span>{{ t('gestionprojets', 'Recevoir le récapitulatif') }}</span>
+				<select v-model="digest.channel" :disabled="!digest.enabled" @change="saveDigest">
+					<option value="email">{{ t('gestionprojets', 'Par e-mail') }}</option>
+					<option value="notification">{{ t('gestionprojets', 'Par notification Nextcloud') }}</option>
+					<option value="both">{{ t('gestionprojets', 'Par e-mail et notification') }}</option>
+					<option value="off">{{ t('gestionprojets', 'Ne pas recevoir') }}</option>
+				</select>
+			</label>
+			<label class="gp-digest-field">
+				<span>{{ t('gestionprojets', 'Jour d\'envoi (vers {h} h)', { h: digest.hour }) }}</span>
+				<select v-model.number="digest.day" :disabled="!digest.enabled || digest.channel === 'off'" @change="saveDigest">
+					<option v-for="(d, i) in days" :key="i" :value="i + 1">{{ d }}</option>
+				</select>
+			</label>
+			<p v-if="!digest.hasEmail && ['email', 'both'].includes(digest.channel)" class="gp-muted">
+				{{ t('gestionprojets', 'Aucune adresse e-mail dans votre profil : le récapitulatif vous sera envoyé par notification.') }}
+			</p>
+			<div>
+				<NcButton :disabled="previewing" @click="preview">
+					{{ t('gestionprojets', 'M\'envoyer un aperçu maintenant') }}
+				</NcButton>
+			</div>
+		</div>
+	</NcSettingsSection>
+	<NcSettingsSection v-if="state.services.length"
+		:name="t('gestionprojets', 'Mes comptes de messagerie')"
 		:description="t('gestionprojets', 'Gestion de projets vous ajoute aux salons et canaux de vos projets, et reconnaît vos commandes (statut, tâches…), grâce à ces comptes. Sans compte renseigné, il est recherché d\'après votre identifiant ou votre adresse e-mail.')">
 		<div class="gp-chat-accounts">
 			<NcTextField v-if="state.services.includes('matrix')"
@@ -19,6 +52,7 @@
 			</NcButton>
 		</div>
 	</NcSettingsSection>
+	</div>
 </template>
 
 <script>
@@ -36,6 +70,13 @@ export default {
 			state,
 			accounts: { matrix: '', mattermost: '', rocketchat: '', ...state.accounts },
 			saving: false,
+			digest: { channel: 'email', day: 1, hour: 7, enabled: true, hasEmail: true, ...loadState('gestionprojets', 'digest', {}) },
+			days: [
+				this.t('gestionprojets', 'Lundi'), this.t('gestionprojets', 'Mardi'), this.t('gestionprojets', 'Mercredi'),
+				this.t('gestionprojets', 'Jeudi'), this.t('gestionprojets', 'Vendredi'), this.t('gestionprojets', 'Samedi'),
+				this.t('gestionprojets', 'Dimanche'),
+			],
+			previewing: false,
 		}
 	},
 	computed: {
@@ -44,6 +85,27 @@ export default {
 		},
 	},
 	methods: {
+		async saveDigest() {
+			try {
+				this.digest = { ...this.digest, ...(await api.saveDigest({ channel: this.digest.channel, day: this.digest.day })) }
+				showSuccess(this.t('gestionprojets', 'Préférence enregistrée'))
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async preview() {
+			this.previewing = true
+			try {
+				const channel = this.digest.channel === 'off' ? 'email' : this.digest.channel
+				const { sent } = await api.previewDigest(channel)
+				if (sent) showSuccess(this.t('gestionprojets', 'Aperçu envoyé'))
+				else showError(this.t('gestionprojets', 'Envoi impossible : vérifiez votre adresse e-mail ou la configuration du serveur de messagerie.'))
+			} catch (e) {
+				showError(errorMessage(e))
+			} finally {
+				this.previewing = false
+			}
+		},
 		async save() {
 			this.saving = true
 			try {
@@ -62,6 +124,16 @@ export default {
 </script>
 
 <style scoped>
+.gp-digest-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.gp-digest-field select {
+	max-width: 320px;
+}
+
 .gp-chat-accounts {
 	display: flex;
 	flex-direction: column;

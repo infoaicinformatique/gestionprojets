@@ -49,7 +49,18 @@
 					{{ t('gestionprojets', 'Devise') }}
 					<input v-model="settings.currency" type="text" maxlength="3">
 				</label>
+				<label>
+					{{ t('gestionprojets', 'Heure du récapitulatif hebdomadaire') }}
+					<input v-model.number="settings.weekly_digest_hour"
+						type="number"
+						min="0"
+						max="23"
+						:disabled="!settings.weekly_digest">
+				</label>
 			</div>
+			<NcCheckboxRadioSwitch :checked.sync="settings.weekly_digest">
+				{{ t('gestionprojets', 'Récapitulatif hebdomadaire personnel (chacun choisit le jour et le canal dans ses paramètres personnels)') }}
+			</NcCheckboxRadioSwitch>
 			<p>{{ t('gestionprojets', 'Jours ouvrés') }}</p>
 			<div class="gp-admin__days">
 				<NcCheckboxRadioSwitch v-for="d in days"

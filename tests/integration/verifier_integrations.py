@@ -701,6 +701,129 @@ class Verifier:
         res = self.a.app('GET', '/resources/workload')
         return 'plan de charge : %d ressource(s)' % len(as_list(res, 'resources'))
 
+    # ------------------------------------------------------------------ équipes (1.34 à 1.38)
+    def c_bulk(self):
+        ts = [self.new_task('Lot %d' % i, startDate='2027-04-0%d' % i, endDate='2027-04-1%d' % i) for i in (1, 2, 3)]
+        ids = [t['id'] for t in ts]
+        r = self.a.app('POST', '/projects/%d/tasks/bulk' % self.pid, {'taskIds': ids, 'action': 'status', 'value': {'status': 'in_progress'}})
+        assert r['updated'] == 3 and not r['errors'], 'statut groupé : %s' % r
+        self.a.app('POST', '/projects/%d/tasks/bulk' % self.pid, {'taskIds': ids[:2], 'action': 'shift', 'value': {'days': 2}})
+        self.a.app('POST', '/projects/%d/tasks/bulk' % self.pid, {'taskIds': ids, 'action': 'assign', 'value': {'assignees': [{'userId': self.b.user}]}})
+        got = {t['id']: t for t in self.tasks() if t['id'] in ids}
+        assert all(got[i]['status'] == 'in_progress' for i in ids), 'statuts non modifiés'
+        assert (got[ids[0]]['startDate'], got[ids[0]]['endDate']) == ('2027-04-03', '2027-04-13'), 'décalage : %s → %s' % (got[ids[0]]['startDate'], got[ids[0]]['endDate'])
+        assert got[ids[2]]['startDate'] == '2027-04-03', 'tâche non sélectionnée décalée'
+        assert all(any(a.get('resource', {}).get('userId') == self.b.user for a in got[i]['assignees']) for i in ids), 'affectation groupée'
+        d = self.a.app('POST', '/projects/%d/tasks/bulk' % self.pid, {'taskIds': [ids[2]], 'action': 'delete'})
+        assert d['updated'] == 1 and ids[2] not in [t['id'] for t in self.tasks()], 'suppression groupée'
+        st, _ = self.b.call('POST', APP + '/projects/%d/tasks/bulk' % self.pid, {'taskIds': ids, 'action': 'inconnue'}, raw=True, ok=None)
+        assert st == 400, 'action inconnue acceptée (HTTP %s)' % st
+        return '3 tâches : statut, décalage de 2 j (2 tâches), affectation, suppression ; action inconnue refusée'
+
+    def c_views(self):
+        v = self.a.app('POST', '/projects/%d/views' % self.pid, {'name': '%s Vue' % self.tag, 'shared': True,
+                                                               'config': {'statuses': ['in_progress'], 'groupBy': 'assignee', 'pirate': 1}})
+        try:
+            assert v['config'] == {'search': '', 'statuses': ['in_progress'], 'assignee': None, 'label': None, 'hideDone': False,
+                                   'mine': False, 'groupBy': 'assignee'}, 'configuration : %s' % v['config']
+            assert any(x['id'] == v['id'] for x in self.b.app('GET', '/projects/%d/views' % self.pid)), 'vue partagée invisible du membre'
+            st, _ = self.b.call('DELETE', APP + '/views/%d' % v['id'], raw=True, ok=None)
+            assert st == 403, 'vue d\'un autre supprimée par un membre (HTTP %s)' % st
+            mine = self.b.app('POST', '/projects/%d/views' % self.pid, {'name': '%s Perso' % self.tag, 'config': {}})
+            assert not any(x['id'] == mine['id'] for x in self.a.app('GET', '/projects/%d/views' % self.pid)), 'vue personnelle visible des autres'
+            self.b.app('DELETE', '/views/%d' % mine['id'])
+        finally:
+            self.a.app('DELETE', '/views/%d' % v['id'], ok=None)
+        return 'vue partagée (regroupement par personne) visible du membre, non supprimable par lui ; vue personnelle privée'
+
+    def c_timer(self):
+        t1 = self.new_task('Chrono 1', startDate=str(date.today()), endDate=str(date.today() + timedelta(days=2)))
+        t2 = self.new_task('Chrono 2', startDate=str(date.today()), endDate=str(date.today() + timedelta(days=2)))
+        self.b.app('POST', '/timer/stop', {'discard': True}, ok=None)
+        started = self.b.app('POST', '/tasks/%d/timer' % t1['id'])
+        assert started['timer']['taskId'] == t1['id'], 'chronomètre non démarré'
+        assert self.b.app('GET', '/timer')['timer']['taskId'] == t1['id'], 'chronomètre en cours non retrouvé'
+        switched = self.b.app('POST', '/tasks/%d/timer' % t2['id'])
+        assert switched['stopped']['status'] == 'short' and switched['timer']['taskId'] == t2['id'], 'changement de tâche : %s' % switched.get('stopped')
+        res = self.b.app('POST', '/timer/stop', {'hours': 0.75, 'comment': self.tag})
+        assert res['status'] == 'recorded' and res['hours'] == 0.75, 'arrêt : %s' % res
+        assert self.b.app('GET', '/timer')['timer'] is None, 'chronomètre toujours actif'
+        entries = self.b.app('GET', '/tasks/%d/time-entries' % t2['id'])
+        assert any(e['hours'] == 0.75 and e['comment'] == self.tag for e in entries), 'temps non enregistré'
+        return 'démarré, basculé sur une autre tâche (moins d\'une minute : rien enregistré), 0,75 h enregistrée à l\'arrêt'
+
+    def c_digest(self):
+        prefs = self.b.app('GET', '/me/digest')
+        saved = self.b.app('PUT', '/me/digest', {'channel': 'notification', 'day': 3})
+        try:
+            assert (saved['channel'], saved['day']) == ('notification', 3), 'préférences : %s' % saved
+            self.new_task('Échéance de la semaine', startDate=str(date.today()), endDate=str(date.today() + timedelta(days=2)),
+                          assignees=[{'userId': self.b.user}])
+            res = self.b.app('POST', '/me/digest/preview', {'channel': 'notification'})
+            assert res['sent'] and any(self.tag in x['title'] for x in res['content']['week']), 'contenu : %s' % res['content'].get('week')
+            notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                          if n.get('object_type') == 'digest'])
+            assert notified, 'notification du récapitulatif absente'
+        finally:
+            self.b.app('PUT', '/me/digest', {'channel': prefs['channel'], 'day': prefs['day']})
+        return 'préférences enregistrées, aperçu : tâche de la semaine listée, notification reçue'
+
+    def _matrix_lines(self):
+        if not self.args.matrix_log:
+            return []
+        return [json.loads(x) for x in open(self.args.matrix_log, encoding='utf-8', errors='replace') if x.strip()]
+
+    def c_review(self):
+        st = self.a.app('GET', '/projects/%d/review' % self.pid)
+        if st['review']:
+            self.a.app('DELETE', '/reviews/%d' % st['review']['id'], ok=None)
+        late = self.new_task('Point en retard', startDate=str(date.today() - timedelta(days=10)), endDate=str(date.today() - timedelta(days=2)))
+        r = self.a.app('POST', '/projects/%d/review' % self.pid, {'nextDate': str(date.today() + timedelta(days=7)), 'attendees': [self.a.user, self.b.user]})
+        try:
+            agenda = self.a.app('GET', '/projects/%d/review' % self.pid)['agenda']
+            assert late['id'] in agenda['overdue'], 'tâche en retard absente de l\'ordre du jour'
+            r = self.a.app('POST', '/reviews/%d/notes' % r['id'], {'taskId': late['id'], 'text': '%s relance faite' % self.tag})
+            assert r['notes'][str(late['id'])]['text'].endswith('relance faite'), 'note non enregistrée'
+            r = self.a.app('POST', '/reviews/%d/items' % r['id'], {'type': 'decision', 'text': '%s Décision de contrôle' % self.tag})
+            r = self.a.app('POST', '/reviews/%d/items' % r['id'], {'type': 'action', 'text': '%s Action de contrôle' % self.tag,
+                                                                   'assignee': self.b.user, 'due': str(date.today() + timedelta(days=5))})
+            action = r['items'][-1]
+            assert action.get('taskId'), 'l\'action n\'a pas créé de tâche'
+            self.cleanup.append(('task', action['taskId']))
+            element = 'sans Element'
+            if r['matrixThread'] and self.args.matrix_url:
+                lines = self._matrix_lines()
+                root = next(x for x in lines if x['body'].startswith('🟢') and x['room'] == self.project.get('matrixRoomId'))
+                assert any(x['thread'] == root['event_id'] and 'relance faite' in x['body'] for x in self._matrix_lines()), 'note absente du fil Element'
+                for body in ('décision : %s Décidé dans Element' % self.tag, 'action : %s Appeler le fournisseur @%s 05/12' % (self.tag, self.b.user),
+                             '%s Remarque depuis Element' % self.tag):
+                    req = urllib.request.Request(self.args.matrix_url + '/_test/reply', data=json.dumps(
+                        {'room': root['room'], 'thread': root['event_id'], 'sender': '@%s:test.local' % self.b.user, 'body': body}).encode())
+                    urllib.request.urlopen(req, timeout=10).read()
+                synced = self.a.app('POST', '/reviews/%d/sync' % r['id'])
+                assert synced['added'] == 3, 'réponses Element reprises : %s' % synced['added']
+                items = synced['review']['items']
+                by_type = {i['type']: i for i in items if i.get('source') == 'element'}
+                assert set(by_type) == {'decision', 'action', 'remark'}, 'types : %s' % sorted(by_type)
+                assert by_type['decision']['by'] == self.b.user, 'auteur Element non reconnu : %s' % by_type['decision']['by']
+                self.cleanup.append(('task', by_type['action']['taskId']))
+                t = self.get_task(by_type['action']['taskId'])
+                assert any(a.get('resource', {}).get('userId') == self.b.user for a in t['assignees']), 'action Element non affectée'
+                again = self.a.app('POST', '/reviews/%d/sync' % r['id'])
+                assert again['added'] == 0, 'réponses reprises deux fois'
+                element = 'ordre du jour et note dans le fil Element, 3 réponses reprises (décision, action affectée, remarque)'
+            end = self.a.app('POST', '/reviews/%d/end' % r['id'], {'sendEmail': False})
+            r = None
+            md = end['markdown']
+            assert 'relance faite' in md and 'Décision de contrôle' in md and 'Action de contrôle' in md, 'compte rendu incomplet'
+            assert end['reportPath'] and end['reportPath'].endswith('.md'), 'compte rendu non enregistré'
+            if element != 'sans Element':
+                assert self.wait(lambda: any(x['body'].startswith('🔴 Réunion terminée') for x in self._matrix_lines())), 'fin non publiée dans Element'
+            return 'ordre du jour (retard), note, décision, action → tâche ; %s ; compte rendu %s' % (element, end['reportPath'].split('/')[-1])
+        finally:
+            if r is not None:
+                self.a.app('DELETE', '/reviews/%d' % r['id'], ok=None)
+
     # ------------------------------------------------------------------ webmail
     def c_webmail(self):
         if not self.args.webmail_account:
@@ -792,6 +915,11 @@ class Verifier:
             ('Risques', 'Registre, criticité, traitement', self.c_risks),
             ('Planning de référence', 'Écarts au planning figé', self.c_baseline),
             ('Ressources', 'Plan de charge', self.c_workload),
+            ('Actions groupées', 'Statut, décalage, affectation, suppression', self.c_bulk),
+            ('Vues enregistrées', 'Vues personnelles et partagées', self.c_views),
+            ('Chronomètre', 'Démarrage, bascule, enregistrement', self.c_timer),
+            ('Récapitulatif', 'Préférences et aperçu hebdomadaire', self.c_digest),
+            ('Réunion d\'équipe', 'Revue, fil Element, compte rendu', self.c_review),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
         ]
         try:
@@ -838,6 +966,7 @@ def parse():
     p.add_argument('--member', required=True, help='autre membre du projet, « identifiant:mot de passe »')
     p.add_argument('--smtp-log')
     p.add_argument('--matrix-log')
+    p.add_argument('--matrix-url', help='faux serveur Matrix (réponses simulées dans le fil de la réunion)')
     p.add_argument('--mattermost-log', help='journal du faux serveur Mattermost (tests/integration/fake_mattermost.py)')
     p.add_argument('--mattermost-url', help='serveur Mattermost, pour tester la commande /projet')
     p.add_argument('--mattermost-token', help='jeton du bot Mattermost (recherche du compte de --user)')

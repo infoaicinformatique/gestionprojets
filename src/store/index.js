@@ -27,6 +27,12 @@ export const store = Vue.observable({
 	resources: [],
 	loadingTasks: false,
 	sidebarTaskId: null,
+	// Chronomètre en cours de l'utilisateur ({taskId, taskTitle, projectId, projectName, startedAt, elapsed}) ou null
+	timer: null,
+	// Décalage entre l'horloge du serveur et celle du navigateur (secondes)
+	timerOffset: 0,
+	// Arrêt demandé alors que la durée doit être confirmée (chronomètre oublié)
+	timerConfirm: false,
 	// Incrémenté à chaque modification pour rafraîchir les vues dépendantes (timeline, stats…)
 	revision: 0,
 })
@@ -185,6 +191,54 @@ export const actions = {
 		if (store.sidebarTaskId === id) store.sidebarTaskId = null
 		await actions.loadTasks(store.project.id)
 		touch()
+	},
+
+	/**
+	 * Modification groupée ; renvoie {updated, errors} (les tâches refusées sont listées, les autres sont modifiées).
+	 */
+	async bulk(taskIds, action, value = {}) {
+		const result = await handle(api.bulkTasks(store.project.id, taskIds, action, value), 'Modification groupée impossible')
+		await actions.loadTasks(store.project.id)
+		touch()
+		return result
+	},
+
+	async loadTimer() {
+		try {
+			const { timer } = await api.getTimer()
+			actions.setTimer(timer)
+		} catch (e) {
+			// chronomètre indisponible : pas bloquant
+		}
+	},
+
+	setTimer(timer) {
+		store.timer = timer
+		if (timer) {
+			store.timerOffset = Math.floor(Date.now() / 1000) - (timer.startedAt + timer.elapsed)
+		}
+	},
+
+	/** Démarre le chronomètre ; renvoie le résultat de l'arrêt du précédent (autre tâche) s'il y en avait un */
+	async startTimer(taskId) {
+		const { timer, stopped } = await handle(api.startTimer(taskId), 'Démarrage du chronomètre impossible')
+		actions.setTimer(timer)
+		if (stopped?.status === 'recorded' && store.project) {
+			await actions.loadTasks(store.project.id)
+		}
+		return stopped
+	},
+
+	async stopTimer(data = {}) {
+		const result = await handle(api.stopTimer(data), 'Arrêt du chronomètre impossible')
+		if (result.status !== 'confirm') {
+			store.timer = null
+		}
+		if (result.status === 'recorded' && store.project) {
+			await actions.loadTasks(store.project.id)
+			touch()
+		}
+		return result
 	},
 
 	async reorder(items) {
