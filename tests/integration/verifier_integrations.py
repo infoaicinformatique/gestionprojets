@@ -850,8 +850,11 @@ class Verifier:
             assert scanned['id'] == e['id'], 'QR code : mauvais équipement'
             inter = self.b.app('POST', '/equipments/%d/interventions' % e['id'], {'title': '%s Bruit anormal' % self.tag})
             self.cleanup.append(('task', inter['id']))
-            res = self.upload('/projects/%d/attachments/upload?taskId=%d' % (self.pid, inter['id']), 'file[]', 'photo.png', b'\x89PNG\r\n\x1a\n' + os.urandom(200), 'image/png')
+            png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+            res = self.upload('/projects/%d/attachments/upload?taskId=%d' % (self.pid, inter['id']), 'file[]', '%s photo.png' % self.tag, png, 'image/png')
             assert res, 'photo non jointe'
+            for att in as_list(res, 'attachments'):
+                self.cleanup.append(('attachment', att['id']))
             assert inter.get('equipmentId') == e['id'], 'intervention non reliée à l\'équipement'
             return 'fiche, plan trimestriel → tâche (checklist, responsable), clôture → échéance %s, QR code, intervention avec photo' % p2['nextDate']
         finally:
@@ -1058,6 +1061,8 @@ class Verifier:
                     self.a.call('DELETE', '/index.php/apps/notes/api/v1/notes/%d' % ref, ok=None)
                 elif kind == 'card':
                     self.a.call('DELETE', '/index.php/apps/deck/api/v1.0/boards/%d/stacks/%d/cards/%d' % ref, ok=None)
+                elif kind == 'attachment':
+                    self.a.app('DELETE', '/attachments/%d?deleteFile=1' % ref, ok=None)
                 elif kind == 'risk':
                     self.a.app('DELETE', '/risks/%d' % ref, ok=None)
                 elif kind == 'baseline':
