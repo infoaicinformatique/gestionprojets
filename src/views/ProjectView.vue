@@ -1011,6 +1011,7 @@ export default {
 	min-height: 0;
 
 	&__header {
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		gap: 12px;
@@ -1067,6 +1068,7 @@ export default {
 }
 
 .gp-tabs {
+	flex: 0 0 auto;
 	display: flex;
 	gap: 4px;
 	padding: 0 16px;

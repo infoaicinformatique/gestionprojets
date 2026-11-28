@@ -272,11 +272,9 @@
 							:options="depOptions"
 							label="label"
 							:placeholder="t('gestionprojets', 'Ajouter un prédécesseur…')" />
-						<NcSelect :aria-label-combobox="t('gestionprojets', 'Type de lien')" v-model="newDep.type"
-							:options="depTypes"
-							label="label"
-							:reduce="(d) => d.id"
-							:clearable="false" />
+						<select v-model="newDep.type" :aria-label="t('gestionprojets', 'Type de lien')">
+							<option v-for="d in depTypes" :key="d.id" :value="d.id">{{ d.label }}</option>
+						</select>
 						<NcButton :disabled="!newDep.task" @click="addDep">
 							{{ t('gestionprojets', 'Lier') }}
 						</NcButton>
