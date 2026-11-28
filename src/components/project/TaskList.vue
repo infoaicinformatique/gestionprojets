@@ -311,8 +311,31 @@ export default {
 </script>
 
 <style scoped lang="scss">
+/* Barre d'outils, en-têtes de colonnes et saisie rapide restent visibles : seule la liste défile */
+.gp-tasklist {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+
+	> .gp-toolbar, > .gp-quickadd {
+		flex: 0 0 auto;
+	}
+}
+
 .gp-tasklist__scroll {
-	overflow-x: auto;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	border-top: 1px solid var(--color-border);
+}
+
+.gp-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--color-main-background);
+	box-shadow: inset 0 -1px 0 var(--color-border);
 }
 
 .gp-table {

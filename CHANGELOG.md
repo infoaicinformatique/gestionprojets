@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 1.33.0 — 2026-11-28
+
+- **Liste des tâches** : la barre d'outils (Nouvelle tâche, recherche, filtres) et les en-têtes de colonnes restent
+  affichés ; seule la liste défile, la saisie rapide reste visible en bas.
+- **Fenêtre « Nouvelle tâche » complète** : tout ce que propose le panneau de détails est réglable dès la création —
+  statut, validateur, répétition, avancement, allocation de chaque personne, étiquettes, couleur dans le Gantt,
+  description (éditeur Text), prédécesseurs et type de lien, checklist, fichiers joints et premier commentaire.
+- **Type de lien des dépendances** : libellé affiché en entier (« Fin → Début (FD) » apparaissait tronqué).
+- **Onglets du projet** : ne sont plus rognés quand le contenu est long.
+
 ## 1.32.1 — 2026-11-28
 
 - **Français affiché d'office** : catalogue français ajouté (`l10n/fr.json`). Sans lui, Nextcloud servait l'anglais
