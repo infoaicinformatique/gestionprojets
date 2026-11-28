@@ -6,7 +6,7 @@ avec son équipe, ses tâches, sa conversation Talk, puis les intégrations cré
 (Deck, Tables, Formulaires, Collectives, Cospend, Photos, Mattermost, Rocket.Chat) comme le ferait un utilisateur.
 
     python3 tests/integration/preparer_instance.py --url http://localhost:8080 --occ "php /srv/nextcloud/occ" \
-        --mattermost http://127.0.0.1:8065 --rocketchat http://127.0.0.1:3000
+        --mattermost http://127.0.0.1:8065 --rocketchat http://127.0.0.1:3000 --matrix http://127.0.0.1:8008
 
 Affiche à la fin l'identifiant du projet créé. Jamais sur une instance de production.
 """
@@ -25,7 +25,7 @@ APPS = ['spreed', 'deck', 'calendar', 'contacts', 'tasks', 'notes', 'forms', 'ta
         'bookmarks', 'maps', 'polls', 'whiteboard']
 UI_LINKS = ['Créer un formulaire de demandes', 'Créer le suivi des dépenses', 'Créer l\'album Photos du projet',
             'Créer la table de suivi', 'Créer l\'espace de documentation', 'Créer un tableau Deck du projet',
-            'Créer un canal Mattermost', 'Créer un salon Rocket.Chat']
+            'Créer un canal Mattermost', 'Créer un salon Rocket.Chat', 'Créer un salon Element']
 
 
 def occ(args, *cmd, env=None, check=True):
@@ -41,6 +41,7 @@ def main():
     ap.add_argument('--occ', required=True, help='commande occ, ex. « php /srv/nextcloud/occ »')
     ap.add_argument('--mattermost', help='faux serveur Mattermost (jeton jeton-bot, équipe palmbeach)')
     ap.add_argument('--rocketchat', help='faux serveur Rocket.Chat (bot botid0000000000, jeton jeton-rc)')
+    ap.add_argument('--matrix', help='faux serveur Matrix (jeton jeton-matrix, domaine test.local)')
     ap.add_argument('--skip-apps', action='store_true', help='ne pas installer les applications de l\'App Store')
     args = ap.parse_args()
 
@@ -67,6 +68,9 @@ def main():
     if args.rocketchat:
         settings.update(rocketchat_enabled=True, rocketchat_url=args.rocketchat, rocketchat_user_id='botid0000000000',
                         rocketchat_token='jeton-rc', rocketchat_webhook_token='jeton-webhook')
+    if args.matrix:
+        settings.update(matrix_enabled=True, matrix_homeserver=args.matrix, matrix_token='jeton-matrix',
+                        matrix_user_template='@{uid}:test.local')
     if settings:
         admin.app('PUT', '/admin/settings', settings)
 

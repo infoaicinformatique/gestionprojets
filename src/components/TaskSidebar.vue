@@ -350,6 +350,11 @@
 				<TimerIcon :size="20" />
 			</template>
 			<div class="gp-side">
+				<div v-if="canEdit && !isParent && task.type !== 'milestone'" class="gp-timer-row">
+					<TimerButton :task-id="task.id" :size="20" />
+					<span v-if="store.timer && store.timer.taskId === task.id">{{ t('gestionprojets', 'Chronomètre en cours : arrêtez-le pour enregistrer le temps.') }}</span>
+					<span v-else class="gp-muted">{{ t('gestionprojets', 'Démarrer le chronomètre sur cette tâche') }}</span>
+				</div>
 				<form v-if="canEdit" class="gp-time-form" @submit.prevent="addTime">
 					<input v-model="timeForm.date" type="date" required>
 					<input v-model.number="timeForm.hours"
@@ -446,6 +451,7 @@ import CheckboxMarkedOutlineIcon from 'vue-material-design-icons/CheckboxMarkedO
 import PaperclipIcon from 'vue-material-design-icons/Paperclip.vue'
 import CommentOutlineIcon from 'vue-material-design-icons/CommentOutline.vue'
 import TimerIcon from 'vue-material-design-icons/Timer.vue'
+import TimerButton from './TimerButton.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import LinkIcon from 'vue-material-design-icons/Link.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
@@ -468,7 +474,7 @@ export default {
 	name: 'TaskSidebar',
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
-		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
+		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
 		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
 	},
 	props: {
@@ -637,6 +643,7 @@ export default {
 		},
 		'store.revision'() {
 			if (this.activeTab === 'history') this.loadHistory()
+			if (this.activeTab === 'time') this.loadTime()
 		},
 	},
 	methods: {
@@ -830,6 +837,13 @@ export default {
 	flex-direction: column;
 	gap: 14px;
 	padding: 4px 2px 24px;
+}
+
+.gp-timer-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 12px;
 }
 
 .gp-small {

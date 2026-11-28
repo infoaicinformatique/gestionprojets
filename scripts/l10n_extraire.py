@@ -16,6 +16,8 @@ for f in sorted(glob.glob(root + '/lib/**/*.php', recursive=True)):
     src = open(f, encoding='utf-8').read()
     for m in re.finditer(r"""\$l->t\(\s*'((?:[^'\\]|\\.)*)'""", src):
         single[unescape(m.group(1))] = None
+    for m in re.finditer(r"""\$l->n\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'""", src):
+        plural['_%s_::_%s_' % (unescape(m.group(1)), unescape(m.group(2)))] = [unescape(m.group(1)), unescape(m.group(2))]
     # Activité : $l->t($you . ' …') → « Vous avez … » et « {user} a … »
     for m in re.finditer(r"""\$l->t\(\$you \. '((?:[^'\\]|\\.)*)'""", src):
         rest = unescape(m.group(1))

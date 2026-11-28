@@ -936,6 +936,159 @@ class TaskService {
 		return ['created' => $created, 'ids' => (object)$keyToId];
 	}
 
+	/** Opérations possibles d'une modification groupée */
+	public const BULK_ACTIONS = ['status', 'priority', 'assign', 'unassign', 'setAssignees', 'addLabels', 'removeLabels', 'shift', 'move', 'delete'];
+
+	/**
+	 * Modification groupée de plusieurs tâches d'un projet. Chaque tâche passe par update() / delete() : droits,
+	 * validation, historique, notifications et synchronisations sont les mêmes qu'une modification unitaire.
+	 * Une tâche refusée (validation en attente, parent invalide…) n'empêche pas les autres.
+	 *
+	 * @param int[] $taskIds
+	 * @return array{updated: int, errors: list<array{id: int, title: string, error: string}>}
+	 */
+	public function bulk(int $projectId, string $userId, array $taskIds, string $action, array $value = []): array {
+		$this->permissions->requireRole($projectId, $userId, PermissionService::ROLE_MEMBER);
+		if (!in_array($action, self::BULK_ACTIONS, true)) {
+			throw new ValidationException('Action groupée inconnue');
+		}
+		$tasks = [];
+		$parents = [];
+		foreach ($this->taskMapper->findByProject($projectId) as $t) {
+			$tasks[(int)$t->getId()] = $t;
+			if ($t->getParentId()) {
+				$parents[(int)$t->getParentId()] = true;
+			}
+		}
+		$ids = array_values(array_unique(array_filter(array_map('intval', $taskIds), fn ($id) => isset($tasks[$id]))));
+		if ($ids === []) {
+			throw new ValidationException('Aucune tâche sélectionnée');
+		}
+		if ($action === 'move') {
+			$target = isset($value['parentId']) && $value['parentId'] ? (int)$value['parentId'] : null;
+			if ($target !== null && (!isset($tasks[$target]) || $tasks[$target]->getType() === 'milestone')) {
+				throw new ValidationException('Tâche parente invalide');
+			}
+		}
+		$people = [];
+		if (in_array($action, ['assign', 'unassign', 'setAssignees'], true)) {
+			foreach ((array)($value['assignees'] ?? []) as $item) {
+				if (!is_array($item)) {
+					continue;
+				}
+				$rid = !empty($item['userId'])
+					? (int)$this->resources->ensureUserResource((string)$item['userId'], $userId)->getId()
+					: (int)($item['resourceId'] ?? 0);
+				if ($rid > 0) {
+					$people[$rid] = max(0, min(200, (int)($item['allocation'] ?? 100)));
+				}
+			}
+		}
+		$labelIds = array_values(array_unique(array_map('intval', (array)($value['labels'] ?? []))));
+		$labels = in_array($action, ['addLabels', 'removeLabels'], true) ? $this->labelsOf($ids) : [];
+
+		$updated = 0;
+		$errors = [];
+		$deleted = [];
+		foreach ($ids as $id) {
+			if (isset($deleted[$id])) {
+				continue;
+			}
+			$task = $tasks[$id];
+			try {
+				if ($action === 'delete') {
+					$before = array_keys($this->descendantsOf($tasks, $id));
+					$this->delete($id, $userId);
+					foreach ($before as $d) {
+						$deleted[$d] = true;
+					}
+					$updated++;
+					continue;
+				}
+				$input = match ($action) {
+					'status' => ['status' => (string)($value['status'] ?? '')],
+					'priority' => ['priority' => (int)($value['priority'] ?? 1)],
+					'assign', 'unassign', 'setAssignees' => ['assignees' => $this->bulkAssignees($id, $action, $people)],
+					'addLabels' => ['labels' => array_values(array_unique(array_merge($labels[$id] ?? [], $labelIds)))],
+					'removeLabels' => ['labels' => array_values(array_diff($labels[$id] ?? [], $labelIds))],
+					'shift' => $this->bulkShift($task, (int)($value['days'] ?? 0), isset($parents[$id])),
+					'move' => ['parentId' => $value['parentId'] ?? null],
+				};
+				if ($action === 'status' && isset($parents[$id])) {
+					continue; // statut des phases calculé à partir des sous-tâches
+				}
+				if ($action === 'move' && ((int)($value['parentId'] ?? 0) === $id || isset($this->descendantsOf($tasks, $id)[(int)($value['parentId'] ?? 0)]))) {
+					throw new ValidationException('Une tâche ne peut pas être déplacée sous elle-même');
+				}
+				if ($input === []) {
+					continue;
+				}
+				$this->update($id, $userId, $input);
+				$updated++;
+			} catch (\Throwable $e) {
+				$errors[] = ['id' => $id, 'title' => (string)$task->getTitle(), 'error' => $e->getMessage()];
+			}
+		}
+		return ['updated' => $updated, 'errors' => $errors];
+	}
+
+	/**
+	 * La tâche et tous ses descendants.
+	 *
+	 * @param array<int, Task> $tasks
+	 * @return array<int, true>
+	 */
+	private function descendantsOf(array $tasks, int $id): array {
+		$ids = [$id => true];
+		$changed = true;
+		while ($changed) {
+			$changed = false;
+			foreach ($tasks as $t) {
+				$tid = (int)$t->getId();
+				if ($t->getParentId() && isset($ids[(int)$t->getParentId()]) && !isset($ids[$tid])) {
+					$ids[$tid] = true;
+					$changed = true;
+				}
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * @param array<int, int> $people ressource → allocation
+	 * @return list<array{resourceId: int, allocation: int}>
+	 */
+	private function bulkAssignees(int $taskId, string $action, array $people): array {
+		$current = [];
+		foreach ($this->assignmentMapper->findBy('task_id', $taskId) as $a) {
+			$current[(int)$a->getResourceId()] = (int)$a->getAllocation();
+		}
+		$result = match ($action) {
+			'assign' => $current + $people,
+			'unassign' => array_diff_key($current, $people),
+			default => $people,
+		};
+		$list = [];
+		foreach ($result as $rid => $alloc) {
+			$list[] = ['resourceId' => (int)$rid, 'allocation' => (int)$alloc];
+		}
+		return $list;
+	}
+
+	/** Décalage des dates d'une tâche (les phases suivent leurs sous-tâches et ne sont pas décalées directement) */
+	private function bulkShift(Task $task, int $days, bool $isParent): array {
+		if ($days === 0 || $isParent) {
+			return [];
+		}
+		$input = [];
+		foreach (['startDate' => $task->getStartDate(), 'endDate' => $task->getEndDate()] as $field => $date) {
+			if ($date) {
+				$input[$field] = (new \DateTimeImmutable(substr((string)$date, 0, 10)))->modify(($days > 0 ? '+' : '') . $days . ' days')->format('Y-m-d');
+			}
+		}
+		return $input;
+	}
+
 	/**
 	 * Étiquettes de plusieurs tâches.
 	 *

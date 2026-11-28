@@ -60,6 +60,24 @@ class Notifier implements INotifier {
 		$endDate = !empty($p['endDate']) ? date('d/m/Y', strtotime((string)$p['endDate'])) : '';
 
 		switch ($notification->getSubject()) {
+			case 'weekly_digest':
+				$parts = [$l->n('%n tâche à terminer cette semaine', '%n tâches à terminer cette semaine', (int)($p['week'] ?? 0))];
+				if (!empty($p['overdue'])) {
+					$parts[] = $l->n('%n tâche en retard', '%n tâches en retard', (int)$p['overdue']);
+				}
+				if (!empty($p['approvals'])) {
+					$parts[] = $l->n('%n tâche à valider', '%n tâches à valider', (int)$p['approvals']);
+				}
+				if (!empty($p['milestones'])) {
+					$parts[] = $l->n('%n jalon dans les 14 jours', '%n jalons dans les 14 jours', (int)$p['milestones']);
+				}
+				$subject = $l->t('Votre semaine de projets');
+				$notification->setRichSubject($subject, [])
+					->setParsedSubject($subject)
+					->setParsedMessage(implode(' · ', $parts))
+					->setLink($this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.section', ['section' => 'my-tasks']))
+					->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+				return $notification;
 			case 'task_assigned':
 				$subject = $l->t('{user} vous a affecté à la tâche {task} ({project})');
 				break;

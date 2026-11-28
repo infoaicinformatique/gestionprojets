@@ -5,6 +5,7 @@
 				<NcAppNavigationSearch v-model="filter" :label="t('gestionprojets', 'Filtrer les projets…')" />
 			</template>
 			<template #list>
+				<TimerWidget />
 				<NcAppNavigationNew v-if="store.config.canCreateProjects"
 					:text="t('gestionprojets', 'Nouveau projet')"
 					@click="showNewProject = true">
@@ -98,6 +99,7 @@ import ChartBarIcon from 'vue-material-design-icons/ChartBar.vue'
 import ArchiveIcon from 'vue-material-design-icons/Archive.vue'
 
 import TaskSidebar from './components/TaskSidebar.vue'
+import TimerWidget from './components/TimerWidget.vue'
 import ProjectFormModal from './components/ProjectFormModal.vue'
 import { store, actions } from './store/index.js'
 
@@ -107,7 +109,7 @@ export default {
 		NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
 		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble,
 		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, ArchiveIcon,
-		TaskSidebar, ProjectFormModal,
+		TaskSidebar, ProjectFormModal, TimerWidget,
 	},
 	data() {
 		return {

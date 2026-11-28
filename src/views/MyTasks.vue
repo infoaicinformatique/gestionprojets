@@ -50,6 +50,7 @@
 						<StatusBadge :status="task.priority" kind="priority" :outline="true" />
 						<span class="gp-mytask__date" :class="{ 'gp-overdue': isOverdue(task) }">{{ formatDate(task.endDate) }}</span>
 						<ProgressBar class="gp-mytask__progress" :value="task.progress" />
+						<TimerButton v-if="task.type !== 'milestone'" :task-id="task.id" />
 					</li>
 				</ul>
 			</section>
@@ -63,12 +64,13 @@ import { showError } from '@nextcloud/dialogs'
 import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ProgressBar from '../components/ProgressBar.vue'
+import TimerButton from '../components/TimerButton.vue'
 import { api, errorMessage } from '../services/api.js'
 import { formatDate, isOverdue, todayISO, addDays, startOfWeek } from '../utils/dates.js'
 
 export default {
 	name: 'MyTasks',
-	components: { NcCheckboxRadioSwitch, NcEmptyContent, NcLoadingIcon, CheckboxMarkedCircleOutlineIcon, StatusBadge, ProgressBar },
+	components: { NcCheckboxRadioSwitch, NcEmptyContent, NcLoadingIcon, CheckboxMarkedCircleOutlineIcon, StatusBadge, ProgressBar, TimerButton },
 	data() {
 		return { tasks: [], approvals: [], loading: true, includeDone: false }
 	},

@@ -1,5 +1,37 @@
 # Journal des modifications
 
+## 1.38.0 — 2026-11-28
+
+- **Réunion d'équipe avec Element / Matrix** (onglet Réunion) : revue guidée des tâches (terminées depuis la
+  dernière réunion, en retard, bloquées, à venir, modifiées), statut et avancement modifiables sur place, notes de
+  séance, décisions, actions (créent les tâches) et remarques. Ordre du jour publié dans le salon Element du
+  projet, notes, décisions et actions ajoutées dans le fil ; les réponses Element (« décision : … », « action :
+  Titre @personne 05/12 », remarques) sont reprises dans la réunion. Compte rendu Markdown dans le dossier
+  « Comptes rendus », publié dans le salon et envoyé par e-mail aux participants si demandé.
+- Message Element d'un fichier joint au projet (et non à une tâche) : « au projet » au lieu d'un titre vide.
+
+## 1.37.0 — 2026-11-28
+
+- **Récapitulatif hebdomadaire personnel** par e-mail et/ou notification, le jour choisi par chacun (paramètres
+  personnels, aperçu immédiat) : tâches de la semaine, retards, tâches à valider, jalons, activité des projets.
+  Activable et heure d'envoi dans les paramètres d'administration.
+
+## 1.36.0 — 2026-11-28
+
+- **Chronomètre de temps** : ▶ sur les tâches (liste, Mes tâches, onglet Temps), chronomètre visible dans la
+  navigation et conservé d'une page et d'un appareil à l'autre, ⏹ enregistre le temps passé ; durée à confirmer
+  après 12 heures, rien d'enregistré sous une minute.
+
+## 1.35.0 — 2026-11-28
+
+- **Regroupement de la liste** par personne, étiquette, statut, priorité ou échéance, avec sous-totaux.
+- **Vues enregistrées** (filtres et regroupement), personnelles ou partagées avec l'équipe.
+
+## 1.34.0 — 2026-11-28
+
+- **Actions groupées** dans la liste des tâches : sélection multiple (Maj+clic), statut, priorité, personnes,
+  étiquettes, décalage des dates, déplacement sous une phase, suppression. Le rond ✓ marque une tâche terminée.
+
 ## 1.33.0 — 2026-11-28
 
 - **Liste des tâches** : la barre d'outils (Nouvelle tâche, recherche, filtres) et les en-têtes de colonnes restent

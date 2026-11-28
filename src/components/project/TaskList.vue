@@ -8,11 +8,21 @@
 				{{ t('gestionprojets', 'Nouvelle tâche') }}
 			</NcButton>
 			<TaskFilters v-model="filters" />
+			<NcSelect v-model="groupBy"
+				:options="groupOptions"
+				label="label"
+				:reduce="(o) => o.id"
+				:clearable="false"
+				:aria-label-combobox="t('gestionprojets', 'Regrouper')"
+				class="gp-groupby" />
+			<ViewMenu :config="viewConfig" :current="currentView" @apply="applyView" @reset="resetView" />
 			<span class="spacer" />
-			<NcButton type="tertiary" @click="toggleAll">
+			<NcButton v-if="!groupBy" type="tertiary" @click="toggleAll">
 				{{ collapsed.length ? t('gestionprojets', 'Tout déplier') : t('gestionprojets', 'Tout replier') }}
 			</NcButton>
 		</div>
+
+		<BulkBar v-if="canEdit && selectedIds.length" :ids="selectedIds" @clear="selected = []" />
 
 		<NcEmptyContent v-if="!store.loadingTasks && store.tasks.length === 0"
 			class="gp-empty"
@@ -32,6 +42,14 @@
 			<table class="gp-table">
 				<thead>
 					<tr>
+						<th class="gp-col-check">
+							<input v-if="canEdit"
+								type="checkbox"
+								:checked="allSelected"
+								:indeterminate.prop="selectedIds.length > 0 && !allSelected"
+								:aria-label="t('gestionprojets', 'Tout sélectionner')"
+								@change="selectAll($event.target.checked)">
+						</th>
 						<th class="gp-col-check" />
 						<th>{{ t('gestionprojets', 'WBS') }}</th>
 						<th class="gp-col-title">
@@ -53,21 +71,57 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in rows"
-						:key="row.task.id"
+					<template v-for="row in displayRows">
+					<tr v-if="row.group"
+						:key="'g-' + row.key"
+						class="gp-group"
+						@click="toggleGroup(row.key)">
+						<td :colspan="columns" class="gp-group__cell">
+							<div class="gp-group__head">
+								<ChevronRightIcon v-if="collapsedGroups.includes(row.key)" :size="18" />
+								<ChevronDownIcon v-else :size="18" />
+								<span v-if="row.color" class="gp-group__dot" :style="{ background: row.color }" />
+								<strong>{{ row.label }}</strong>
+								<span class="gp-group__count">{{ row.stats.count }}</span>
+								<span v-if="row.stats.overdue" class="gp-overdue gp-small">
+									{{ n('gestionprojets', '{n} en retard', '{n} en retard', row.stats.overdue, { n: row.stats.overdue }) }}
+								</span>
+								<span class="spacer" />
+								<span class="gp-muted gp-small">
+									{{ t('gestionprojets', 'Avancement moyen {p} %', { p: row.stats.progress }) }}
+									<template v-if="row.stats.estimated"> · {{ t('gestionprojets', 'Estimé {h}', { h: formatHours(row.stats.estimated) }) }}</template>
+									<template v-if="row.stats.spent"> · {{ t('gestionprojets', 'Passé {h}', { h: formatHours(row.stats.spent) }) }}</template>
+								</span>
+							</div>
+						</td>
+					</tr>
+					<tr v-else
+						:key="row.rowKey"
 						:class="{
 							'gp-row--phase': row.hasChildren,
 							'gp-row--done': row.task.status === 'done' || row.task.status === 'cancelled',
 							'gp-row--selected': store.sidebarTaskId === row.task.id,
+							'gp-row--checked': selected.includes(row.task.id),
 						}"
 						@click="open(row.task)">
 						<td class="gp-col-check" @click.stop>
-							<input v-if="!row.hasChildren && row.task.type !== 'phase'"
+							<input v-if="canEdit"
 								type="checkbox"
-								:checked="row.task.status === 'done'"
+								:checked="selected.includes(row.task.id)"
+								:aria-label="t('gestionprojets', 'Sélectionner')"
+								@click="select(row.task.id, $event)">
+						</td>
+						<td class="gp-col-check" @click.stop>
+							<button v-if="!row.hasChildren && row.task.type !== 'phase'"
+								class="gp-done"
+								:class="{ 'gp-done--on': row.task.status === 'done' }"
 								:disabled="!canEdit"
+								:title="row.task.status === 'done' ? t('gestionprojets', 'Rouvrir') : t('gestionprojets', 'Marquer comme terminée')"
 								:aria-label="t('gestionprojets', 'Terminée')"
-								@change="toggleDone(row.task)">
+								@click="toggleDone(row.task)">
+								<CheckCircleIcon v-if="row.task.status === 'done'" :size="20" />
+								<CheckCircleOutlineIcon v-else :size="20" />
+							</button>
 						</td>
 						<td class="gp-muted gp-wbs">
 							{{ row.wbs }}
@@ -117,7 +171,8 @@
 						<td class="num" :class="{ 'gp-overdue': row.task.estimatedHours && row.task.spentHours > row.task.estimatedHours }">
 							{{ row.task.spentHours ? formatHours(row.task.spentHours) : '' }}
 						</td>
-						<td @click.stop>
+						<td class="gp-col-actions" @click.stop>
+							<TimerButton v-if="canEdit && !row.hasChildren && row.task.type !== 'milestone'" :task-id="row.task.id" />
 							<NcActions v-if="canEdit">
 								<NcActionButton :close-after-click="true" @click="addChild(row.task)">
 									<template #icon>
@@ -158,6 +213,7 @@
 							</NcActions>
 						</td>
 					</tr>
+					</template>
 				</tbody>
 			</table>
 		</div>
@@ -172,7 +228,7 @@
 </template>
 
 <script>
-import { NcActionButton, NcActions, NcButton, NcEmptyContent } from '@nextcloud/vue'
+import { NcActionButton, NcActions, NcButton, NcEmptyContent, NcSelect } from '@nextcloud/vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ChevronRightIcon from 'vue-material-design-icons/ChevronRight.vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
@@ -185,6 +241,12 @@ import FormatIndentIncreaseIcon from 'vue-material-design-icons/FormatIndentIncr
 import FormatIndentDecreaseIcon from 'vue-material-design-icons/FormatIndentDecrease.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
+import CheckCircleIcon from 'vue-material-design-icons/CheckCircle.vue'
+import CheckCircleOutlineIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
+import BulkBar from './BulkBar.vue'
+import ViewMenu from './ViewMenu.vue'
+import TimerButton from '../TimerButton.vue'
+import { GROUP_OPTIONS, groupRows } from '../../utils/grouping.js'
 
 import TaskFilters, { emptyFilters, matchTask, isFiltering } from './TaskFilters.vue'
 import TaskFormModal from '../TaskFormModal.vue'
@@ -201,6 +263,7 @@ export default {
 		NcActionButton, NcActions, NcButton, NcEmptyContent, TaskFilters, TaskFormModal, StatusBadge, ProgressBar, AssigneeAvatars, LabelChips,
 		PlusIcon, ChevronRightIcon, ChevronDownIcon, CommentOutlineIcon, PaperclipIcon, CheckboxMarkedOutlineIcon,
 		ArrowUpIcon, ArrowDownIcon, FormatIndentIncreaseIcon, FormatIndentDecreaseIcon, DeleteIcon, FormatListBulletedIcon,
+		CheckCircleIcon, CheckCircleOutlineIcon, BulkBar, ViewMenu, NcSelect, TimerButton,
 	},
 	data() {
 		return {
@@ -210,6 +273,12 @@ export default {
 			showForm: false,
 			formDefaults: {},
 			quickTitle: '',
+			selected: [],
+			groupBy: '',
+			groupOptions: GROUP_OPTIONS,
+			collapsedGroups: [],
+			currentView: null,
+			lastSelected: null,
 		}
 	},
 	computed: {
@@ -224,6 +293,35 @@ export default {
 				counters[level] = (counters[level] || 0) + 1
 				return { task, level, wbs: counters.join('.'), hasChildren: getters.hasChildren(task.id) }
 			})
+		},
+		/** Sélection limitée aux tâches encore présentes (une tâche supprimée en sort) */
+		selectedIds() {
+			const ids = new Set(store.tasks.map((t) => t.id))
+			return this.selected.filter((id) => ids.has(id))
+		},
+		allSelected() {
+			return this.rows.length > 0 && this.rows.every((r) => this.selected.includes(r.task.id))
+		},
+		columns() {
+			return 13
+		},
+		viewConfig() {
+			return { ...this.filters, groupBy: this.groupBy }
+		},
+		/** Lignes affichées : la liste en arbre, ou les groupes (en-tête puis tâches) */
+		displayRows() {
+			if (!this.groupBy) {
+				return this.rows.map((r) => ({ ...r, rowKey: r.task.id }))
+			}
+			const out = []
+			for (const g of groupRows(this.rows, this.groupBy, store.project?.labels || [])) {
+				out.push({ group: true, key: g.key, label: g.label, color: g.color, stats: g.stats })
+				if (this.collapsedGroups.includes(g.key)) continue
+				for (const r of g.rows) {
+					out.push({ ...r, level: 0, rowKey: g.key + '-' + r.task.id })
+				}
+			}
+			return out
 		},
 		rows() {
 			const filtering = isFiltering(this.filters)
@@ -241,6 +339,38 @@ export default {
 		},
 	},
 	methods: {
+		/** Clic sur une case : Maj+clic sélectionne toute la plage depuis la dernière case cochée */
+		select(id, event) {
+			const on = !this.selected.includes(id)
+			let ids = [id]
+			if (event.shiftKey && this.lastSelected !== null) {
+				const order = this.rows.map((r) => r.task.id)
+				const [a, b] = [order.indexOf(this.lastSelected), order.indexOf(id)].sort((x, y) => x - y)
+				if (a >= 0) ids = order.slice(a, b + 1)
+			}
+			this.selected = on ? [...new Set([...this.selected, ...ids])] : this.selected.filter((x) => !ids.includes(x))
+			this.lastSelected = id
+		},
+		toggleGroup(key) {
+			const i = this.collapsedGroups.indexOf(key)
+			if (i >= 0) this.collapsedGroups.splice(i, 1)
+			else this.collapsedGroups.push(key)
+		},
+		applyView(v) {
+			const { groupBy, ...filters } = { ...emptyFilters(), ...(v.config || {}) }
+			this.filters = { ...emptyFilters(), ...filters }
+			this.groupBy = groupBy || ''
+			this.currentView = v
+			this.collapsedGroups = []
+		},
+		resetView() {
+			this.filters = emptyFilters()
+			this.groupBy = ''
+			this.currentView = null
+		},
+		selectAll(on) {
+			this.selected = on ? this.rows.map((r) => r.task.id) : []
+		},
 		formatDate,
 		formatHours,
 		isOverdue,
@@ -318,7 +448,7 @@ export default {
 	height: 100%;
 	min-height: 0;
 
-	> .gp-toolbar, > .gp-quickadd {
+	> .gp-toolbar, > .gp-quickadd, > .gp-bulk {
 		flex: 0 0 auto;
 	}
 }
@@ -425,6 +555,82 @@ export default {
 .gp-row--done .gp-title__text {
 	text-decoration: line-through;
 	color: var(--color-text-maxcontrast);
+}
+
+.gp-col-actions {
+	white-space: nowrap;
+	text-align: right;
+
+	> * {
+		vertical-align: middle;
+	}
+
+	:deep(.action-item) {
+		display: inline-flex;
+	}
+}
+
+.gp-groupby {
+	min-width: 215px;
+	max-width: 240px;
+}
+
+.gp-group {
+	cursor: pointer;
+
+	&__cell {
+		background: var(--color-background-dark);
+		padding: 6px 8px !important;
+	}
+
+	&__head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+
+		.spacer {
+			flex: 1 1 auto;
+		}
+	}
+
+	&__dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+	}
+
+	&__count {
+		background: var(--color-main-background);
+		border-radius: 10px;
+		padding: 0 8px;
+		font-size: 12px;
+	}
+}
+
+.gp-row--checked {
+	background: var(--color-background-hover);
+}
+
+.gp-done {
+	padding: 0;
+	min-height: 0;
+	min-width: 0;
+	width: 24px;
+	height: 24px;
+	border: none;
+	background: transparent;
+	color: var(--color-text-maxcontrast);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+
+	&--on {
+		color: #2d7b41;
+	}
+
+	&:hover:not(:disabled) {
+		color: #2d7b41;
+	}
 }
 
 .gp-row--selected {

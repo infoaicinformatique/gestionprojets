@@ -42,6 +42,8 @@ export function eventText(e) {
 	case 'risk_created': return `a identifié le risque « ${d.riskTitle || ''} »`
 	case 'risk_status': return `a passé le risque « ${d.riskTitle || ''} » au statut « ${({ open: 'ouvert', mitigating: 'en traitement', occurred: 'survenu', closed: 'clos' })[d.status] || d.status} »`
 	case 'risk_occurred': return `a signalé que le risque « ${d.riskTitle || ''} » est survenu`
+	case 'review_started': return `a démarré une réunion d'équipe`
+	case 'review_ended': return `a terminé la réunion d'équipe (${d.decisions || 0} décision(s), ${d.actions || 0} action(s))`
 	case 'baseline_created': return `a figé le planning de référence « ${d.name || ''} »`
 	case 'talk_created': return `a créé la conversation Talk du projet`
 	case 'task_created': return `a créé ${d.type === 'milestone' ? 'le jalon' : d.type === 'phase' ? 'la phase' : 'la tâche'} ${task}`
@@ -63,7 +65,7 @@ export function eventText(e) {
 
 export const EVENT_ICONS = {
 	project_created: '🚀', project_updated: '✏️', project_status: '🏷️', project_archived: '📦', project_restored: '📤',
-	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', mattermost_linked: '💬', rocketchat_linked: '💬', baseline_created: '📌', approval_requested: '📝', task_approved: '👍', task_rejected: '👎', risk_created: '⚠️', risk_status: '⚠️', risk_occurred: '🔥', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', credential_added: '🔑', bookmarks_linked: '🔖', map_created: '🗺️', form_submission: '📝', deck_synced: '🗂️',
+	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', mattermost_linked: '💬', rocketchat_linked: '💬', baseline_created: '📌', review_started: '🟢', review_ended: '📝', approval_requested: '📝', task_approved: '👍', task_rejected: '👎', risk_created: '⚠️', risk_status: '⚠️', risk_occurred: '🔥', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', credential_added: '🔑', bookmarks_linked: '🔖', map_created: '🗺️', form_submission: '📝', deck_synced: '🗂️',
 	task_created: '➕', task_updated: '✏️', task_status: '🔄', task_rescheduled: '📅', task_deleted: '🗑️',
 	task_assigned: '🎯', comment_added: '💬', attachment_added: '📎', attachment_removed: '📎', time_logged: '⏱️',
 	checklist_done: '☑️', dependency_added: '🔗',

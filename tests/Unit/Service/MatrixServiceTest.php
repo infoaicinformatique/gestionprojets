@@ -33,7 +33,7 @@ class MatrixServiceTest extends TestCase {
 		$accounts = $this->createMock(ChatAccountService::class);
 		$accounts->method('externalFor')->willReturnCallback(static fn ($uid, $service) => $linked[$uid] ?? null);
 		return new MatrixService($this->createMock(IClientService::class), $s, $this->createMock(ProjectMapper::class),
-			$this->createMock(MemberMapper::class), $principals, $url, $apps, $this->createMock(LoggerInterface::class), $accounts);
+			$this->createMock(MemberMapper::class), $principals, $url, $apps, $this->createMock(LoggerInterface::class), $accounts, $this->createMock(\OCP\IUserManager::class));
 	}
 
 	private function project(?string $room = '!r:ex.fr'): Project {
