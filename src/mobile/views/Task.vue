@@ -464,7 +464,7 @@ export default {
 		},
 		when(c) {
 			if (!c.creationDateTime) return this.t('gestionprojets', 'en attente d\'envoi')
-			return relativeTime(Math.floor(new Date(c.creationDateTime).getTime() / 1000))
+			return relativeTime(c.creationDateTime)
 		},
 		formatDate,
 		formatHours,

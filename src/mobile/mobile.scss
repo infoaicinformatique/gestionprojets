@@ -1,19 +1,106 @@
 /* Web-app mobile : styles communs (gros boutons, listes, cartes), clair et sombre via les variables Nextcloud */
+/* La mise en page de base de Nextcloud fixe body et #content (overflow: clip) : défilement normal du document à la place */
+html, body, #content {
+	position: static !important;
+	height: auto !important;
+	min-height: 100% !important;
+	width: auto !important;
+	overflow: visible !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border-radius: 0 !important;
+	inset: auto !important;
+}
+
 html, body {
-	height: 100%;
 	overscroll-behavior-y: none;
 }
 
-body {
+body, #content {
 	background: var(--color-main-background) !important;
+}
+
+#content {
+	display: block !important;
+}
+
+.m-app {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* Boutons : les styles génériques de Nextcloud (fond, bordure, arrondi, hauteur) ne s'appliquent pas */
+.m-app button {
+	margin: 0;
+	box-shadow: none;
+	font-family: inherit;
+}
+
+.m-app button.m-check {
+	border-radius: 50% !important;
+	border: 2px solid var(--color-border-dark) !important;
+	background: transparent !important;
+	width: 30px !important;
+	height: 30px !important;
+	min-height: 0 !important;
+	padding: 0 !important;
+
+	&.on {
+		background: #46ba61 !important;
+		border-color: #46ba61 !important;
+	}
+}
+
+.m-app button.m-fab {
+	border-radius: 50% !important;
+	border: none !important;
+	background: var(--color-primary-element) !important;
+	color: var(--color-primary-element-text) !important;
+	padding: 0 !important;
+	width: 58px !important;
+	height: 58px !important;
+	min-width: 58px !important;
+}
+
+.m-app .m-btn {
+	border: none !important;
+	border-radius: 22px !important;
+	background: var(--color-background-dark) !important;
+	color: var(--color-main-text) !important;
+	padding: 0 16px !important;
+
+	&.primary {
+		background: var(--color-primary-element) !important;
+		color: var(--color-primary-element-text) !important;
+	}
+
+	&.danger {
+		background: #c9302c !important;
+		color: #fff !important;
+	}
+}
+
+.m-app .m-segment button {
+	border-radius: 19px !important;
+	border: 1px solid var(--color-border-dark) !important;
+	background: var(--color-main-background) !important;
+	color: var(--color-main-text) !important;
+	padding: 0 14px !important;
+
+	&.on {
+		background: var(--color-primary-element) !important;
+		border-color: var(--color-primary-element) !important;
+		color: var(--color-primary-element-text) !important;
+	}
+}
+
+.m-app .m-head__back, .m-app .m-alert__x, .m-app .m-link {
+	background: transparent !important;
+	border: none !important;
 }
 
 #gestionprojets-mobile {
 	min-height: 100%;
-}
-
-#body-public, #content, #content-vue {
-	padding-top: 0 !important;
 }
 
 .m-app {
@@ -25,6 +112,7 @@ body {
 	color: var(--color-main-text);
 	background: var(--color-main-background);
 	min-height: 100vh;
+	overflow-x: clip;
 	-webkit-tap-highlight-color: transparent;
 
 	input, textarea, select {
@@ -45,6 +133,8 @@ body {
 }
 
 .m-page {
+	box-sizing: border-box;
+	max-width: 100vw;
 	padding: 12px 14px calc(var(--m-tab-h) + var(--m-safe-bottom) + 70px);
 }
 
@@ -366,12 +456,19 @@ body {
 	gap: 6px 14px;
 	font-size: 15px;
 
+	dt, dd {
+		margin: 0 !important;
+		padding: 0 !important;
+		height: auto !important;
+		min-height: 0 !important;
+		text-align: left;
+	}
+
 	dt {
 		color: var(--color-text-maxcontrast);
 	}
 
 	dd {
-		margin: 0;
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
@@ -413,7 +510,13 @@ body {
 	gap: 8px;
 	align-items: center;
 
-	input {
-		flex: 1;
+	input, textarea {
+		flex: 1 1 auto;
+		width: auto !important;
+		min-width: 0;
+	}
+
+	.m-btn {
+		flex: 0 0 auto;
 	}
 }

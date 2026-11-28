@@ -9,6 +9,7 @@ use OCA\GestionProjets\Service\WebPushService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
@@ -85,6 +86,10 @@ class MobileController extends BaseController {
 			'Cache-Control' => 'no-cache',
 			'Service-Worker-Allowed' => $this->urlGenerator->linkToRoute('gestionprojets.page.mobile'),
 		]);
+		// Les requêtes faites par le service worker suivent la politique de son propre script
+		$csp = new ContentSecurityPolicy();
+		$csp->addAllowedConnectDomain("'self'");
+		$response->setContentSecurityPolicy($csp);
 		return $response;
 	}
 

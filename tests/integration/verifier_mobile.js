@@ -148,7 +148,16 @@ function decryptPush(body, uaEcdh, authSecret) {
 
 	await check('Hors connexion : file d\'attente puis envoi', async () => {
 		assert(taskId, 'pas de tâche')
+		await page.waitForSelector('input[placeholder="Nouvel élément"]')
 		await context.setOffline(true)
+		try {
+			return await offlineSteps()
+		} finally {
+			await context.setOffline(false)
+		}
+	})
+
+	async function offlineSteps() {
 		await page.fill('input[placeholder="Nouvel élément"]', 'Élément ajouté hors connexion')
 		await page.click('input[placeholder="Nouvel élément"] + button')
 		await page.waitForTimeout(500)
@@ -166,7 +175,7 @@ function decryptPush(body, uaEcdh, authSecret) {
 		const t = (await api('GET', '/tasks/' + taskId)).data
 		assert(t.checklistItems.some((c) => c.title === 'Élément ajouté hors connexion'), 'élément absent sur le serveur')
 		return 'mis en file, envoyé au retour du réseau'
-	})
+	}
 
 	await check('Équipement par QR code', async () => {
 		const e = (await api('POST', '/projects/' + projectId + '/equipments', { name: 'Pompe mobile ' + Date.now(), code: 'PMP-M', location: 'Local technique' })).data

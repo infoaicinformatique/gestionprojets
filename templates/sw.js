@@ -51,8 +51,12 @@ async function staleWhileRevalidate(req) {
 	const update = fetch(req).then((res) => {
 		if (res.ok) cache.put(req, res.clone())
 		return res
-	}).catch(() => hit)
-	return hit || update
+	})
+	if (hit) {
+		update.catch(() => {})
+		return hit
+	}
+	return update
 }
 
 self.addEventListener('fetch', (event) => {
