@@ -117,6 +117,47 @@ Une web-app à installer sur l'écran d'accueil, sans passer par l'App Store : `
   validations… même application fermée. Sur iPhone, iOS 16.4 ou plus récent et application installée sur l'écran
   d'accueil sont nécessaires. Le serveur doit pouvoir joindre les services push d'Apple, Google et Mozilla en HTTPS.
 
+### Rapport d'intervention signé
+
+Depuis la web-app mobile, sur une tâche : *Rédiger le rapport et faire signer*.
+
+- Travaux réalisés, pièces et fournitures, durée, photos avant et après l'intervention.
+- Signature du client au doigt (ou « client absent »), puis **PDF** généré automatiquement : rangé avec la tâche
+  dans le dossier du projet, envoyé au client par e-mail s'il a donné son adresse, visible sur la fiche de
+  l'équipement. En option : temps saisi dans les feuilles de temps et tâche terminée.
+- Le brouillon reste sur le téléphone ; signé hors connexion, le rapport part au retour du réseau.
+- Sur ordinateur, les rapports sont listés dans l'onglet *Fichiers* de la tâche (renvoi par e-mail).
+
+### Feuilles de temps à valider
+
+Page *Feuilles de temps* : la semaine par tâche et par jour, les heures attendues (absences déduites), la saisie
+rapide et l'historique.
+
+- Chacun **soumet** sa semaine ; elle est alors verrouillée (rappel possible tant qu'elle n'est pas validée).
+- Les **valideurs** (administrateurs et groupes choisis dans les paramètres d'administration) voient les feuilles en
+  attente et le suivi de la semaine, valident ou renvoient avec un commentaire, et exportent un **CSV** (paie,
+  facturation). Notifications à chaque étape, relance le lundi des semaines non soumises.
+
+### Suivi financier
+
+Onglet *Finances* du projet :
+
+- **Budget** (celui du projet, sinon la somme des tâches : budget saisi, ou charge estimée × taux horaire),
+  **coût réel** (temps × taux horaire, plus les dépenses Cospend), **travail réalisé** (valeur acquise) et **coût
+  prévu à la fin**, avec une lecture en clair (« on dépense plus vite qu'on n'avance », retard sur le planning).
+- Courbe du budget prévu et du coût réel, détail par phase, heures facturables et montant à refacturer (taux de
+  refacturation du projet).
+- **Alertes** aux responsables à 80 % et 100 % du budget (seuils réglables) et en cas de dépassement prévu.
+
+### Nivellement de la charge et dépendances entre projets
+
+- Dans le *Plan de charge* (global ou du projet) : les surcharges des prochaines semaines, absences comprises, et
+  des solutions simulées à appliquer en un clic : **décaler** une tâche dans sa marge (sans repousser la fin du
+  projet), l'**allonger** pour lisser la charge, ou la **confier** à un membre disponible de l'équipe.
+- Dans le panneau d'une tâche : *Dépendances avec d'autres projets*. La tâche attend la fin d'une tâche d'un autre
+  projet (avec un délai éventuel) ; si celle-ci est repoussée, la tâche et ses successeurs suivent et les
+  responsables sont prévenus.
+
 ### Réunion d'équipe (avec Element / Matrix)
 - Onglet **Réunion** du projet : choix des participants et de la date de la prochaine réunion, puis **Démarrer**.
   La revue est guidée : tâches terminées depuis la dernière réunion, en retard, bloquées, à échéance d'ici la
