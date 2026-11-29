@@ -14,6 +14,27 @@
 				{{ t('gestionprojets', 'Laisser vide pour autoriser tous les utilisateurs. Les groupes LDAP/AD apparaissent ici comme les autres groupes.') }}
 			</p>
 
+			<h3>{{ t('gestionprojets', 'Feuilles de temps et budget') }}</h3>
+			<NcSelect v-model="settings.timesheet_approvers"
+				:options="groups"
+				:multiple="true"
+				label="displayName"
+				:reduce="(g) => g.id"
+				:input-label="t('gestionprojets', 'Groupes qui valident les feuilles de temps')"
+				:placeholder="t('gestionprojets', 'Administrateurs uniquement')" />
+			<p class="gp-hint">
+				{{ t('gestionprojets', 'Chacun soumet sa semaine dans « Feuilles de temps » ; une semaine soumise ou validée ne peut plus être modifiée.') }}
+			</p>
+			<NcCheckboxRadioSwitch :checked.sync="settings.timesheet_reminders">
+				{{ t('gestionprojets', 'Relancer le lundi les personnes qui n\'ont pas soumis la semaine précédente') }}
+			</NcCheckboxRadioSwitch>
+			<label class="gp-admin__row">
+				{{ t('gestionprojets', 'Seuils d\'alerte de consommation du budget (%, séparés par des virgules)') }}
+				<input :value="(settings.budget_alert_thresholds || []).join(', ')"
+					type="text"
+					@change="settings.budget_alert_thresholds = $event.target.value.split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0 && x <= 500)">
+			</label>
+
 			<h3>{{ t('gestionprojets', 'Fichiers') }}</h3>
 			<NcCheckboxRadioSwitch :checked.sync="settings.create_folder">
 				{{ t('gestionprojets', 'Créer automatiquement un dossier pour chaque projet') }}

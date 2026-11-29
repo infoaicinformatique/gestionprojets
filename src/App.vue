@@ -43,6 +43,11 @@
 						<ChartBarIcon :size="20" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('gestionprojets', 'Feuilles de temps')" :to="{ name: 'timesheets' }">
+					<template #icon>
+						<ClipboardClockIcon :size="20" />
+					</template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem :name="t('gestionprojets', 'Absences')" :to="{ name: 'absences' }">
 					<template #icon>
 						<BeachIcon :size="20" />
@@ -122,6 +127,7 @@ import BeachIcon from 'vue-material-design-icons/Beach.vue'
 import WeatherPartlyCloudyIcon from 'vue-material-design-icons/WeatherPartlyCloudy.vue'
 import ArchiveIcon from 'vue-material-design-icons/Archive.vue'
 import CellphoneIcon from 'vue-material-design-icons/Cellphone.vue'
+import ClipboardClockIcon from 'vue-material-design-icons/ClipboardClock.vue'
 import MobileAppCard from './components/MobileAppCard.vue'
 
 import TaskSidebar from './components/TaskSidebar.vue'
@@ -134,7 +140,7 @@ export default {
 	components: {
 		NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
 		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal,
-		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon, CellphoneIcon,
+		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon, CellphoneIcon, ClipboardClockIcon,
 		TaskSidebar, MobileAppCard, ProjectFormModal, TimerWidget,
 	},
 	data() {

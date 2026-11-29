@@ -956,6 +956,58 @@ class Verifier:
         finally:
             self.a.app('DELETE', '/equipments/%d' % e['id'], ok=None)
 
+    def c_timesheets(self):
+        monday = date.today() - timedelta(days=date.today().weekday() + 70)
+        iso = monday.isocalendar()
+        week = '%d-W%02d' % (iso[0], iso[1])
+        t = self.new_task('Feuille de temps')
+        entry = self.b.app('POST', '/tasks/%d/time-entries' % t['id'], {'hours': 3, 'date': str(monday), 'comment': self.tag})
+        occ = shlex.split(self.args.occ) if self.args.occ else None
+        saved = None
+        try:
+            sheet = self.b.app('POST', '/timesheets/submit', {'week': week})
+            assert sheet['status'] == 'submitted' and sheet['total'] >= 3, 'semaine non soumise : %s' % sheet['status']
+            st, _ = self.b.call('PUT', APP + '/time-entries/%d' % entry['id'], {'hours': 4}, raw=True, ok=None)
+            assert st == 400, 'saisie modifiable dans une semaine soumise (HTTP %s)' % st
+            st, _ = self.b.call('GET', APP + '/timesheets/approvals', raw=True, ok=None)
+            assert st == 403, 'un simple membre voit les feuilles à valider (HTTP %s)' % st
+            if not occ:
+                self.b.app('POST', '/timesheets/recall', {'week': week})
+                return 'soumission, verrouillage, rappel (validation non vérifiée : --occ)'
+            saved = subprocess.run(occ + ['config:app:get', 'gestionprojets', 'settings'], capture_output=True, text=True).stdout.strip()
+            conf = json.loads(saved) if saved else {}
+            conf['timesheet_approvers'] = ['gp-valideurs']
+            subprocess.run(occ + ['group:add', 'gp-valideurs'], capture_output=True)
+            subprocess.run(occ + ['group:adduser', 'gp-valideurs', self.a.user], capture_output=True)
+            subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', json.dumps(conf)], capture_output=True, check=True)
+            pending = [p for p in self.a.app('GET', '/timesheets/approvals')['pending'] if p['userId'] == self.b.user and p['week'] == week]
+            assert pending, 'feuille absente des validations'
+            sid = pending[0]['id']
+            st, _ = self.a.call('POST', APP + '/timesheets/%d/decision' % sid, {'decision': 'reject'}, raw=True, ok=None)
+            assert st == 400, 'renvoi sans commentaire accepté'
+            self.a.app('POST', '/timesheets/%d/decision' % sid, {'decision': 'reject', 'comment': '%s Ajoutez le mardi' % self.tag})
+            notes = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if n.get('object_type') == 'timesheet' and self.tag in json.dumps(n, ensure_ascii=False)])
+            assert notes, 'personne non prévenue du renvoi'
+            extra = self.b.app('POST', '/tasks/%d/time-entries' % t['id'], {'hours': 1, 'date': str(monday + timedelta(days=1))})
+            self.b.app('POST', '/timesheets/submit', {'week': week})
+            done = self.a.app('POST', '/timesheets/%d/decision' % sid, {'decision': 'approve'})
+            assert done['status'] == 'approved', 'feuille non validée'
+            st, csv = self.a.call('GET', APP + '/timesheets/export?from=%s&to=%s' % (monday, monday + timedelta(days=6)), raw=True)
+            assert self.tag in csv and 'validée' in csv, 'export CSV incomplet'
+            st, _ = self.b.call('DELETE', APP + '/time-entries/%d' % extra['id'], raw=True, ok=None)
+            assert st == 400, 'saisie supprimable dans une semaine validée (HTTP %s)' % st
+            self.a.app('POST', '/timesheets/%d/decision' % sid, {'decision': 'reopen'})
+            self.b.app('DELETE', '/time-entries/%d' % extra['id'])
+            return 'soumission, verrouillage, renvoi commenté + notification, correction, validation, export CSV, réouverture'
+        finally:
+            self.b.call('POST', APP + '/timesheets/recall', {'week': week}, ok=None)
+            self.b.call('DELETE', APP + '/time-entries/%d' % entry['id'], ok=None)
+            if occ and saved is not None:
+                if saved:
+                    subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
+                subprocess.run(occ + ['group:removeuser', 'gp-valideurs', self.a.user], capture_output=True)
+
     def c_weather(self):
         before = self.a.app('GET', '/projects/%d/weather' % self.pid)
         st, _ = self.b.call('PUT', APP + '/projects/%d/weather' % self.pid, {'weather': 'sunny'}, raw=True, ok=None)
@@ -1083,9 +1135,13 @@ class Verifier:
             ('Absences', 'Capacité et remplaçant', self.c_absences),
             ('Météo des projets', 'Météo, portefeuille, synthèse', self.c_weather),
             ('Rapports d\'intervention', 'Signature, PDF, temps, équipement', self.c_intervention_report),
+            ('Feuilles de temps', 'Soumission, validation, verrouillage, export', self.c_timesheets),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]
+        if self.args.only:
+            wanted = set(self.args.only.split(','))
+            steps = [s for s in steps if getattr(s[2], '__name__', '') in wanted]
         try:
             for area, name, fn in steps:
                 self.run(area, name, fn)
@@ -1147,6 +1203,7 @@ def parse():
     p.add_argument('--widget-token')
     p.add_argument('--occ', help='commande occ (tâches de fond des automatisations), ex. « php /srv/nextcloud/occ »')
     p.add_argument('--ui', action='store_true')
+    p.add_argument('--only', help='vérifications à lancer seules (noms des méthodes séparés par des virgules, ex. c_timesheets)')
     p.add_argument('--json')
     p.add_argument('-v', '--verbose', action='store_true')
     return p.parse_args()

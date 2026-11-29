@@ -41,6 +41,7 @@ class PushApp implements IApp {
 			$route = match ($notification->getObjectType()) {
 				'task', 'request' => '/task/' . $notification->getObjectId(),
 				'project' => '/project/' . $notification->getObjectId(),
+				'timesheet' => '/me',
 				default => !empty($params['projectId']) ? '/project/' . (int)$params['projectId'] : '/',
 			};
 			$this->push->sendToUser($uid, [

@@ -161,6 +161,12 @@ export const api = {
 			onUploadProgress: onProgress,
 		}))
 	},
+	timesheetWeek: (week = '', userId = '') => unwrap(axios.get(base('/timesheets/week'), { params: { week, userId } })),
+	timesheetHistory: () => unwrap(axios.get(base('/timesheets/history'))),
+	submitTimesheet: (week, comment = '') => unwrap(axios.post(base('/timesheets/submit'), { week, comment })),
+	recallTimesheet: (week) => unwrap(axios.post(base('/timesheets/recall'), { week })),
+	timesheetApprovals: (week = '') => unwrap(axios.get(base('/timesheets/approvals'), { params: { week } })),
+	decideTimesheet: (id, decision, comment = '') => unwrap(axios.post(base(`/timesheets/${id}/decision`), { decision, comment })),
 	taskReports: (taskId) => unwrap(axios.get(base(`/tasks/${taskId}/reports`))),
 	sendReport: (reportId, email) => unwrap(axios.post(base(`/reports/${reportId}/send`), { email })),
 	deleteReport: (reportId) => unwrap(axios.delete(base(`/reports/${reportId}`))),

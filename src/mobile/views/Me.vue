@@ -62,6 +62,22 @@
 			<a href="#" @click.prevent="$router.push('/task/' + state.timer.taskId)">{{ state.timer.taskTitle }}</a>
 		</div>
 
+		<!-- Feuilles de temps -->
+		<div v-if="weeks.length" class="m-card">
+			<h3>🕒 {{ t('gestionprojets', 'Mes feuilles de temps') }}</h3>
+			<ul class="m-list">
+				<li v-for="w in weeks" :key="w.week" class="m-row">
+					<div class="m-row__main">
+						<span class="m-row__title">{{ t('gestionprojets', 'Semaine {n}', { n: Number(w.week.slice(6)) }) }} · {{ fmtH(w.total) }}<template v-if="w.expected"> / {{ fmtH(w.expected) }}</template></span>
+						<span class="m-row__sub" :class="{ 'm-overdue': w.status === 'rejected' }">{{ tsLabel(w.status) }}<template v-if="w.comment && w.status === 'rejected'"> : {{ w.comment }}</template></span>
+					</div>
+					<button v-if="w.status === 'draft' || w.status === 'rejected'" class="m-btn primary" :disabled="!state.online" @click="submitWeek(w)">
+						{{ t('gestionprojets', 'Soumettre') }}
+					</button>
+				</li>
+			</ul>
+		</div>
+
 		<!-- Absences -->
 		<div class="m-card">
 			<h3>🏖 {{ t('gestionprojets', 'Mes absences') }}</h3>
@@ -151,7 +167,7 @@ import { generateUrl } from '@nextcloud/router'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import { state, get, send, flush, isStandalone, isIos } from '../state.js'
 import { ABSENCE_KINDS, kindOf } from '../../utils/absences.js'
-import { todayISO, addDays, formatDate } from '../../utils/dates.js'
+import { todayISO, addDays, formatDate, formatHours } from '../../utils/dates.js'
 import { errorMessage } from '../../services/api.js'
 
 const b64ToBytes = (b64) => {
@@ -178,6 +194,7 @@ export default {
 			pushBusy: false,
 			pushUnavailable: '',
 			absences: [],
+			weeks: [],
 			absenceForm: null,
 			kinds: ABSENCE_KINDS,
 		}
@@ -195,6 +212,7 @@ export default {
 		state.title = this.t('gestionprojets', 'Moi')
 		this.checkPush()
 		this.loadAbsences()
+		this.loadWeeks()
 	},
 	methods: {
 		flush,
@@ -316,6 +334,35 @@ export default {
 			try {
 				await send('DELETE', '/absences/' + a.id, {}, this.t('gestionprojets', 'Absence'))
 				this.absences = this.absences.filter((x) => x !== a)
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		fmtH(h) {
+			return formatHours(h || 0)
+		},
+		tsLabel(s) {
+			return {
+				draft: this.t('gestionprojets', 'Non soumise'),
+				submitted: this.t('gestionprojets', 'En attente de validation'),
+				approved: this.t('gestionprojets', 'Validée'),
+				rejected: this.t('gestionprojets', 'À corriger'),
+			}[s] || s
+		},
+		async loadWeeks() {
+			try {
+				const list = await get('/timesheets/history')
+				const current = await get('/timesheets/week')
+				this.weeks = list.slice(0, 2).map((w) => (w.week === current.week ? { ...w, expected: current.expected } : w))
+			} catch (e) {
+				this.weeks = []
+			}
+		},
+		async submitWeek(w) {
+			try {
+				await send('POST', '/timesheets/submit', { week: w.week })
+				showSuccess(this.t('gestionprojets', 'Semaine soumise à validation'))
+				this.loadWeeks()
 			} catch (e) {
 				showError(errorMessage(e))
 			}

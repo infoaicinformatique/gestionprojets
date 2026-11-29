@@ -181,6 +181,14 @@ return [
 		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
+		// Feuilles de temps hebdomadaires
+		['name' => 'timesheet#week', 'url' => '/api/v1/timesheets/week', 'verb' => 'GET'],
+		['name' => 'timesheet#history', 'url' => '/api/v1/timesheets/history', 'verb' => 'GET'],
+		['name' => 'timesheet#submit', 'url' => '/api/v1/timesheets/submit', 'verb' => 'POST'],
+		['name' => 'timesheet#recall', 'url' => '/api/v1/timesheets/recall', 'verb' => 'POST'],
+		['name' => 'timesheet#approvals', 'url' => '/api/v1/timesheets/approvals', 'verb' => 'GET'],
+		['name' => 'timesheet#decide', 'url' => '/api/v1/timesheets/{sheetId}/decision', 'verb' => 'POST'],
+		['name' => 'timesheet#export', 'url' => '/api/v1/timesheets/export', 'verb' => 'GET'],
 		// Rapports d'intervention signés
 		['name' => 'intervention_report#index', 'url' => '/api/v1/tasks/{taskId}/reports', 'verb' => 'GET'],
 		['name' => 'intervention_report#create', 'url' => '/api/v1/tasks/{taskId}/reports', 'verb' => 'POST'],

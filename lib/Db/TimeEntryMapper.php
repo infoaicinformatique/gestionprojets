@@ -53,4 +53,21 @@ class TimeEntryMapper extends BaseMapper {
 		$qb->orderBy('date', 'DESC')->addOrderBy('id', 'DESC');
 		return $this->findEntities($qb);
 	}
+
+	/**
+	 * Saisies d'une personne (ou de toutes si $userId est null) entre deux dates incluses.
+	 *
+	 * @return TimeEntry[]
+	 */
+	public function findForUser(?string $userId, string $from, string $to): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->gte('date', $qb->createNamedParameter($from)))
+			->andWhere($qb->expr()->lte('date', $qb->createNamedParameter($to)));
+		if ($userId !== null) {
+			$qb->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
+		}
+		$qb->orderBy('date', 'ASC')->addOrderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
 }
