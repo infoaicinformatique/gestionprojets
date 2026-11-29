@@ -22,7 +22,7 @@ class EventService {
 	/** Actions publiées dans le type d'activité « tâches » */
 	private const TASK_ACTIONS = [
 		'task_created', 'task_updated', 'task_status', 'task_deleted', 'task_assigned',
-		'comment_added', 'form_submission', 'attachment_added', 'attachment_removed', 'time_logged', 'checklist_done',
+		'comment_added', 'form_submission', 'attachment_added', 'attachment_removed', 'time_logged', 'checklist_done', 'report_signed',
 	];
 
 	public function __construct(

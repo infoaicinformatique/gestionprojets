@@ -185,6 +185,19 @@
 					</div>
 				</div>
 
+				<div v-if="task.type !== 'milestone'" class="gp-form-row">
+					<label class="gp-field">
+						<span>{{ task.type === 'phase' ? t('gestionprojets', 'Budget de la phase') : t('gestionprojets', 'Budget') }} ({{ currency }})</span>
+						<input type="number"
+							min="0"
+							step="10"
+							:value="task.budget"
+							:placeholder="t('gestionprojets', 'Calculé (charge × taux)')"
+							:disabled="!canEdit"
+							@change="save({ budget: $event.target.value === '' ? null : Number($event.target.value) })">
+					</label>
+				</div>
+
 				<div class="gp-field">
 					<span>{{ t('gestionprojets', 'Ressources affectées') }}</span>
 					<ResourcePicker v-if="canEdit" :value="assigneeValue" @input="saveAssignees" />
@@ -295,6 +308,8 @@
 					</p>
 				</div>
 
+				<CrossDependencies v-if="task.type !== 'phase'" :task-id="task.id" :can-edit="canEdit" />
+
 				<p class="gp-muted gp-small">
 					{{ t('gestionprojets', 'Créée par {name} le {date}', { name: task.createdByDisplayName, date: formatDateTime(task.createdAt) }) }}
 					<template v-if="task.completedAt">
@@ -341,6 +356,7 @@
 				<PaperclipIcon :size="20" />
 			</template>
 			<div class="gp-side">
+				<ReportList :task-id="task.id" :can-delete="canManageProject" />
 				<AttachmentList :project-id="task.projectId" :task-id="task.id" :compact="true" />
 			</div>
 		</NcAppSidebarTab>
@@ -471,6 +487,8 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 
 import ResourcePicker from './ResourcePicker.vue'
 import AttachmentList from './AttachmentList.vue'
+import ReportList from './ReportList.vue'
+import CrossDependencies from './CrossDependencies.vue'
 import ActivityList from './ActivityList.vue'
 import ProgressBar from './ProgressBar.vue'
 import TaskComments from './TaskComments.vue'
@@ -487,7 +505,7 @@ export default {
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
 		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, AbsenceWarning, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
-		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
+		ResourcePicker, AttachmentList, ReportList, CrossDependencies, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
 	},
 	props: {
 		taskId: { type: Number, required: true },
@@ -555,6 +573,12 @@ export default {
 		},
 		canEdit() {
 			return getters.canEdit()
+		},
+		canManageProject() {
+			return getters.canManage()
+		},
+		currency() {
+			return store.config.currency === 'EUR' ? '€' : store.config.currency
 		},
 		isParent() {
 			return getters.hasChildren(this.taskId)

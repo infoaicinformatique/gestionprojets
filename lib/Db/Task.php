@@ -32,6 +32,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setProgress(int|null $progress)
  * @method float|null getEstimatedHours()
  * @method void setEstimatedHours(float|null $estimatedHours)
+ * @method float|null getBudget()
+ * @method void setBudget(float|null $budget)
  * @method string|null getColor()
  * @method void setColor(string|null $color)
  * @method int|null getSortOrder()
@@ -91,6 +93,7 @@ class Task extends Entity implements JsonSerializable {
 	protected $endDate = null;
 	protected $progress = null;
 	protected $estimatedHours = null;
+	protected $budget = null;
 	protected $color = null;
 	protected $sortOrder = null;
 	protected $createdBy = null;
@@ -127,6 +130,7 @@ class Task extends Entity implements JsonSerializable {
 		$this->addType('endDate', 'string');
 		$this->addType('progress', 'integer');
 		$this->addType('estimatedHours', 'float');
+		$this->addType('budget', 'float');
 		$this->addType('color', 'string');
 		$this->addType('sortOrder', 'integer');
 		$this->addType('createdBy', 'string');
@@ -170,6 +174,7 @@ class Task extends Entity implements JsonSerializable {
 			'endDate' => $this->endDate,
 			'progress' => $this->progress,
 			'estimatedHours' => $this->estimatedHours,
+			'budget' => $this->budget,
 			'color' => $this->color,
 			'sortOrder' => $this->sortOrder,
 			'createdBy' => $this->createdBy,

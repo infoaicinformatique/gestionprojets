@@ -32,6 +32,11 @@ class SettingsService {
 		'weather_report_day' => 5,
 		'weather_report_hour' => 16,
 		'weather_report_recipients' => [],
+		// Feuilles de temps : groupes qui valident (vide : administrateurs seulement), relance le lundi des semaines non soumises
+		'timesheet_approvers' => [],
+		'timesheet_reminders' => true,
+		// Suivi financier : seuils d'alerte de consommation du budget (en %)
+		'budget_alert_thresholds' => [80, 100],
 		'calendar_integration' => true,
 		'deck_integration' => true,
 		'deck_two_way' => true,
@@ -181,5 +186,33 @@ class SettingsService {
 		}
 		$userGroups = $this->groupManager->getUserGroupIds($user);
 		return array_intersect($groups, $userGroups) !== [];
+	}
+
+	/** Valide les feuilles de temps : administrateurs et membres des groupes choisis */
+	public function canApproveTimesheets(string $userId): bool {
+		if ($this->groupManager->isAdmin($userId)) {
+			return true;
+		}
+		$groups = $this->get('timesheet_approvers');
+		$user = $this->userManager->get($userId);
+		if (!is_array($groups) || $groups === [] || $user === null) {
+			return false;
+		}
+		return array_intersect($groups, $this->groupManager->getUserGroupIds($user)) !== [];
+	}
+
+	/** @return string[] */
+	public function timesheetApprovers(): array {
+		$uids = [];
+		foreach ($this->groupManager->get('admin')?->getUsers() ?? [] as $u) {
+			$uids[] = $u->getUID();
+		}
+		$groups = $this->get('timesheet_approvers');
+		foreach (is_array($groups) ? $groups : [] as $gid) {
+			foreach ($this->groupManager->get((string)$gid)?->getUsers() ?? [] as $u) {
+				$uids[] = $u->getUID();
+			}
+		}
+		return array_values(array_unique($uids));
 	}
 }

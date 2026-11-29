@@ -29,7 +29,7 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	await page.waitForURL(/apps/)
 
 	const app = '/index.php/apps/gestionprojets'
-	const views = ['overview', 'list', 'meeting', 'kanban', 'gantt', 'calendar', 'risks', 'equipment', 'automations', 'files', 'notes', 'links', 'team', 'activity', 'time', 'workload']
+	const views = ['overview', 'list', 'meeting', 'kanban', 'gantt', 'calendar', 'risks', 'equipment', 'automations', 'files', 'notes', 'links', 'team', 'activity', 'time', 'finance', 'workload']
 	const pages = [
 		['Portefeuille', app + '/'],
 		['Mes tâches', app + '/s/my-tasks'],
@@ -38,6 +38,7 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		['Frise des projets', app + '/s/timeline'],
 		['Météo des projets', app + '/s/weather'],
 		['Absences', app + '/s/absences'],
+		['Feuilles de temps', app + '/s/timesheets'],
 		...views.map((v) => ['Projet : ' + v, app + '/projects/' + projectId + '/' + v]),
 		['Dossier du projet (Fichiers)', null],
 	]

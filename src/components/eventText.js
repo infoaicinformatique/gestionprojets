@@ -43,6 +43,8 @@ export function eventText(e) {
 	case 'risk_status': return `a passé le risque « ${d.riskTitle || ''} » au statut « ${({ open: 'ouvert', mitigating: 'en traitement', occurred: 'survenu', closed: 'clos' })[d.status] || d.status} »`
 	case 'risk_occurred': return `a signalé que le risque « ${d.riskTitle || ''} » est survenu`
 	case 'rule_applied': return `a appliqué l'automatisation « ${d.rule || ''} » sur ${task}${d.summary ? ' : ' + d.summary : ''}`
+	case 'report_signed': return `a fait signer le rapport d'intervention ${d.number || ''}` + (d.clientName ? ` par ${d.clientName}` : '') + (task ? ` (${task})` : '')
+	case 'report_sent_client': return `a envoyé le rapport d'intervention ${d.number || ''} au client`
 	case 'equipment_added': return `a ajouté l'équipement « ${d.name || ''} »`
 	case 'review_started': return `a démarré une réunion d'équipe`
 	case 'review_ended': return `a terminé la réunion d'équipe (${d.decisions || 0} décision(s), ${d.actions || 0} action(s))`
@@ -52,6 +54,7 @@ export function eventText(e) {
 	case 'task_updated': return `a modifié ${task} (${(d.fields || []).map((f) => FIELD_LABELS[f] || f).join(', ')})`
 	case 'task_status': return `a passé ${task} de « ${statusOf(d.from).label} » à « ${statusOf(d.to).label} »`
 	case 'task_rescheduled': return `a replanifié ${task} : ${formatDate(d.toStart)} → ${formatDate(d.toEnd)}`
+		+ (d.byProject ? ` car elle attend « ${d.byTask} » (projet ${d.byProject})` : '')
 		+ (d.shifted ? ` (${d.shifted} tâche(s) dépendante(s) décalée(s))` : '')
 	case 'task_deleted': return `a supprimé ${task}` + (d.count > 1 ? ` et ${d.count - 1} sous-tâche(s)` : '')
 	case 'task_assigned': return `a affecté ${d.resourceName} à ${task}`
@@ -67,7 +70,7 @@ export function eventText(e) {
 
 export const EVENT_ICONS = {
 	project_created: '🚀', project_updated: '✏️', project_status: '🏷️', project_archived: '📦', project_restored: '📤',
-	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', mattermost_linked: '💬', rocketchat_linked: '💬', baseline_created: '📌', review_started: '🟢', rule_applied: '🤖', equipment_added: '🔧', review_ended: '📝', approval_requested: '📝', task_approved: '👍', task_rejected: '👎', risk_created: '⚠️', risk_status: '⚠️', risk_occurred: '🔥', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', credential_added: '🔑', bookmarks_linked: '🔖', map_created: '🗺️', form_submission: '📝', deck_synced: '🗂️',
+	member_added: '👤', member_removed: '👋', member_role: '🔑', owner_changed: '👑', talk_created: '💬', matrix_linked: '💬', mattermost_linked: '💬', rocketchat_linked: '💬', baseline_created: '📌', review_started: '🟢', rule_applied: '🤖', equipment_added: '🔧', report_signed: '✍️', report_sent_client: '📧', review_ended: '📝', approval_requested: '📝', task_approved: '👍', task_rejected: '👎', risk_created: '⚠️', risk_status: '⚠️', risk_occurred: '🔥', tasks_imported: '📥', collective_linked: '📚', form_linked: '📝', report_sent: '📧', stakeholder_added: '🤝', credential_added: '🔑', bookmarks_linked: '🔖', map_created: '🗺️', form_submission: '📝', deck_synced: '🗂️',
 	task_created: '➕', task_updated: '✏️', task_status: '🔄', task_rescheduled: '📅', task_deleted: '🗑️',
 	task_assigned: '🎯', comment_added: '💬', attachment_added: '📎', attachment_removed: '📎', time_logged: '⏱️',
 	checklist_done: '☑️', dependency_added: '🔗',

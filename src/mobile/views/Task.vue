@@ -147,6 +147,24 @@
 				</div>
 			</div>
 
+			<!-- Rapports d'intervention -->
+			<div v-if="editable || reports.length" class="m-card">
+				<h3>✍️ {{ t('gestionprojets', 'Rapports d\'intervention') }}</h3>
+				<ul v-if="reports.length" class="m-reports">
+					<li v-for="r in reports" :key="r.id">
+						<a :href="r.pdfUrl || '#'" target="_blank" rel="noopener">📄 {{ r.number }}</a>
+						<span class="m-small m-muted">
+							{{ formatDate(new Date(r.signedAt * 1000).toISOString().slice(0, 10)) }} ·
+							{{ r.clientAbsent ? t('gestionprojets', 'client absent') : t('gestionprojets', 'signé par {name}', { name: r.clientName }) }}
+							<template v-if="r.sentTo"> · {{ t('gestionprojets', 'envoyé') }}</template>
+						</span>
+					</li>
+				</ul>
+				<button v-if="editable" class="m-btn primary wide" @click="$router.push('/task/' + id + '/report')">
+					{{ t('gestionprojets', 'Rédiger le rapport et faire signer') }}
+				</button>
+			</div>
+
 			<!-- Photos et fichiers -->
 			<div class="m-card">
 				<h3>📷 {{ t('gestionprojets', 'Photos et fichiers') }}</h3>
@@ -224,6 +242,7 @@ export default {
 			comments: [],
 			attachments: [],
 			entries: [],
+			reports: [],
 			equipment: null,
 			newItem: '',
 			newComment: '',
@@ -310,11 +329,13 @@ export default {
 		},
 		async loadSide() {
 			const t = this.task
-			const [comments, attachments, equipment] = await Promise.all([
+			const [comments, attachments, equipment, reports] = await Promise.all([
 				get('/tasks/' + t.id + '/comments').catch(() => []),
 				get('/projects/' + t.projectId + '/attachments', { taskId: t.id }).catch(() => []),
 				t.equipmentId ? get('/equipments/' + t.equipmentId).catch(() => null) : null,
+				get('/tasks/' + t.id + '/reports').catch(() => []),
 			])
+			this.reports = reports
 			this.comments = comments
 			this.attachments = attachments
 			this.equipment = equipment
@@ -534,6 +555,19 @@ export default {
 	height: 32px;
 	border-radius: 50%;
 	flex: 0 0 32px;
+}
+
+.m-reports {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+}
+
+.m-reports li {
+	display: flex;
+	flex-direction: column;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--color-border);
 }
 
 .m-approval {

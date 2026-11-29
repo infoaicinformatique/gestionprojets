@@ -49,6 +49,21 @@
 				</ul>
 			</template>
 
+			<template v-if="equipment.reports && equipment.reports.length">
+				<div class="m-section-title">
+					{{ t('gestionprojets', 'Rapports d\'intervention') }}
+				</div>
+				<ul class="m-list">
+					<li v-for="r in equipment.reports" :key="'r' + r.id" class="m-row" @click="openPdf(r)">
+						<span>📄</span>
+						<div class="m-row__main">
+							<span class="m-row__title">{{ r.number }}</span>
+							<span class="m-row__sub">{{ formatDate(new Date(r.signedAt * 1000).toISOString().slice(0, 10)) }} · {{ r.authorName }}</span>
+						</div>
+					</li>
+				</ul>
+			</template>
+
 			<div class="m-section-title">
 				{{ t('gestionprojets', 'Interventions') }}
 			</div>
@@ -116,6 +131,9 @@ export default {
 		every(p) {
 			const unit = { day: this.t('gestionprojets', 'jour(s)'), week: this.t('gestionprojets', 'semaine(s)'), month: this.t('gestionprojets', 'mois'), year: this.t('gestionprojets', 'an(s)') }[p.unit]
 			return this.t('gestionprojets', 'tous les {n} {unit}', { n: p.every, unit })
+		},
+		openPdf(r) {
+			if (r.pdfUrl) window.open(r.pdfUrl, '_blank', 'noopener')
 		},
 		formatDate,
 		formatShort,

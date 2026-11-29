@@ -181,6 +181,29 @@ return [
 		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
+		// Nivellement de la charge et dépendances entre projets
+		['name' => 'planning#leveling', 'url' => '/api/v1/leveling', 'verb' => 'GET'],
+		['name' => 'planning#crossDependencies', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies', 'verb' => 'GET'],
+		['name' => 'planning#searchTasks', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies/search', 'verb' => 'GET'],
+		['name' => 'planning#addCrossDependency', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies', 'verb' => 'POST'],
+		['name' => 'planning#removeCrossDependency', 'url' => '/api/v1/cross-dependencies/{depId}', 'verb' => 'DELETE'],
+		// Suivi financier
+		['name' => 'finance#show', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'GET'],
+		['name' => 'finance#update', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'PUT'],
+		// Feuilles de temps hebdomadaires
+		['name' => 'timesheet#week', 'url' => '/api/v1/timesheets/week', 'verb' => 'GET'],
+		['name' => 'timesheet#history', 'url' => '/api/v1/timesheets/history', 'verb' => 'GET'],
+		['name' => 'timesheet#submit', 'url' => '/api/v1/timesheets/submit', 'verb' => 'POST'],
+		['name' => 'timesheet#recall', 'url' => '/api/v1/timesheets/recall', 'verb' => 'POST'],
+		['name' => 'timesheet#approvals', 'url' => '/api/v1/timesheets/approvals', 'verb' => 'GET'],
+		['name' => 'timesheet#decide', 'url' => '/api/v1/timesheets/{sheetId}/decision', 'verb' => 'POST'],
+		['name' => 'timesheet#export', 'url' => '/api/v1/timesheets/export', 'verb' => 'GET'],
+		// Rapports d'intervention signés
+		['name' => 'intervention_report#index', 'url' => '/api/v1/tasks/{taskId}/reports', 'verb' => 'GET'],
+		['name' => 'intervention_report#create', 'url' => '/api/v1/tasks/{taskId}/reports', 'verb' => 'POST'],
+		['name' => 'intervention_report#send', 'url' => '/api/v1/reports/{reportId}/send', 'verb' => 'POST'],
+		['name' => 'intervention_report#pdf', 'url' => '/api/v1/reports/{reportId}/pdf', 'verb' => 'GET'],
+		['name' => 'intervention_report#destroy', 'url' => '/api/v1/reports/{reportId}', 'verb' => 'DELETE'],
 		['name' => 'attachment#destroy', 'url' => '/api/v1/attachments/{id}', 'verb' => 'DELETE'],
 
 		// Commentaires

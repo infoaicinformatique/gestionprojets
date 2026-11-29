@@ -90,6 +90,15 @@ class Client:
         return '/files/%s%s' % (urllib.parse.quote(self.user), urllib.parse.quote(rel))
 
 
+def make_png(w, h):
+    """PNG uni (trait de signature factice) de w × h pixels."""
+    import struct
+    import zlib
+    rows = b''.join(b'\x00' + bytes([20, 40, 120] if 30 < y < 60 else [255, 255, 255]) * w for y in range(h))
+    chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
+
+
 def as_list(data, key):
     return data.get(key, []) if isinstance(data, dict) else (data or [])
 
@@ -920,6 +929,170 @@ class Verifier:
         finally:
             self.b.app('DELETE', '/absences/%d' % a['id'], ok=None)
 
+    def c_intervention_report(self):
+        e = self.a.app('POST', '/projects/%d/equipments' % self.pid, {'name': '%s Chaudière' % self.tag, 'code': 'CH-%s' % self.tag[7:11], 'location': 'Sous-sol'})
+        try:
+            t = self.b.app('POST', '/equipments/%d/interventions' % e['id'], {'title': '%s Fuite' % self.tag})
+            self.cleanup.append(('task', t['id']))
+            png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+            photo = as_list(self.upload('/projects/%d/attachments/upload?taskId=%d' % (self.pid, t['id']), 'file[]', '%s avant.png' % self.tag, png, 'image/png'), 'attachments')[0]
+            st, _ = self.b.call('POST', APP + '/tasks/%d/reports' % t['id'], {'workDone': 'x', 'clientName': 'M. Client'}, raw=True, ok=None)
+            assert st == 400, 'rapport accepté sans signature (HTTP %s)' % st
+            sig = 'data:image/png;base64,' + base64.b64encode(make_png(240, 90)).decode()
+            r = self.b.app('POST', '/tasks/%d/reports' % t['id'], {
+                'workDone': 'Joint de vanne remplacé, étanchéité contrôlée.', 'parts': [{'label': 'Joint 3/4"', 'qty': '2'}],
+                'hours': 1.5, 'photosBefore': [photo['id']], 'photosAfter': [], 'clientName': 'M. Client', 'signature': sig,
+                'logTime': True, 'markDone': True})
+            assert r['signed'] and r['pdfUrl'] and r['equipmentId'] == e['id'], 'rapport incomplet : %s' % r
+            st, pdf = self.b.call('GET', APP + '/reports/%d/pdf' % r['id'], raw=True)
+            assert pdf.startswith('%PDF') and r['number'] in pdf, 'PDF du rapport illisible'
+            atts = as_list(self.a.app('GET', '/projects/%d/attachments?taskId=%d' % (self.pid, t['id'])), 'attachments')
+            assert any(a['fileName'].endswith('.pdf') and r['number'] in a['fileName'] for a in atts), 'PDF absent des fichiers de la tâche'
+            task = self.get_task(t['id'])
+            assert task['status'] == 'done' and abs(task['spentHours'] - 1.5) < 0.01, 'tâche %s, %s h' % (task['status'], task['spentHours'])
+            eq = self.a.app('GET', '/equipments/%d' % e['id'])
+            assert any(x['id'] == r['id'] for x in eq.get('reports', [])), 'rapport absent de la fiche équipement'
+            return 'rapport %s signé : PDF dans les fichiers de la tâche, 1,5 h saisies, tâche terminée, fiche équipement' % r['number']
+        finally:
+            self.a.app('DELETE', '/equipments/%d' % e['id'], ok=None)
+
+    def c_timesheets(self):
+        monday = date.today() - timedelta(days=date.today().weekday() + 70)
+        iso = monday.isocalendar()
+        week = '%d-W%02d' % (iso[0], iso[1])
+        t = self.new_task('Feuille de temps')
+        entry = self.b.app('POST', '/tasks/%d/time-entries' % t['id'], {'hours': 3, 'date': str(monday), 'comment': self.tag})
+        occ = shlex.split(self.args.occ) if self.args.occ else None
+        saved = None
+        try:
+            sheet = self.b.app('POST', '/timesheets/submit', {'week': week})
+            assert sheet['status'] == 'submitted' and sheet['total'] >= 3, 'semaine non soumise : %s' % sheet['status']
+            st, _ = self.b.call('PUT', APP + '/time-entries/%d' % entry['id'], {'hours': 4}, raw=True, ok=None)
+            assert st == 400, 'saisie modifiable dans une semaine soumise (HTTP %s)' % st
+            st, _ = self.b.call('GET', APP + '/timesheets/approvals', raw=True, ok=None)
+            assert st == 403, 'un simple membre voit les feuilles à valider (HTTP %s)' % st
+            if not occ:
+                self.b.app('POST', '/timesheets/recall', {'week': week})
+                return 'soumission, verrouillage, rappel (validation non vérifiée : --occ)'
+            saved = subprocess.run(occ + ['config:app:get', 'gestionprojets', 'settings'], capture_output=True, text=True).stdout.strip()
+            conf = json.loads(saved) if saved else {}
+            conf['timesheet_approvers'] = ['gp-valideurs']
+            subprocess.run(occ + ['group:add', 'gp-valideurs'], capture_output=True)
+            subprocess.run(occ + ['group:adduser', 'gp-valideurs', self.a.user], capture_output=True)
+            subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', json.dumps(conf)], capture_output=True, check=True)
+            pending = [p for p in self.a.app('GET', '/timesheets/approvals')['pending'] if p['userId'] == self.b.user and p['week'] == week]
+            assert pending, 'feuille absente des validations'
+            sid = pending[0]['id']
+            st, _ = self.a.call('POST', APP + '/timesheets/%d/decision' % sid, {'decision': 'reject'}, raw=True, ok=None)
+            assert st == 400, 'renvoi sans commentaire accepté'
+            self.a.app('POST', '/timesheets/%d/decision' % sid, {'decision': 'reject', 'comment': '%s Ajoutez le mardi' % self.tag})
+            notes = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if n.get('object_type') == 'timesheet' and self.tag in json.dumps(n, ensure_ascii=False)])
+            assert notes, 'personne non prévenue du renvoi'
+            extra = self.b.app('POST', '/tasks/%d/time-entries' % t['id'], {'hours': 1, 'date': str(monday + timedelta(days=1))})
+            self.b.app('POST', '/timesheets/submit', {'week': week})
+            done = self.a.app('POST', '/timesheets/%d/decision' % sid, {'decision': 'approve'})
+            assert done['status'] == 'approved', 'feuille non validée'
+            st, csv = self.a.call('GET', APP + '/timesheets/export?from=%s&to=%s' % (monday, monday + timedelta(days=6)), raw=True)
+            assert self.tag in csv and 'validée' in csv, 'export CSV incomplet'
+            st, _ = self.b.call('DELETE', APP + '/time-entries/%d' % extra['id'], raw=True, ok=None)
+            assert st == 400, 'saisie supprimable dans une semaine validée (HTTP %s)' % st
+            self.a.app('POST', '/timesheets/%d/decision' % sid, {'decision': 'reopen'})
+            self.b.app('DELETE', '/time-entries/%d' % extra['id'])
+            return 'soumission, verrouillage, renvoi commenté + notification, correction, validation, export CSV, réouverture'
+        finally:
+            self.b.call('POST', APP + '/timesheets/recall', {'week': week}, ok=None)
+            self.b.call('DELETE', APP + '/time-entries/%d' % entry['id'], ok=None)
+            if occ and saved is not None:
+                if saved:
+                    subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
+                subprocess.run(occ + ['group:removeuser', 'gp-valideurs', self.a.user], capture_output=True)
+
+    def c_finance(self):
+        res = as_list(self.a.app('GET', '/resources'), 'resources')
+        me = [r for r in res if r.get('userId') == self.a.user]
+        old_rate = me[0].get('costRate') if me else None
+        if me:
+            self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': 50})
+        before = self.a.app('GET', '/projects/%d/finance' % self.pid)
+        t = self.new_task('Finances', estimatedHours=10, budget=1000, progress=50)
+        entry = None
+        try:
+            entry = self.a.app('POST', '/tasks/%d/time-entries' % t['id'], {'hours': 4, 'date': str(date.today())})
+            f = self.a.app('GET', '/projects/%d/finance' % self.pid)
+            assert abs(f['tasksBudget'] - before['tasksBudget'] - 1000) < 0.01, 'budget de la tâche non compté (%s → %s)' % (before['tasksBudget'], f['tasksBudget'])
+            if me:
+                assert abs(f['labor'] - before['labor'] - 200) < 0.01, 'coût réel : %s → %s' % (before['labor'], f['labor'])
+            assert f['ev'] >= before['ev'] and f['eac'] >= f['ac'], 'indicateurs incohérents'
+            st, _ = self.b.call('PUT', APP + '/projects/%d/finance' % self.pid, {'budget': 1}, raw=True, ok=None)
+            assert st == 403, 'budget modifié par un simple membre (HTTP %s)' % st
+            low = max(1.0, f['ac'] / 0.9)
+            self.a.app('PUT', '/projects/%d/finance' % self.pid, {'budget': round(low, 2), 'billingRate': 90})
+            alert = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if n.get('object_type') == 'project' and str(n.get('object_id')) == str(self.pid) and '/finance' in (n.get('link') or '')])
+            assert alert, 'pas d\'alerte de consommation du budget'
+            g = self.a.app('GET', '/projects/%d/finance' % self.pid)
+            assert g['billing']['rate'] == 90 and g['consumed'] >= 80, 'refacturation ou consommation : %s' % g['billing']
+            return 'budget tâche, coût réel 4 h × 50 €, valeur acquise, prévision, alerte à %s %%, refacturation' % round(g['consumed'])
+        finally:
+            self.a.app('PUT', '/projects/%d/finance' % self.pid, {'budget': before['budget'], 'billingRate': before['billing']['rate']})
+            if entry:
+                self.a.app('DELETE', '/time-entries/%d' % entry['id'], ok=None)
+            if me:
+                self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': old_rate}, ok=None)
+
+    def c_cross_dependencies(self):
+        other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
+        try:
+            self.a.app('POST', '/projects/%d/members' % other['id'], {'type': 'user', 'principal': self.b.user, 'role': 'manager'})
+            start = date.today() + timedelta(days=10)
+            up = self.new_task('Amont', startDate=str(start), endDate=str(start + timedelta(days=4)))
+            down = self.a.app('POST', '/projects/%d/tasks' % other['id'], {'title': '%s Aval' % self.tag, 'startDate': str(start + timedelta(days=1)), 'endDate': str(start + timedelta(days=3))})
+            down = down.get('task', down)
+            nxt = self.a.app('POST', '/projects/%d/tasks' % other['id'], {'title': '%s Après' % self.tag, 'startDate': str(start + timedelta(days=4)), 'endDate': str(start + timedelta(days=5))})
+            nxt = nxt.get('task', nxt)
+            self.a.app('POST', '/projects/%d/dependencies' % other['id'], {'predecessorId': down['id'], 'successorId': nxt['id'], 'type': 'FS'})
+            found = self.a.app('GET', '/tasks/%d/cross-dependencies/search?q=%s' % (down['id'], urllib.parse.quote(self.tag + ' Amont')))
+            assert any(x['id'] == up['id'] for x in found), 'tâche amont introuvable depuis l\'autre projet'
+            res = self.a.app('POST', '/tasks/%d/cross-dependencies' % down['id'], {'predecessorId': up['id']})
+            d1 = self.get_task(down['id'])
+            assert d1['startDate'] > up['endDate'], 'tâche aval non repoussée à la création du lien (%s)' % d1['startDate']
+            st, _ = self.a.call('POST', APP + '/tasks/%d/cross-dependencies' % up['id'], {'predecessorId': down['id']}, raw=True, ok=None)
+            assert st == 400, 'boucle entre projets acceptée (HTTP %s)' % st
+            new_end = str(date.fromisoformat(up['endDate']) + timedelta(days=7))
+            self.a.app('PUT', '/tasks/%d' % up['id'], {'endDate': new_end})
+            d2 = self.get_task(down['id'])
+            n2 = self.get_task(nxt['id'])
+            assert d2['startDate'] > new_end, 'tâche aval non suivie (%s)' % d2['startDate']
+            assert n2['startDate'] > d2['endDate'], 'successeur dans le projet aval non décalé'
+            notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                          if self.tag + ' Aval' in json.dumps(n, ensure_ascii=False)])
+            assert notified, 'responsable du projet aval non prévenu'
+            links = self.a.app('GET', '/tasks/%d/cross-dependencies' % up['id'])
+            assert any(x['taskId'] == down['id'] for x in links['successors']), 'lien absent côté amont'
+            self.a.app('DELETE', '/cross-dependencies/%d' % res['predecessors'][0]['id'])
+            return 'lien amont → aval, décalage à la création et au report (%s → %s), cascade dans le projet aval, notification, boucle refusée' % (up['endDate'], new_end)
+        finally:
+            self.a.app('DELETE', '/projects/%d' % other['id'], ok=None)
+
+    def c_leveling(self):
+        monday = date.today() + timedelta(days=7 - date.today().weekday())
+        heavy = self.new_task('Surcharge', startDate=str(monday), endDate=str(monday + timedelta(days=4)), estimatedHours=50, priority=0,
+                              assignees=[{'userId': self.a.user, 'allocation': 100}])
+        res = self.a.app('GET', '/leveling?projectId=%d' % self.pid)
+        mine = [o for o in res['overloads'] if o.get('userId') == self.a.user]
+        assert mine, 'surcharge non détectée'
+        props = [s for s in res['suggestions'] if s['task']['id'] == heavy['id']]
+        assert props, 'aucune solution proposée'
+        s = props[0]
+        self.a.app('PUT', '/tasks/%d' % heavy['id'], s['patch'])
+        after = self.a.app('GET', '/leveling?projectId=%d' % self.pid)
+        left = [x for x in after['suggestions'] if x['task']['id'] == heavy['id']]
+        before_h = sum(o['excessHours'] for o in mine)
+        after_h = sum(o['excessHours'] for o in after['overloads'] if o.get('userId') == self.a.user)
+        assert after_h < before_h - 0.4, 'solution appliquée sans effet (%s h → %s h au-delà de la capacité)' % (before_h, after_h)
+        return 'surcharge détectée (%s h au-delà de la capacité), solution « %s » appliquée → %s h (%d proposition(s) restante(s))' % (before_h, s['kind'], after_h, len(left))
+
     def c_weather(self):
         before = self.a.app('GET', '/projects/%d/weather' % self.pid)
         st, _ = self.b.call('PUT', APP + '/projects/%d/weather' % self.pid, {'weather': 'sunny'}, raw=True, ok=None)
@@ -1046,9 +1219,17 @@ class Verifier:
             ('Automatisations', 'Règles quand / si / alors', self.c_rules),
             ('Absences', 'Capacité et remplaçant', self.c_absences),
             ('Météo des projets', 'Météo, portefeuille, synthèse', self.c_weather),
+            ('Rapports d\'intervention', 'Signature, PDF, temps, équipement', self.c_intervention_report),
+            ('Feuilles de temps', 'Soumission, validation, verrouillage, export', self.c_timesheets),
+            ('Suivi financier', 'Valeur acquise, prévision, alertes, refacturation', self.c_finance),
+            ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
+            ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]
+        if self.args.only:
+            wanted = set(self.args.only.split(','))
+            steps = [s for s in steps if getattr(s[2], '__name__', '') in wanted]
         try:
             for area, name, fn in steps:
                 self.run(area, name, fn)
@@ -1110,6 +1291,7 @@ def parse():
     p.add_argument('--widget-token')
     p.add_argument('--occ', help='commande occ (tâches de fond des automatisations), ex. « php /srv/nextcloud/occ »')
     p.add_argument('--ui', action='store_true')
+    p.add_argument('--only', help='vérifications à lancer seules (noms des méthodes séparés par des virgules, ex. c_timesheets)')
     p.add_argument('--json')
     p.add_argument('-v', '--verbose', action='store_true')
     return p.parse_args()

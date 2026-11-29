@@ -53,6 +53,7 @@ class TimeService {
 		$e->setCreatedAt($this->time->getTime());
 		$e->setBillable(true);
 		$this->apply($e, $input + ['date' => $this->time->getDateTime()->format('Y-m-d')]);
+		$this->timesheets()->assertEditable($userId, (string)$e->getDate());
 		$e = $this->mapper->insert($e);
 		$this->events->log($project, $task, $userId, 'time_logged', ['hours' => $e->getHours(), 'date' => $e->getDate()], false);
 		return $this->serialize($e);
@@ -60,12 +61,20 @@ class TimeService {
 
 	public function update(int $id, string $userId, array $input): array {
 		$e = $this->getEditable($id, $userId);
+		$this->timesheets()->assertEditable((string)$e->getUserId(), (string)$e->getDate());
 		$this->apply($e, $input);
+		$this->timesheets()->assertEditable((string)$e->getUserId(), (string)$e->getDate());
 		return $this->serialize($this->mapper->update($e));
 	}
 
 	public function delete(int $id, string $userId): void {
-		$this->mapper->delete($this->getEditable($id, $userId));
+		$e = $this->getEditable($id, $userId);
+		$this->timesheets()->assertEditable((string)$e->getUserId(), (string)$e->getDate());
+		$this->mapper->delete($e);
+	}
+
+	private function timesheets(): TimesheetService {
+		return \OCP\Server::get(TimesheetService::class);
 	}
 
 	private function getEditable(int $id, string $userId): TimeEntry {

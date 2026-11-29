@@ -78,6 +78,44 @@ class Notifier implements INotifier {
 					->setLink($this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.section', ['section' => 'my-tasks']))
 					->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
 				return $notification;
+			case 'timesheet_submitted':
+			case 'timesheet_approved':
+			case 'timesheet_rejected':
+			case 'timesheet_reminder':
+				$week = (string)($p['week'] ?? '');
+				$weekLabel = preg_match('/^(\d{4})-W(\d{2})$/', $week, $wm) ? $l->t('semaine %1$s (%2$s)', [ltrim($wm[2], '0'), $wm[1]]) : $week;
+				$who = $this->userManager->getDisplayName((string)($p['userId'] ?? '')) ?? (string)($p['userId'] ?? '');
+				$by = $this->userManager->getDisplayName((string)($p['actor'] ?? '')) ?? (string)($p['actor'] ?? '');
+				$hours = str_replace('.', ',', (string)round((float)($p['hours'] ?? 0), 2));
+				$subject = match ($notification->getSubject()) {
+					'timesheet_submitted' => $l->t('%1$s a soumis sa feuille de temps de la %2$s (%3$s h)', [$who, $weekLabel, $hours]),
+					'timesheet_approved' => $l->t('%1$s a validé votre feuille de temps de la %2$s', [$by, $weekLabel]),
+					'timesheet_rejected' => $l->t('%1$s vous demande de corriger votre feuille de temps de la %2$s', [$by, $weekLabel]),
+					default => $l->t('Pensez à soumettre votre feuille de temps de la %s', [$weekLabel]),
+				};
+				$notification->setParsedSubject($subject)
+					->setLink($this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.section', ['section' => 'timesheets']) . ($notification->getSubject() === 'timesheet_submitted' ? '#approvals' : '#week=' . $week))
+					->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath('core', 'actions/history.svg')));
+				if (!empty($p['comment']) && $notification->getSubject() !== 'timesheet_reminder') {
+					$notification->setParsedMessage((string)$p['comment']);
+				}
+				return $notification;
+			case 'budget_alert':
+				$cur = (string)($p['currency'] ?? 'EUR') === 'EUR' ? '€' : (string)($p['currency'] ?? '');
+				$money = static fn ($v) => number_format((float)$v, 0, ',', ' ') . ' ' . $cur;
+				if (!empty($p['threshold'])) {
+					$subject = $l->t('Budget du projet {project} consommé à %1$s %% (seuil de %2$s %%)', [(string)round((float)($p['consumed'] ?? 0)), (string)$p['threshold']]);
+				} else {
+					$subject = $l->t('Dépassement de budget prévu pour le projet {project}');
+				}
+				$notification->setParsedMessage($l->t('Coût prévu à terminaison : %1$s pour un budget de %2$s', [$money($p['eac'] ?? 0), $money($p['bac'] ?? 0)]));
+				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
+				unset($params['user']);
+				break;
+			case 'xdep_shifted':
+				$subject = $l->n('La tâche {task} ({project}) est repoussée de %n jour', 'La tâche {task} ({project}) est repoussée de %n jours', (int)($p['days'] ?? 0));
+				$notification->setParsedMessage($l->t('Elle attend « %1$s » du projet %2$s, qui a été décalée.', [(string)($p['byTask'] ?? ''), (string)($p['byProject'] ?? '')]));
+				break;
 			case 'weather_reminder':
 				$subject = $l->t('Donnez la météo de la semaine du projet {project}');
 				unset($params['user']);

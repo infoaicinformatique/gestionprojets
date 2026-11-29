@@ -286,6 +286,14 @@ class TaskService {
 		if (array_intersect($changes, ['startDate', 'endDate']) !== [] && ($input['autoSchedule'] ?? true)) {
 			$shifted = $this->propagate((int)$project->getId(), [(int)$task->getId()]);
 		}
+		if (array_intersect($changes, ['startDate', 'endDate']) !== []) {
+			// Tâches d'autres projets qui attendent celles-ci
+			try {
+				\OCP\Server::get(CrossDependencyService::class)->tasksMoved(array_merge([(int)$task->getId()], array_keys($shifted)), $userId);
+			} catch (\Throwable $e) {
+				\OCP\Server::get(\Psr\Log\LoggerInterface::class)->warning('Dépendances entre projets : ' . $e->getMessage());
+			}
+		}
 		if (array_intersect($changes, ['startDate', 'endDate', 'progress', 'status', 'parentId']) !== []) {
 			$this->rollup((int)$project->getId());
 		}
@@ -421,6 +429,10 @@ class TaskService {
 		if (array_key_exists('estimatedHours', $input)) {
 			$v = $input['estimatedHours'] === null || $input['estimatedHours'] === '' ? null : max(0.0, (float)$input['estimatedHours']);
 			$set('estimatedHours', $v);
+		}
+		if (array_key_exists('budget', $input)) {
+			$v = $input['budget'] === null || $input['budget'] === '' ? null : max(0.0, round((float)$input['budget'], 2));
+			$set('budget', $v);
 		}
 		if (array_key_exists('approver', $input)) {
 			$approver = $input['approver'] ? (string)$input['approver'] : null;

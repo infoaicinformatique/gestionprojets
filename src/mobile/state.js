@@ -178,6 +178,7 @@ export function notificationRoute(n) {
 	if (n.object_type === 'task' || n.object_type === 'request') return '/task/' + n.object_id
 	if (rich.task?.id) return '/task/' + rich.task.id
 	if (n.object_type === 'project') return '/project/' + n.object_id
+	if (n.object_type === 'timesheet') return '/me'
 	if (rich.project?.id) return '/project/' + rich.project.id
 	return '/'
 }

@@ -1,5 +1,21 @@
 # Journal des modifications
 
+## 1.44.0 — 2026-11-30
+
+- **Rapport d'intervention signé sur le téléphone** : travaux réalisés, pièces, durée, photos avant / après,
+  signature du client au doigt (ou client absent) ; PDF généré et rangé avec la tâche, envoyé au client par e-mail,
+  rattaché à l'équipement ; temps saisi et tâche terminée en option ; brouillon gardé et envoi différé hors connexion.
+- **Validation des feuilles de temps** : page « Feuilles de temps » (semaine par tâche et par jour, heures attendues),
+  soumission, validation ou renvoi commenté par les valideurs (groupes choisis par l'administrateur), semaine
+  verrouillée, relance le lundi, export CSV pour la paie ou la facturation ; aussi dans l'onglet « Moi » du mobile.
+- **Suivi financier** : onglet « Finances » du projet (budget, coût réel, valeur acquise, coût prévu à la fin,
+  lecture en clair, courbe prévu / dépensé, détail par phase, heures facturables et montant à refacturer), budget sur
+  une tâche ou une phase, alertes de consommation du budget et de dépassement prévu.
+- **Nivellement de la charge** : surcharges des prochaines semaines et solutions applicables en un clic (décaler
+  dans la marge, allonger, confier à un collègue disponible) dans le plan de charge.
+- **Dépendances entre projets** : une tâche peut attendre la fin d'une tâche d'un autre projet ; si celle-ci glisse,
+  la tâche et ses successeurs sont repoussés et les responsables prévenus.
+
 ## 1.43.0 — 2026-11-28
 
 - **Application mobile (web-app à installer sur iPhone et Android)** : adresse `/apps/gestionprojets/m`, icône sur

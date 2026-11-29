@@ -502,6 +502,7 @@ const VIEWS = {
 	meeting: () => import('../components/project/MeetingView.vue'),
 	equipment: () => import('../components/project/EquipmentRegistry.vue'),
 	automations: () => import('../components/project/AutomationRules.vue'),
+	finance: () => import('../components/project/ProjectFinance.vue'),
 }
 
 export default {
@@ -581,6 +582,7 @@ export default {
 				(store.config.bookmarksEnabled || store.config.passwordsEnabled) && { id: 'links', label: this.t('gestionprojets', 'Liens et accès'), icon: LinkBoxVariantIcon },
 				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
+				{ id: 'finance', label: this.t('gestionprojets', 'Finances'), icon: CashMultipleIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
 				this.canEdit && { id: 'automations', label: this.t('gestionprojets', 'Automatisations'), icon: RobotIcon },

@@ -26,6 +26,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setEndDate(string|null $endDate)
  * @method float|null getBudget()
  * @method void setBudget(float|null $budget)
+ * @method string|null getBudgetAlerts()
+ * @method void setBudgetAlerts(string|null $budgetAlerts)
+ * @method float|null getBillingRate()
+ * @method void setBillingRate(float|null $billingRate)
  * @method string|null getOwnerId()
  * @method void setOwnerId(string|null $ownerId)
  * @method int|null getFolderId()
@@ -92,6 +96,8 @@ class Project extends Entity implements JsonSerializable {
 	protected $startDate = null;
 	protected $endDate = null;
 	protected $budget = null;
+	protected $budgetAlerts = null;
+	protected $billingRate = null;
 	protected $ownerId = null;
 	protected $folderId = null;
 	protected $folderOwner = null;
@@ -130,6 +136,8 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('startDate', 'string');
 		$this->addType('endDate', 'string');
 		$this->addType('budget', 'float');
+		$this->addType('budgetAlerts', 'string');
+		$this->addType('billingRate', 'float');
 		$this->addType('ownerId', 'string');
 		$this->addType('folderId', 'integer');
 		$this->addType('folderOwner', 'string');
@@ -178,6 +186,7 @@ class Project extends Entity implements JsonSerializable {
 			'startDate' => $this->startDate,
 			'endDate' => $this->endDate,
 			'budget' => $this->budget,
+			'billingRate' => $this->billingRate,
 			'ownerId' => $this->ownerId,
 			'folderId' => $this->folderId,
 			'talkToken' => $this->talkToken,

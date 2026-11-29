@@ -367,6 +367,9 @@ class EquipmentService {
 			'id', 'projectId', 'title', 'status', 'priority', 'startDate', 'endDate', 'progress', 'completedAt', 'assignees',
 			'maintPlanId', 'attachmentCount', 'commentCount', 'checklist',
 		])), $this->tasks->serializeMany($tasks));
+		$visible = array_flip(array_map(static fn (Task $t) => (int)$t->getId(), $tasks));
+		$data['reports'] = array_values(array_filter(\OCP\Server::get(InterventionReportService::class)->forEquipment((int)$e->getId()),
+			static fn (array $r) => isset($visible[$r['taskId']])));
 		return $data;
 	}
 
