@@ -29,7 +29,7 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	await page.waitForURL(/apps/)
 
 	const app = '/index.php/apps/gestionprojets'
-	const views = ['overview', 'list', 'meeting', 'kanban', 'gantt', 'calendar', 'risks', 'equipment', 'automations', 'files', 'notes', 'links', 'team', 'activity', 'time', 'workload']
+	const views = ['overview', 'list', 'meeting', 'kanban', 'gantt', 'calendar', 'risks', 'equipment', 'automations', 'files', 'notes', 'links', 'team', 'activity', 'time', 'finance', 'workload']
 	const pages = [
 		['Portefeuille', app + '/'],
 		['Mes tâches', app + '/s/my-tasks'],

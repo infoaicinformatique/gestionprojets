@@ -185,6 +185,19 @@
 					</div>
 				</div>
 
+				<div v-if="task.type !== 'milestone'" class="gp-form-row">
+					<label class="gp-field">
+						<span>{{ task.type === 'phase' ? t('gestionprojets', 'Budget de la phase') : t('gestionprojets', 'Budget') }} ({{ currency }})</span>
+						<input type="number"
+							min="0"
+							step="10"
+							:value="task.budget"
+							:placeholder="t('gestionprojets', 'Calculé (charge × taux)')"
+							:disabled="!canEdit"
+							@change="save({ budget: $event.target.value === '' ? null : Number($event.target.value) })">
+					</label>
+				</div>
+
 				<div class="gp-field">
 					<span>{{ t('gestionprojets', 'Ressources affectées') }}</span>
 					<ResourcePicker v-if="canEdit" :value="assigneeValue" @input="saveAssignees" />
@@ -560,6 +573,9 @@ export default {
 		},
 		canManageProject() {
 			return getters.canManage()
+		},
+		currency() {
+			return store.config.currency === 'EUR' ? '€' : store.config.currency
 		},
 		isParent() {
 			return getters.hasChildren(this.taskId)

@@ -68,6 +68,7 @@
 		<job>OCA\GestionProjets\BackgroundJob\AbsenceImportJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\WeatherJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\TimesheetJob</job>
+		<job>OCA\GestionProjets\BackgroundJob\BudgetAlertJob</job>
 	</background-jobs>
 	<settings>
 		<admin>OCA\GestionProjets\Settings\Admin</admin>

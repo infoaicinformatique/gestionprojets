@@ -100,6 +100,18 @@ class Notifier implements INotifier {
 					$notification->setParsedMessage((string)$p['comment']);
 				}
 				return $notification;
+			case 'budget_alert':
+				$cur = (string)($p['currency'] ?? 'EUR') === 'EUR' ? '€' : (string)($p['currency'] ?? '');
+				$money = static fn ($v) => number_format((float)$v, 0, ',', ' ') . ' ' . $cur;
+				if (!empty($p['threshold'])) {
+					$subject = $l->t('Budget du projet {project} consommé à %1$s %% (seuil de %2$s %%)', [(string)round((float)($p['consumed'] ?? 0)), (string)$p['threshold']]);
+				} else {
+					$subject = $l->t('Dépassement de budget prévu pour le projet {project}');
+				}
+				$notification->setParsedMessage($l->t('Coût prévu à terminaison : %1$s pour un budget de %2$s', [$money($p['eac'] ?? 0), $money($p['bac'] ?? 0)]));
+				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
+				unset($params['user']);
+				break;
 			case 'weather_reminder':
 				$subject = $l->t('Donnez la météo de la semaine du projet {project}');
 				unset($params['user']);

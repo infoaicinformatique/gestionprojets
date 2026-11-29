@@ -181,6 +181,9 @@ return [
 		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
+		// Suivi financier
+		['name' => 'finance#show', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'GET'],
+		['name' => 'finance#update', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'PUT'],
 		// Feuilles de temps hebdomadaires
 		['name' => 'timesheet#week', 'url' => '/api/v1/timesheets/week', 'verb' => 'GET'],
 		['name' => 'timesheet#history', 'url' => '/api/v1/timesheets/history', 'verb' => 'GET'],

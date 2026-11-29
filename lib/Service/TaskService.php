@@ -422,6 +422,10 @@ class TaskService {
 			$v = $input['estimatedHours'] === null || $input['estimatedHours'] === '' ? null : max(0.0, (float)$input['estimatedHours']);
 			$set('estimatedHours', $v);
 		}
+		if (array_key_exists('budget', $input)) {
+			$v = $input['budget'] === null || $input['budget'] === '' ? null : max(0.0, round((float)$input['budget'], 2));
+			$set('budget', $v);
+		}
 		if (array_key_exists('approver', $input)) {
 			$approver = $input['approver'] ? (string)$input['approver'] : null;
 			if ($approver !== null && $this->permissions->getRole($this->projectMapper->find($projectId), $approver) === null) {

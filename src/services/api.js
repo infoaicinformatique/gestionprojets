@@ -161,6 +161,8 @@ export const api = {
 			onUploadProgress: onProgress,
 		}))
 	},
+	projectFinance: (id, params = {}) => unwrap(axios.get(base(`/projects/${id}/finance`), { params })),
+	updateProjectFinance: (id, data) => unwrap(axios.put(base(`/projects/${id}/finance`), data)),
 	timesheetWeek: (week = '', userId = '') => unwrap(axios.get(base('/timesheets/week'), { params: { week, userId } })),
 	timesheetHistory: () => unwrap(axios.get(base('/timesheets/history'))),
 	submitTimesheet: (week, comment = '') => unwrap(axios.post(base('/timesheets/submit'), { week, comment })),

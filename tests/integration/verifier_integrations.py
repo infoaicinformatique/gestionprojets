@@ -1008,6 +1008,39 @@ class Verifier:
                     subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
                 subprocess.run(occ + ['group:removeuser', 'gp-valideurs', self.a.user], capture_output=True)
 
+    def c_finance(self):
+        res = as_list(self.a.app('GET', '/resources'), 'resources')
+        me = [r for r in res if r.get('userId') == self.a.user]
+        old_rate = me[0].get('costRate') if me else None
+        if me:
+            self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': 50})
+        before = self.a.app('GET', '/projects/%d/finance' % self.pid)
+        t = self.new_task('Finances', estimatedHours=10, budget=1000, progress=50)
+        entry = None
+        try:
+            entry = self.a.app('POST', '/tasks/%d/time-entries' % t['id'], {'hours': 4, 'date': str(date.today())})
+            f = self.a.app('GET', '/projects/%d/finance' % self.pid)
+            assert abs(f['tasksBudget'] - before['tasksBudget'] - 1000) < 0.01, 'budget de la tâche non compté (%s → %s)' % (before['tasksBudget'], f['tasksBudget'])
+            if me:
+                assert abs(f['labor'] - before['labor'] - 200) < 0.01, 'coût réel : %s → %s' % (before['labor'], f['labor'])
+            assert f['ev'] >= before['ev'] and f['eac'] >= f['ac'], 'indicateurs incohérents'
+            st, _ = self.b.call('PUT', APP + '/projects/%d/finance' % self.pid, {'budget': 1}, raw=True, ok=None)
+            assert st == 403, 'budget modifié par un simple membre (HTTP %s)' % st
+            low = max(1.0, f['ac'] / 0.9)
+            self.a.app('PUT', '/projects/%d/finance' % self.pid, {'budget': round(low, 2), 'billingRate': 90})
+            alert = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if n.get('object_type') == 'project' and str(n.get('object_id')) == str(self.pid) and '/finance' in (n.get('link') or '')])
+            assert alert, 'pas d\'alerte de consommation du budget'
+            g = self.a.app('GET', '/projects/%d/finance' % self.pid)
+            assert g['billing']['rate'] == 90 and g['consumed'] >= 80, 'refacturation ou consommation : %s' % g['billing']
+            return 'budget tâche, coût réel 4 h × 50 €, valeur acquise, prévision, alerte à %s %%, refacturation' % round(g['consumed'])
+        finally:
+            self.a.app('PUT', '/projects/%d/finance' % self.pid, {'budget': before['budget'], 'billingRate': before['billing']['rate']})
+            if entry:
+                self.a.app('DELETE', '/time-entries/%d' % entry['id'], ok=None)
+            if me:
+                self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': old_rate}, ok=None)
+
     def c_weather(self):
         before = self.a.app('GET', '/projects/%d/weather' % self.pid)
         st, _ = self.b.call('PUT', APP + '/projects/%d/weather' % self.pid, {'weather': 'sunny'}, raw=True, ok=None)
@@ -1136,6 +1169,7 @@ class Verifier:
             ('Météo des projets', 'Météo, portefeuille, synthèse', self.c_weather),
             ('Rapports d\'intervention', 'Signature, PDF, temps, équipement', self.c_intervention_report),
             ('Feuilles de temps', 'Soumission, validation, verrouillage, export', self.c_timesheets),
+            ('Suivi financier', 'Valeur acquise, prévision, alertes, refacturation', self.c_finance),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]
