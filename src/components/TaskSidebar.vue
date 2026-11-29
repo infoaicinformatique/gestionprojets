@@ -341,6 +341,7 @@
 				<PaperclipIcon :size="20" />
 			</template>
 			<div class="gp-side">
+				<ReportList :task-id="task.id" :can-delete="canManageProject" />
 				<AttachmentList :project-id="task.projectId" :task-id="task.id" :compact="true" />
 			</div>
 		</NcAppSidebarTab>
@@ -471,6 +472,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 
 import ResourcePicker from './ResourcePicker.vue'
 import AttachmentList from './AttachmentList.vue'
+import ReportList from './ReportList.vue'
 import ActivityList from './ActivityList.vue'
 import ProgressBar from './ProgressBar.vue'
 import TaskComments from './TaskComments.vue'
@@ -487,7 +489,7 @@ export default {
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
 		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, AbsenceWarning, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
-		ResourcePicker, AttachmentList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
+		ResourcePicker, AttachmentList, ReportList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
 	},
 	props: {
 		taskId: { type: Number, required: true },
@@ -555,6 +557,9 @@ export default {
 		},
 		canEdit() {
 			return getters.canEdit()
+		},
+		canManageProject() {
+			return getters.canManage()
 		},
 		isParent() {
 			return getters.hasChildren(this.taskId)

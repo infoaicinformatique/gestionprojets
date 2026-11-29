@@ -177,6 +177,32 @@ function decryptPush(body, uaEcdh, authSecret) {
 		return 'mis en file, envoyé au retour du réseau'
 	}
 
+	await check('Rapport d\'intervention signé au doigt', async () => {
+		assert(taskId, 'pas de tâche')
+		errors = []
+		await page.goto(APP + '/m#/task/' + taskId + '/report')
+		await page.waitForSelector('.m-sign canvas')
+		await page.fill('.m-page textarea', 'Remplacement du filtre et contrôle du débit.')
+		await page.click('text=Ajouter une pièce')
+		await page.fill('.m-part input >> nth=0', 'Filtre G4')
+		await page.fill('input[inputmode=decimal][placeholder="ex. 1,5"]', '0,5')
+		await page.fill('input[autocomplete=name]', 'M. Client')
+		await page.locator('.m-sign canvas').scrollIntoViewIfNeeded()
+		const box = await page.locator('.m-sign canvas').boundingBox()
+		await page.mouse.move(box.x + 30, box.y + 120)
+		await page.mouse.down()
+		for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 30 + i * 20, box.y + 120 - Math.sin(i / 2) * 50)
+		await page.mouse.up()
+		await page.click('text=Valider et générer le rapport')
+		await page.waitForSelector('.m-report-done', { timeout: 30000 })
+		const reports = (await api('GET', '/tasks/' + taskId + '/reports')).data
+		assert(reports.length === 1 && reports[0].signed && reports[0].pdfUrl, 'rapport : ' + JSON.stringify(reports))
+		const t = (await api('GET', '/tasks/' + taskId)).data
+		assert(t.status === 'done', 'tâche ' + t.status)
+		assert(!errors.length, errors.join(' ; '))
+		return reports[0].number + ' signé, PDF créé, tâche terminée'
+	})
+
 	await check('Équipement par QR code', async () => {
 		const e = (await api('POST', '/projects/' + projectId + '/equipments', { name: 'Pompe mobile ' + Date.now(), code: 'PMP-M', location: 'Local technique' })).data
 		assert(e?.id, 'équipement non créé')

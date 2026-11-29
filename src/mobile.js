@@ -20,6 +20,7 @@ const router = new VueRouter({
 		{ path: '/projects', name: 'projects', component: () => import('./mobile/views/Projects.vue'), meta: { tab: 'projects' } },
 		{ path: '/project/:id', name: 'project', component: () => import('./mobile/views/Project.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { tab: 'projects', back: true } },
 		{ path: '/task/:id', name: 'task', component: () => import('./mobile/views/Task.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { back: true } },
+		{ path: '/task/:id/report', name: 'report', component: () => import('./mobile/views/Report.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { back: true } },
 		{ path: '/new', name: 'new', component: () => import('./mobile/views/NewTask.vue'), meta: { back: true } },
 		{ path: '/scan', name: 'scan', component: () => import('./mobile/views/Scan.vue'), meta: { tab: 'scan' } },
 		{ path: '/eq/:token', name: 'equipment-token', component: () => import('./mobile/views/Equipment.vue'), props: true, meta: { tab: 'scan', back: true } },

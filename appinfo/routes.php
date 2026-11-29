@@ -181,6 +181,12 @@ return [
 		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
+		// Rapports d'intervention signés
+		['name' => 'intervention_report#index', 'url' => '/api/v1/tasks/{taskId}/reports', 'verb' => 'GET'],
+		['name' => 'intervention_report#create', 'url' => '/api/v1/tasks/{taskId}/reports', 'verb' => 'POST'],
+		['name' => 'intervention_report#send', 'url' => '/api/v1/reports/{reportId}/send', 'verb' => 'POST'],
+		['name' => 'intervention_report#pdf', 'url' => '/api/v1/reports/{reportId}/pdf', 'verb' => 'GET'],
+		['name' => 'intervention_report#destroy', 'url' => '/api/v1/reports/{reportId}', 'verb' => 'DELETE'],
 		['name' => 'attachment#destroy', 'url' => '/api/v1/attachments/{id}', 'verb' => 'DELETE'],
 
 		// Commentaires

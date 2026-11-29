@@ -195,6 +195,10 @@
 							<AssigneeAvatars :assignees="tk.assignees" />
 						</li>
 					</ul>
+					<ReportList v-if="eq.reports && eq.reports.length"
+						:reports="eq.reports"
+						:can-delete="canManage"
+						@deleted="(r) => eq.reports.splice(eq.reports.indexOf(r), 1)" />
 				</section>
 			</div>
 			<EquipmentForm v-if="editing" :equipment="eq" :categories="categories" @close="editing = false" @saved="editing = false; load(); $emit('changed')" />
@@ -215,6 +219,7 @@ import CalendarClockIcon from 'vue-material-design-icons/CalendarClock.vue'
 import StatusBadge from '../StatusBadge.vue'
 import AssigneeAvatars from '../AssigneeAvatars.vue'
 import EquipmentForm from './EquipmentForm.vue'
+import ReportList from '../ReportList.vue'
 import { store, getters, actions } from '../../store/index.js'
 import { api, errorMessage } from '../../services/api.js'
 import { formatDate, isOverdue, todayISO, addDays } from '../../utils/dates.js'
@@ -224,7 +229,7 @@ export default {
 	name: 'EquipmentDetail',
 	components: {
 		NcActionButton, NcActions, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcModal, StatusBadge, AssigneeAvatars, EquipmentForm,
-		PrinterIcon, PencilIcon, ArchiveIcon, DeleteIcon, PlusIcon, WrenchIcon, CalendarClockIcon,
+		PrinterIcon, PencilIcon, ArchiveIcon, DeleteIcon, PlusIcon, WrenchIcon, CalendarClockIcon, ReportList,
 	},
 	props: {
 		equipmentId: { type: Number, required: true },

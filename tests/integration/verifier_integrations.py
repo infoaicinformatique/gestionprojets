@@ -90,6 +90,15 @@ class Client:
         return '/files/%s%s' % (urllib.parse.quote(self.user), urllib.parse.quote(rel))
 
 
+def make_png(w, h):
+    """PNG uni (trait de signature factice) de w × h pixels."""
+    import struct
+    import zlib
+    rows = b''.join(b'\x00' + bytes([20, 40, 120] if 30 < y < 60 else [255, 255, 255]) * w for y in range(h))
+    chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
+
+
 def as_list(data, key):
     return data.get(key, []) if isinstance(data, dict) else (data or [])
 
@@ -920,6 +929,33 @@ class Verifier:
         finally:
             self.b.app('DELETE', '/absences/%d' % a['id'], ok=None)
 
+    def c_intervention_report(self):
+        e = self.a.app('POST', '/projects/%d/equipments' % self.pid, {'name': '%s Chaudière' % self.tag, 'code': 'CH-%s' % self.tag[7:11], 'location': 'Sous-sol'})
+        try:
+            t = self.b.app('POST', '/equipments/%d/interventions' % e['id'], {'title': '%s Fuite' % self.tag})
+            self.cleanup.append(('task', t['id']))
+            png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+            photo = as_list(self.upload('/projects/%d/attachments/upload?taskId=%d' % (self.pid, t['id']), 'file[]', '%s avant.png' % self.tag, png, 'image/png'), 'attachments')[0]
+            st, _ = self.b.call('POST', APP + '/tasks/%d/reports' % t['id'], {'workDone': 'x', 'clientName': 'M. Client'}, raw=True, ok=None)
+            assert st == 400, 'rapport accepté sans signature (HTTP %s)' % st
+            sig = 'data:image/png;base64,' + base64.b64encode(make_png(240, 90)).decode()
+            r = self.b.app('POST', '/tasks/%d/reports' % t['id'], {
+                'workDone': 'Joint de vanne remplacé, étanchéité contrôlée.', 'parts': [{'label': 'Joint 3/4"', 'qty': '2'}],
+                'hours': 1.5, 'photosBefore': [photo['id']], 'photosAfter': [], 'clientName': 'M. Client', 'signature': sig,
+                'logTime': True, 'markDone': True})
+            assert r['signed'] and r['pdfUrl'] and r['equipmentId'] == e['id'], 'rapport incomplet : %s' % r
+            st, pdf = self.b.call('GET', APP + '/reports/%d/pdf' % r['id'], raw=True)
+            assert pdf.startswith('%PDF') and r['number'] in pdf, 'PDF du rapport illisible'
+            atts = as_list(self.a.app('GET', '/projects/%d/attachments?taskId=%d' % (self.pid, t['id'])), 'attachments')
+            assert any(a['fileName'].endswith('.pdf') and r['number'] in a['fileName'] for a in atts), 'PDF absent des fichiers de la tâche'
+            task = self.get_task(t['id'])
+            assert task['status'] == 'done' and abs(task['spentHours'] - 1.5) < 0.01, 'tâche %s, %s h' % (task['status'], task['spentHours'])
+            eq = self.a.app('GET', '/equipments/%d' % e['id'])
+            assert any(x['id'] == r['id'] for x in eq.get('reports', [])), 'rapport absent de la fiche équipement'
+            return 'rapport %s signé : PDF dans les fichiers de la tâche, 1,5 h saisies, tâche terminée, fiche équipement' % r['number']
+        finally:
+            self.a.app('DELETE', '/equipments/%d' % e['id'], ok=None)
+
     def c_weather(self):
         before = self.a.app('GET', '/projects/%d/weather' % self.pid)
         st, _ = self.b.call('PUT', APP + '/projects/%d/weather' % self.pid, {'weather': 'sunny'}, raw=True, ok=None)
@@ -1046,6 +1082,7 @@ class Verifier:
             ('Automatisations', 'Règles quand / si / alors', self.c_rules),
             ('Absences', 'Capacité et remplaçant', self.c_absences),
             ('Météo des projets', 'Météo, portefeuille, synthèse', self.c_weather),
+            ('Rapports d\'intervention', 'Signature, PDF, temps, équipement', self.c_intervention_report),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]

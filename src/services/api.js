@@ -161,6 +161,9 @@ export const api = {
 			onUploadProgress: onProgress,
 		}))
 	},
+	taskReports: (taskId) => unwrap(axios.get(base(`/tasks/${taskId}/reports`))),
+	sendReport: (reportId, email) => unwrap(axios.post(base(`/reports/${reportId}/send`), { email })),
+	deleteReport: (reportId) => unwrap(axios.delete(base(`/reports/${reportId}`))),
 	linkAttachment: (projectId, taskId, path) => unwrap(axios.post(base(`/projects/${projectId}/attachments/link`), { taskId, path })),
 	deleteAttachment: (id, deleteFile = false) => unwrap(axios.delete(base(`/attachments/${id}`), { params: { deleteFile: deleteFile ? 1 : 0 } })),
 
