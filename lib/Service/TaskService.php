@@ -286,6 +286,14 @@ class TaskService {
 		if (array_intersect($changes, ['startDate', 'endDate']) !== [] && ($input['autoSchedule'] ?? true)) {
 			$shifted = $this->propagate((int)$project->getId(), [(int)$task->getId()]);
 		}
+		if (array_intersect($changes, ['startDate', 'endDate']) !== []) {
+			// Tâches d'autres projets qui attendent celles-ci
+			try {
+				\OCP\Server::get(CrossDependencyService::class)->tasksMoved(array_merge([(int)$task->getId()], array_keys($shifted)), $userId);
+			} catch (\Throwable $e) {
+				\OCP\Server::get(\Psr\Log\LoggerInterface::class)->warning('Dépendances entre projets : ' . $e->getMessage());
+			}
+		}
 		if (array_intersect($changes, ['startDate', 'endDate', 'progress', 'status', 'parentId']) !== []) {
 			$this->rollup((int)$project->getId());
 		}

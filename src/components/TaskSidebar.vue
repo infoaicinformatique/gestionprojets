@@ -308,6 +308,8 @@
 					</p>
 				</div>
 
+				<CrossDependencies v-if="task.type !== 'phase'" :task-id="task.id" :can-edit="canEdit" />
+
 				<p class="gp-muted gp-small">
 					{{ t('gestionprojets', 'Créée par {name} le {date}', { name: task.createdByDisplayName, date: formatDateTime(task.createdAt) }) }}
 					<template v-if="task.completedAt">
@@ -486,6 +488,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import ResourcePicker from './ResourcePicker.vue'
 import AttachmentList from './AttachmentList.vue'
 import ReportList from './ReportList.vue'
+import CrossDependencies from './CrossDependencies.vue'
 import ActivityList from './ActivityList.vue'
 import ProgressBar from './ProgressBar.vue'
 import TaskComments from './TaskComments.vue'
@@ -502,7 +505,7 @@ export default {
 	components: {
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
 		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, AbsenceWarning, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
-		ResourcePicker, AttachmentList, ReportList, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
+		ResourcePicker, AttachmentList, ReportList, CrossDependencies, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
 	},
 	props: {
 		taskId: { type: Number, required: true },

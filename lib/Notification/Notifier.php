@@ -112,6 +112,10 @@ class Notifier implements INotifier {
 				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
 				unset($params['user']);
 				break;
+			case 'xdep_shifted':
+				$subject = $l->n('La tâche {task} ({project}) est repoussée de %n jour', 'La tâche {task} ({project}) est repoussée de %n jours', (int)($p['days'] ?? 0));
+				$notification->setParsedMessage($l->t('Elle attend « %1$s » du projet %2$s, qui a été décalée.', [(string)($p['byTask'] ?? ''), (string)($p['byProject'] ?? '')]));
+				break;
 			case 'weather_reminder':
 				$subject = $l->t('Donnez la météo de la semaine du projet {project}');
 				unset($params['user']);

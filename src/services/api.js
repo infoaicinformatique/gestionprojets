@@ -161,6 +161,11 @@ export const api = {
 			onUploadProgress: onProgress,
 		}))
 	},
+	leveling: (projectId = null, days = 56) => unwrap(axios.get(base('/leveling'), { params: { projectId: projectId || undefined, days } })),
+	crossDependencies: (taskId) => unwrap(axios.get(base(`/tasks/${taskId}/cross-dependencies`))),
+	searchCrossTasks: (taskId, q) => unwrap(axios.get(base(`/tasks/${taskId}/cross-dependencies/search`), { params: { q } })),
+	addCrossDependency: (taskId, predecessorId, lag = 0) => unwrap(axios.post(base(`/tasks/${taskId}/cross-dependencies`), { predecessorId, lag })),
+	removeCrossDependency: (depId) => unwrap(axios.delete(base(`/cross-dependencies/${depId}`))),
 	projectFinance: (id, params = {}) => unwrap(axios.get(base(`/projects/${id}/finance`), { params })),
 	updateProjectFinance: (id, data) => unwrap(axios.put(base(`/projects/${id}/finance`), data)),
 	timesheetWeek: (week = '', userId = '') => unwrap(axios.get(base('/timesheets/week'), { params: { week, userId } })),

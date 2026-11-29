@@ -181,6 +181,12 @@ return [
 		['name' => 'attachment#whiteboard', 'url' => '/api/v1/projects/{id}/whiteboards', 'verb' => 'POST'],
 		['name' => 'attachment#document', 'url' => '/api/v1/projects/{id}/documents', 'verb' => 'POST'],
 		['name' => 'attachment#download', 'url' => '/api/v1/attachments/{id}/download', 'verb' => 'GET'],
+		// Nivellement de la charge et dépendances entre projets
+		['name' => 'planning#leveling', 'url' => '/api/v1/leveling', 'verb' => 'GET'],
+		['name' => 'planning#crossDependencies', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies', 'verb' => 'GET'],
+		['name' => 'planning#searchTasks', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies/search', 'verb' => 'GET'],
+		['name' => 'planning#addCrossDependency', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies', 'verb' => 'POST'],
+		['name' => 'planning#removeCrossDependency', 'url' => '/api/v1/cross-dependencies/{depId}', 'verb' => 'DELETE'],
 		// Suivi financier
 		['name' => 'finance#show', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'GET'],
 		['name' => 'finance#update', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'PUT'],

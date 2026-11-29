@@ -54,6 +54,7 @@ export function eventText(e) {
 	case 'task_updated': return `a modifié ${task} (${(d.fields || []).map((f) => FIELD_LABELS[f] || f).join(', ')})`
 	case 'task_status': return `a passé ${task} de « ${statusOf(d.from).label} » à « ${statusOf(d.to).label} »`
 	case 'task_rescheduled': return `a replanifié ${task} : ${formatDate(d.toStart)} → ${formatDate(d.toEnd)}`
+		+ (d.byProject ? ` car elle attend « ${d.byTask} » (projet ${d.byProject})` : '')
 		+ (d.shifted ? ` (${d.shifted} tâche(s) dépendante(s) décalée(s))` : '')
 	case 'task_deleted': return `a supprimé ${task}` + (d.count > 1 ? ` et ${d.count - 1} sous-tâche(s)` : '')
 	case 'task_assigned': return `a affecté ${d.resourceName} à ${task}`

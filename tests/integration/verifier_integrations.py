@@ -1041,6 +1041,58 @@ class Verifier:
             if me:
                 self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': old_rate}, ok=None)
 
+    def c_cross_dependencies(self):
+        other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
+        try:
+            self.a.app('POST', '/projects/%d/members' % other['id'], {'type': 'user', 'principal': self.b.user, 'role': 'manager'})
+            start = date.today() + timedelta(days=10)
+            up = self.new_task('Amont', startDate=str(start), endDate=str(start + timedelta(days=4)))
+            down = self.a.app('POST', '/projects/%d/tasks' % other['id'], {'title': '%s Aval' % self.tag, 'startDate': str(start + timedelta(days=1)), 'endDate': str(start + timedelta(days=3))})
+            down = down.get('task', down)
+            nxt = self.a.app('POST', '/projects/%d/tasks' % other['id'], {'title': '%s Après' % self.tag, 'startDate': str(start + timedelta(days=4)), 'endDate': str(start + timedelta(days=5))})
+            nxt = nxt.get('task', nxt)
+            self.a.app('POST', '/projects/%d/dependencies' % other['id'], {'predecessorId': down['id'], 'successorId': nxt['id'], 'type': 'FS'})
+            found = self.a.app('GET', '/tasks/%d/cross-dependencies/search?q=%s' % (down['id'], urllib.parse.quote(self.tag + ' Amont')))
+            assert any(x['id'] == up['id'] for x in found), 'tâche amont introuvable depuis l\'autre projet'
+            res = self.a.app('POST', '/tasks/%d/cross-dependencies' % down['id'], {'predecessorId': up['id']})
+            d1 = self.get_task(down['id'])
+            assert d1['startDate'] > up['endDate'], 'tâche aval non repoussée à la création du lien (%s)' % d1['startDate']
+            st, _ = self.a.call('POST', APP + '/tasks/%d/cross-dependencies' % up['id'], {'predecessorId': down['id']}, raw=True, ok=None)
+            assert st == 400, 'boucle entre projets acceptée (HTTP %s)' % st
+            new_end = str(date.fromisoformat(up['endDate']) + timedelta(days=7))
+            self.a.app('PUT', '/tasks/%d' % up['id'], {'endDate': new_end})
+            d2 = self.get_task(down['id'])
+            n2 = self.get_task(nxt['id'])
+            assert d2['startDate'] > new_end, 'tâche aval non suivie (%s)' % d2['startDate']
+            assert n2['startDate'] > d2['endDate'], 'successeur dans le projet aval non décalé'
+            notified = self.wait(lambda: [n for n in self.b.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                          if self.tag + ' Aval' in json.dumps(n, ensure_ascii=False)])
+            assert notified, 'responsable du projet aval non prévenu'
+            links = self.a.app('GET', '/tasks/%d/cross-dependencies' % up['id'])
+            assert any(x['taskId'] == down['id'] for x in links['successors']), 'lien absent côté amont'
+            self.a.app('DELETE', '/cross-dependencies/%d' % res['predecessors'][0]['id'])
+            return 'lien amont → aval, décalage à la création et au report (%s → %s), cascade dans le projet aval, notification, boucle refusée' % (up['endDate'], new_end)
+        finally:
+            self.a.app('DELETE', '/projects/%d' % other['id'], ok=None)
+
+    def c_leveling(self):
+        monday = date.today() + timedelta(days=7 - date.today().weekday())
+        heavy = self.new_task('Surcharge', startDate=str(monday), endDate=str(monday + timedelta(days=4)), estimatedHours=50, priority=0,
+                              assignees=[{'userId': self.a.user, 'allocation': 100}])
+        res = self.a.app('GET', '/leveling?projectId=%d' % self.pid)
+        mine = [o for o in res['overloads'] if o.get('userId') == self.a.user]
+        assert mine, 'surcharge non détectée'
+        props = [s for s in res['suggestions'] if s['task']['id'] == heavy['id']]
+        assert props, 'aucune solution proposée'
+        s = props[0]
+        self.a.app('PUT', '/tasks/%d' % heavy['id'], s['patch'])
+        after = self.a.app('GET', '/leveling?projectId=%d' % self.pid)
+        left = [x for x in after['suggestions'] if x['task']['id'] == heavy['id']]
+        before_h = sum(o['excessHours'] for o in mine)
+        after_h = sum(o['excessHours'] for o in after['overloads'] if o.get('userId') == self.a.user)
+        assert after_h < before_h - 0.4, 'solution appliquée sans effet (%s h → %s h au-delà de la capacité)' % (before_h, after_h)
+        return 'surcharge détectée (%s h au-delà de la capacité), solution « %s » appliquée → %s h (%d proposition(s) restante(s))' % (before_h, s['kind'], after_h, len(left))
+
     def c_weather(self):
         before = self.a.app('GET', '/projects/%d/weather' % self.pid)
         st, _ = self.b.call('PUT', APP + '/projects/%d/weather' % self.pid, {'weather': 'sunny'}, raw=True, ok=None)
@@ -1170,6 +1222,8 @@ class Verifier:
             ('Rapports d\'intervention', 'Signature, PDF, temps, équipement', self.c_intervention_report),
             ('Feuilles de temps', 'Soumission, validation, verrouillage, export', self.c_timesheets),
             ('Suivi financier', 'Valeur acquise, prévision, alertes, refacturation', self.c_finance),
+            ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
+            ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]
