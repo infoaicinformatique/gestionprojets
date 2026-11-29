@@ -11,6 +11,7 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
+use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IRequest;
@@ -29,6 +30,7 @@ class PageController extends Controller {
 		private \OCP\App\IAppManager $appManager,
 		private \OCP\EventDispatcher\IEventDispatcher $dispatcher,
 		private \OCA\GestionProjets\Service\TagService $tags,
+		private \OCP\IURLGenerator $urlGenerator,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -119,10 +121,58 @@ class PageController extends Controller {
 		return $this->index();
 	}
 
+	/**
+	 * Web-app mobile (à installer sur l'écran d'accueil du téléphone) : page sans l'en-tête de Nextcloud, avec son
+	 * manifeste, ses icônes et son service worker (hors connexion, notifications push).
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function mobile(): TemplateResponse {
+		$uid = $this->userSession->getUser()?->getUID() ?? '';
+		$push = \OCP\Server::get(\OCA\GestionProjets\Service\WebPushService::class);
+		$this->initialState->provideInitialState('mobile', [
+			'uid' => $uid,
+			'displayName' => $this->userSession->getUser()?->getDisplayName() ?? $uid,
+			'version' => $this->appManager->getAppVersion(Application::APP_ID),
+			'canCreateProjects' => $this->settings->canCreateProjects($uid),
+			'canManageResources' => $this->resources->canManage($uid),
+			'pushSupported' => \OCA\GestionProjets\Service\WebPushService::isSupported(),
+			'vapidKey' => \OCA\GestionProjets\Service\WebPushService::isSupported() ? $push->publicKey() : '',
+			'swUrl' => $this->urlGenerator->linkToRoute('gestionprojets.mobile.serviceWorker'),
+			'desktopUrl' => $this->urlGenerator->linkToRoute('gestionprojets.page.index'),
+			'logoutUrl' => $this->urlGenerator->linkToRoute('core.login.logout', ['requesttoken' => \OCP\Util::callRegister()]),
+			'hoursPerDay' => $this->settings->get('hours_per_day'),
+		]);
+		$icon = fn (string $f) => $this->urlGenerator->imagePath(Application::APP_ID, $f);
+		Util::addHeader('link', ['rel' => 'manifest', 'href' => $this->urlGenerator->linkToRoute('gestionprojets.mobile.manifest'), 'crossorigin' => 'use-credentials']);
+		Util::addHeader('link', ['rel' => 'apple-touch-icon', 'href' => $icon('pwa-180.png')]);
+		Util::addHeader('meta', ['name' => 'apple-mobile-web-app-capable', 'content' => 'yes']);
+		Util::addHeader('meta', ['name' => 'mobile-web-app-capable', 'content' => 'yes']);
+		Util::addHeader('meta', ['name' => 'apple-mobile-web-app-status-bar-style', 'content' => 'default']);
+		Util::addHeader('meta', ['name' => 'apple-mobile-web-app-title', 'content' => 'Projets']);
+		Util::addHeader('meta', ['name' => 'theme-color', 'content' => '#0082c9']);
+		Util::addHeader('meta', ['name' => 'viewport', 'content' => 'width=device-width, initial-scale=1, viewport-fit=cover']);
+		Util::addScript(Application::APP_ID, Application::APP_ID . '-mobile');
+		$response = new TemplateResponse(Application::APP_ID, 'mobile', [], TemplateResponse::RENDER_AS_BASE);
+		$csp = new ContentSecurityPolicy();
+		$csp->addAllowedImageDomain('data:');
+		$csp->addAllowedImageDomain('blob:');
+		$csp->addAllowedMediaDomain('blob:');
+		$csp->addAllowedWorkerSrcDomain("'self'");
+		$response->setContentSecurityPolicy($csp);
+		return $response;
+	}
+
 	/** Fiche d'un équipement ouverte depuis son QR code */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function equipment(string $token): TemplateResponse {
+	public function equipment(string $token): TemplateResponse|RedirectResponse {
+		// Scanné avec l'appareil photo d'un téléphone : fiche de la web-app mobile
+		$ua = (string)$this->request->getHeader('User-Agent');
+		if ($this->request->getParam('desktop') === null && preg_match('/iPhone|iPod|Android.*Mobile|Mobile.*Firefox/i', $ua) === 1
+			&& preg_match('/^[A-Za-z0-9_-]+$/', $token) === 1) {
+			return new RedirectResponse($this->urlGenerator->linkToRoute('gestionprojets.page.mobile') . '#/eq/' . $token);
+		}
 		return $this->index();
 	}
 }

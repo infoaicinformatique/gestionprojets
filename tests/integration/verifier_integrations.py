@@ -978,6 +978,16 @@ class Verifier:
         assert out.returncode == 0 and not failed, '; '.join(failed)[:300] or out.stderr[-300:]
         return '%d vue(s) sans erreur' % sum(1 for line in out.stdout.splitlines() if line.startswith('✓'))
 
+    def c_mobile(self):
+        if not self.args.ui:
+            raise Skip('web-app non vérifiée (--ui)')
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verifier_mobile.js')
+        out = subprocess.run(['node', script, self.args.url, self.args.user, str(self.pid)], capture_output=True, text=True, timeout=600)
+        print(out.stdout.rstrip())
+        failed = [line for line in out.stdout.splitlines() if line.startswith('✗')]
+        assert out.returncode == 0 and not failed, '; '.join(failed)[:400] or out.stderr[-300:]
+        return '%d vérification(s) : écrans, hors connexion, QR code, push chiffré' % sum(1 for line in out.stdout.splitlines() if line.startswith('✓'))
+
     # ------------------------------------------------------------------ déroulé
     def main(self):
         print('Vérification des intégrations — projet %d sur %s (%s)\n' % (self.pid, self.args.url, self.tag))
@@ -1037,6 +1047,7 @@ class Verifier:
             ('Absences', 'Capacité et remplaçant', self.c_absences),
             ('Météo des projets', 'Météo, portefeuille, synthèse', self.c_weather),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
+            ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]
         try:
             for area, name, fn in steps:
