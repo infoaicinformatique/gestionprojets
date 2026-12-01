@@ -116,6 +116,25 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	if (dropErrors.length) failed++
 	console.log((dropErrors.length ? '✗ ' : '✓ ') + 'Glisser-déposer de fichiers sur une tâche' + (dropErrors.length ? ' — ' + dropErrors.join(' ; ') : ''))
 
+	// Tâche sans date de fin : créée telle quelle, barre ouverte dans le Gantt, « À définir » dans la liste
+	errors = []
+	const open = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Sans fin ' + Date.now(), startDate: new Date().toISOString().slice(0, 10), endDate: null })
+	const openTask = open.task || open
+	try {
+		if (openTask.endDate) errors.push('date de fin imposée : ' + openTask.endDate)
+		await page.goto(base + app + '/projects/' + projectId + '/gantt')
+		await page.waitForSelector('.gp-bar')
+		if (!(await page.locator('.gp-bar--open[data-task-id="' + openTask.id + '"]').count())) errors.push('pas de barre ouverte dans le Gantt')
+		await page.goto(base + app + '/projects/' + projectId + '/list')
+		await page.waitForSelector('tr.gp-filedrop')
+		if (!(await page.locator('tr', { hasText: openTask.title }).locator('text=À définir').count())) errors.push('« À définir » absent de la liste')
+	} finally {
+		await call('DELETE', '/tasks/' + openTask.id)
+	}
+	const openErrors = [...new Set(errors)]
+	if (openErrors.length) failed++
+	console.log((openErrors.length ? '✗ ' : '✓ ') + 'Tâche sans date de fin' + (openErrors.length ? ' — ' + openErrors.join(' ; ') : ''))
+
 	await browser.close()
 	process.exit(failed ? 1 : 0)
 })().catch((e) => {

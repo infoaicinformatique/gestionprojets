@@ -56,6 +56,9 @@
 							<span v-if="task.endDate" class="gp-kcard__date" :class="{ 'gp-overdue': isOverdue(task) }">
 								<CalendarIcon :size="14" />{{ formatShort(task.endDate) }}
 							</span>
+							<span v-else-if="task.startDate && task.type !== 'milestone'" class="gp-kcard__date gp-muted" :title="t('gestionprojets', 'Pas encore de date de fin')">
+								<CalendarIcon :size="14" />{{ t('gestionprojets', 'Fin à définir') }}
+							</span>
 							<span v-if="task.checklist.total" class="gp-kcard__meta">
 								<CheckboxMarkedOutlineIcon :size="14" />{{ task.checklist.done }}/{{ task.checklist.total }}
 							</span>

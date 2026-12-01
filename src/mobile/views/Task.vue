@@ -93,10 +93,19 @@
 						<dt>{{ t('gestionprojets', 'Début') }}</dt>
 						<dd>{{ formatDate(task.startDate) }}</dd>
 					</template>
-					<template v-if="task.endDate">
+					<template v-if="task.endDate || (task.type !== 'milestone' && task.type !== 'phase')">
 						<dt>{{ t('gestionprojets', 'Échéance') }}</dt>
 						<dd :class="{ 'm-overdue': overdue }">
-							{{ formatDate(task.endDate) }}
+							<input v-if="editable"
+								type="date"
+								class="m-date"
+								:value="task.endDate"
+								:min="task.startDate"
+								@change="update({ endDate: $event.target.value || null })">
+							<template v-else-if="task.endDate">
+								{{ formatDate(task.endDate) }}
+							</template>
+							<span v-if="!task.endDate" class="m-muted m-small">{{ t('gestionprojets', 'à définir') }}</span>
 						</dd>
 					</template>
 					<dt>{{ t('gestionprojets', 'Affectée à') }}</dt>
@@ -520,6 +529,12 @@ export default {
 .m-range {
 	min-height: 32px !important;
 	accent-color: var(--color-primary-element);
+}
+
+.m-date {
+	min-height: 36px !important;
+	padding: 2px 6px !important;
+	width: auto !important;
 }
 
 .m-link {

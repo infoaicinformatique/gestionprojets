@@ -1864,7 +1864,16 @@
   "_{n} fichier joint à « {task} »_::_{n} fichiers joints à « {task} »_": [
    "{n} file attached to “{task}”",
    "{n} files attached to “{task}”"
-  ]
+  ],
+  "Fin à définir": "End to be set",
+  "Fin à définir : choisissez une date dès qu'elle est connue": "End to be set: choose a date as soon as it is known",
+  "Pas de date de fin (durée inconnue)": "No end date (unknown duration)",
+  "Pas encore de date de fin": "No end date yet",
+  "Retirer la date de fin": "Remove the end date",
+  "depuis le {d}, fin à définir": "since {d}, end to be set",
+  "fin à définir (tirez la poignée pour la fixer)": "end to be set (drag the handle to set it)",
+  "À définir": "To be set",
+  "à définir": "to be set"
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

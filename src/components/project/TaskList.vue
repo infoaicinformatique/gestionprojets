@@ -161,7 +161,12 @@
 							{{ formatDate(row.task.startDate) }}
 						</td>
 						<td class="gp-date" :class="{ 'gp-overdue': isOverdue(row.task) }">
-							{{ formatDate(row.task.endDate) }}
+							<template v-if="row.task.endDate">
+								{{ formatDate(row.task.endDate) }}
+							</template>
+							<span v-else-if="row.task.startDate && row.task.type !== 'milestone' && !row.hasChildren" class="gp-muted" :title="t('gestionprojets', 'Pas encore de date de fin')">
+								{{ t('gestionprojets', 'À définir') }}
+							</span>
 						</td>
 						<td class="gp-col-progress">
 							<ProgressBar :value="row.task.progress" />

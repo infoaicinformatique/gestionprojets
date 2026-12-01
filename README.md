@@ -25,6 +25,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Portefeuille multi-projets et planning global
 
 ### Tâches
+- **Tâches sans date de fin** quand la durée n'est pas connue (« À définir », barre ouverte dans le Gantt) ; la fin se
+  fixe plus tard depuis le panneau de la tâche, la fiche mobile ou en tirant la barre du Gantt
 - Hiérarchie libre : **phases, tâches, sous-tâches, jalons**, numérotation WBS (1, 1.1, 1.2…)
 - Statuts (à faire, en cours, en revue, bloquée, terminée, annulée), priorités, étiquettes colorées
 - Description en Markdown, **checklists**, charge estimée, avancement

@@ -61,10 +61,17 @@
 						<span>{{ isMilestone ? t('gestionprojets', 'Date du jalon') : t('gestionprojets', 'Début') }}</span>
 						<input v-model="form.startDate" type="date">
 					</label>
-					<label v-if="!isMilestone" class="gp-field">
+					<div v-if="!isMilestone" class="gp-field">
 						<span>{{ t('gestionprojets', 'Fin') }}</span>
-						<input v-model="form.endDate" type="date" :min="form.startDate || null">
-					</label>
+						<input v-model="form.endDate"
+							type="date"
+							:min="form.startDate || null"
+							:disabled="noEnd"
+							:aria-label="t('gestionprojets', 'Fin')">
+						<NcCheckboxRadioSwitch :checked.sync="noEnd">
+							{{ t('gestionprojets', 'Pas de date de fin (durée inconnue)') }}
+						</NcCheckboxRadioSwitch>
+					</div>
 					<label v-if="!isMilestone" class="gp-field">
 						<span>{{ t('gestionprojets', 'Charge estimée (h)') }}</span>
 						<input v-model="form.estimatedHours" type="number" min="0" step="0.5">
@@ -318,6 +325,7 @@ export default {
 			checklist: [],
 			newItem: '',
 			files: [],
+			noEnd: false,
 			dropOver: false,
 			dropDepth: 0,
 			equipments: [],
@@ -412,7 +420,7 @@ export default {
 					priority: this.priority.id,
 					parentId: this.parent?.id || null,
 					startDate: f.startDate || null,
-					endDate: this.isMilestone ? (f.startDate || null) : (f.endDate || null),
+					endDate: this.isMilestone ? (f.startDate || null) : (this.noEnd ? null : (f.endDate || null)),
 					estimatedHours: f.estimatedHours === '' || this.isMilestone ? null : Number(f.estimatedHours),
 					approver: f.approver || null,
 					color: f.color,

@@ -113,6 +113,11 @@
 							:disabled="!canEdit || isParent"
 							:class="{ 'gp-overdue': overdue }"
 							@change="save({ endDate: $event.target.value || null })">
+						<span v-if="!task.endDate && !isParent" class="gp-muted gp-small">{{ t('gestionprojets', 'Fin à définir : choisissez une date dès qu\'elle est connue') }}</span>
+						<a v-else-if="canEdit && !isParent"
+							href="#"
+							class="gp-small"
+							@click.prevent="save({ endDate: null })">{{ t('gestionprojets', 'Retirer la date de fin') }}</a>
 					</label>
 				</div>
 				<div v-if="!isParent" class="gp-form-row">
@@ -592,6 +597,8 @@ export default {
 			if (this.task.startDate && this.task.endDate) {
 				parts.push(formatDate(this.task.startDate) + ' → ' + formatDate(this.task.endDate)
 					+ ' (' + (diffDays(this.task.startDate, this.task.endDate) + 1) + ' j)')
+			} else if (this.task.startDate && this.task.type !== 'milestone') {
+				parts.push(this.t('gestionprojets', 'depuis le {d}, fin à définir', { d: formatDate(this.task.startDate) }))
 			}
 			return parts.join(' · ')
 		},
