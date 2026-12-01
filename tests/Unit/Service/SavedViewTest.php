@@ -17,10 +17,21 @@ class SavedViewTest extends TestCase {
 		$this->assertSame(['todo', '3'], $c['statuses']);
 		$this->assertSame(7, $c['assignee']);
 		$this->assertSame(4, $c['label']);
-		$this->assertTrue($c['hideDone']);
+		$this->assertSame('open', $c['completion']);
+		$this->assertArrayNotHasKey('hideDone', $c);
 		$this->assertFalse($c['mine']);
 		$this->assertSame('due', $c['groupBy']);
 		$this->assertArrayNotHasKey('script', $c);
+	}
+
+	public function testCompletionChoice(): void {
+		$this->assertSame('open', SavedViewService::config([])['completion']);
+		$this->assertSame('done', SavedViewService::config(['completion' => 'done'])['completion']);
+		$this->assertSame('all', SavedViewService::config(['completion' => 'all'])['completion']);
+		$this->assertSame('open', SavedViewService::config(['completion' => 'pirate'])['completion']);
+		// Vues enregistrées avant : « Masquer terminées » décochée = toutes les tâches
+		$this->assertSame('all', SavedViewService::config(['hideDone' => false])['completion']);
+		$this->assertSame('open', SavedViewService::config(['hideDone' => true])['completion']);
 	}
 
 	public function testUnknownGroupingIsIgnored(): void {

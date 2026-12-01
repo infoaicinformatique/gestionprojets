@@ -734,7 +734,7 @@ class Verifier:
         v = self.a.app('POST', '/projects/%d/views' % self.pid, {'name': '%s Vue' % self.tag, 'shared': True,
                                                                'config': {'statuses': ['in_progress'], 'groupBy': 'assignee', 'pirate': 1}})
         try:
-            assert v['config'] == {'search': '', 'statuses': ['in_progress'], 'assignee': None, 'label': None, 'hideDone': False,
+            assert v['config'] == {'search': '', 'statuses': ['in_progress'], 'assignee': None, 'label': None, 'completion': 'open',
                                    'mine': False, 'groupBy': 'assignee'}, 'configuration : %s' % v['config']
             assert any(x['id'] == v['id'] for x in self.b.app('GET', '/projects/%d/views' % self.pid)), 'vue partagée invisible du membre'
             st, _ = self.b.call('DELETE', APP + '/views/%d' % v['id'], raw=True, ok=None)

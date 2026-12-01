@@ -116,6 +116,69 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	if (dropErrors.length) failed++
 	console.log((dropErrors.length ? '✗ ' : '✓ ') + 'Glisser-déposer de fichiers sur une tâche' + (dropErrors.length ? ' — ' + dropErrors.join(' ; ') : ''))
 
+	// Sélecteur « Depuis Fichiers » : un bouton de validation doit permettre de joindre la sélection
+	errors = []
+	const pickName = 'selecteur-' + Date.now() + '.txt'
+	await page.evaluate(async (name) => {
+		await fetch(OC.linkToRemote('dav') + '/files/' + encodeURIComponent(OC.getCurrentUser().uid) + '/' + name, { method: 'PUT', headers: { requesttoken: OC.requestToken }, body: 'pièce à joindre' })
+	}, pickName)
+	const picked = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Sélecteur ' + Date.now() })
+	const pickedId = (picked.task || picked).id
+	try {
+		await page.goto(base + app + '/projects/' + projectId + '/tasks/' + pickedId)
+		await page.waitForSelector('.app-sidebar')
+		await page.click('.app-sidebar-tabs >> text=Fichiers')
+		await page.click('button:has-text("Depuis Fichiers")')
+		await page.waitForSelector('.file-picker', { timeout: 15000 })
+		await page.click('.file-picker tr:has-text("' + pickName.replace('.txt', '') + '")')
+		const confirm = page.locator('.file-picker button:has-text("Joindre à la tâche")')
+		if (!(await confirm.count())) errors.push('pas de bouton « Joindre à la tâche » dans le sélecteur')
+		else {
+			await confirm.click()
+			let ok = false
+			for (let i = 0; i < 20 && !ok; i++) {
+				await page.waitForTimeout(300)
+				ok = ((await call('GET', '/projects/' + projectId + '/attachments?taskId=' + pickedId)) || []).some((a) => a.fileName === pickName)
+			}
+			if (!ok) errors.push('fichier choisi non joint à la tâche')
+		}
+	} finally {
+		await call('DELETE', '/tasks/' + pickedId)
+	}
+	// Le sélecteur de Nextcloud demande un aperçu pour chaque élément (dossiers compris) : ses 404 ne viennent pas de l'application
+	const pickErrors = [...new Set(errors.filter((e) => !/\/core\/preview\?/.test(e)))]
+	if (pickErrors.length) failed++
+	console.log((pickErrors.length ? '✗ ' : '✓ ') + 'Joindre un fichier « Depuis Fichiers »' + (pickErrors.length ? ' — ' + pickErrors.join(' ; ') : ''))
+
+	// Liste : non terminées par défaut, puis « Terminées » et « Toutes » avec le menu déroulant
+	errors = []
+	const stamp = Date.now()
+	const openT = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Encours ' + stamp })
+	const doneT = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Finie ' + stamp })
+	const ids = [(openT.task || openT).id, (doneT.task || doneT).id]
+	await call('PUT', '/tasks/' + ids[1], { status: 'done' })
+	const visible = async () => page.evaluate((stamp) => [...document.querySelectorAll('tr.gp-filedrop')].map((r) => r.textContent).filter((x) => x.includes(String(stamp))).map((x) => (x.includes('Encours') ? 'open' : 'done')).sort().join(','), stamp)
+	const choose = async (label) => {
+		await page.click('.gp-filters__completion')
+		await page.locator('.vs__dropdown-option').filter({ hasText: new RegExp('^\\s*' + label) }).first().click()
+		await page.waitForTimeout(500)
+	}
+	try {
+		await page.goto(base + app + '/projects/' + projectId + '/list')
+		await page.waitForSelector('tr.gp-filedrop')
+		await page.waitForTimeout(800)
+		if ((await visible()) !== 'open') errors.push('par défaut : ' + (await visible() || 'rien'))
+		await choose('Terminées')
+		if ((await visible()) !== 'done') errors.push('« Terminées » : ' + (await visible() || 'rien'))
+		await choose('Toutes les tâches')
+		if ((await visible()) !== 'done,open') errors.push('« Toutes » : ' + (await visible() || 'rien'))
+	} finally {
+		for (const id of ids) await call('DELETE', '/tasks/' + id)
+	}
+	const listErrors = [...new Set(errors)]
+	if (listErrors.length) failed++
+	console.log((listErrors.length ? '✗ ' : '✓ ') + 'Liste : non terminées par défaut, terminées, toutes' + (listErrors.length ? ' — ' + listErrors.join(' ; ') : ''))
+
 	// Tâche sans date de fin : créée telle quelle, barre ouverte dans le Gantt, « À définir » dans la liste
 	errors = []
 	const open = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Sans fin ' + Date.now(), startDate: new Date().toISOString().slice(0, 10), endDate: null })

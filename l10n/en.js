@@ -1874,6 +1874,12 @@ OC.L10N.register(
      "depuis le {d}, fin à définir": "since {d}, end to be set",
      "fin à définir (tirez la poignée pour la fixer)": "end to be set (drag the handle to set it)",
      "À définir": "To be set",
-     "à définir": "to be set"
+     "à définir": "to be set",
+     "Joindre à la tâche": "Attach to the task",
+     "Joindre au projet": "Attach to the project",
+     "Tâches affichées": "Tasks shown",
+     "Non terminées ({n})": "Not done ({n})",
+     "Terminées ({n})": "Done ({n})",
+     "Toutes les tâches ({n})": "All tasks ({n})"
     },
 "nplurals=2; plural=(n != 1);");

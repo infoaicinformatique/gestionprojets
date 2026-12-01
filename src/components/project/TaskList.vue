@@ -254,7 +254,7 @@ import ViewMenu from './ViewMenu.vue'
 import TimerButton from '../TimerButton.vue'
 import { GROUP_OPTIONS, groupRows } from '../../utils/grouping.js'
 
-import TaskFilters, { emptyFilters, matchTask, isFiltering } from './TaskFilters.vue'
+import TaskFilters, { emptyFilters, matchTask, isFiltering, matchCompletion, normalizeFilters } from './TaskFilters.vue'
 import TaskFormModal from '../TaskFormModal.vue'
 import StatusBadge from '../StatusBadge.vue'
 import ProgressBar from '../ProgressBar.vue'
@@ -334,8 +334,25 @@ export default {
 			if (filtering) {
 				return this.allRows.filter((r) => matchTask(r.task, this.filters))
 			}
+			// Arborescence : tâches correspondant au choix « non terminées / terminées / toutes », avec leurs phases parentes
+			const completion = this.filters.completion || 'open'
+			const keep = new Set()
+			if (completion !== 'all') {
+				for (const r of this.allRows) {
+					if (r.hasChildren || !matchCompletion(r.task, completion)) continue
+					let t = r.task
+					while (t && !keep.has(t.id)) {
+						keep.add(t.id)
+						t = t.parentId ? getters.taskById(t.parentId) : null
+					}
+				}
+			}
 			const hidden = new Set()
 			return this.allRows.filter((r) => {
+				if (completion !== 'all' && !keep.has(r.task.id)) {
+					hidden.add(r.task.id)
+					return false
+				}
 				if (r.task.parentId && (hidden.has(r.task.parentId) || this.collapsed.includes(r.task.parentId))) {
 					hidden.add(r.task.id)
 					return false
@@ -363,8 +380,8 @@ export default {
 			else this.collapsedGroups.push(key)
 		},
 		applyView(v) {
-			const { groupBy, ...filters } = { ...emptyFilters(), ...(v.config || {}) }
-			this.filters = { ...emptyFilters(), ...filters }
+			const { groupBy, ...filters } = { ...(v.config || {}) }
+			this.filters = normalizeFilters(filters)
 			this.groupBy = groupBy || ''
 			this.currentView = v
 			this.collapsedGroups = []

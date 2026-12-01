@@ -35,6 +35,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Export CSV
 
 ### Liste des tâches : actions groupées, regroupement et vues
+- Par défaut, seules les tâches **non terminées** sont affichées ; le menu « Non terminées / Terminées / Toutes les
+  tâches » (avec leur nombre) permet de voir les autres, en gardant l'arborescence des phases
 - **Actions groupées** : cochez des tâches (Maj+clic pour une plage, case d'en-tête pour tout) ; la barre d'actions
   change d'un coup le statut, la priorité, les personnes (ajouter, retirer, remplacer), les étiquettes, décale les
   dates de N jours, déplace sous une phase ou supprime. Chaque tâche suit les mêmes règles qu'une modification à
