@@ -16,6 +16,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 ## Fonctionnalités
 
 ### Projets et équipe
+- **Modules à la carte** : chaque projet choisit les onglets affichés dans sa barre de menu (Gantt, Finances,
+  Réunion, Risques…), à la création ou plus tard ; présélection « Essentiel », données conservées
 - Projets avec code, couleur, statut (planifié, actif, en pause, terminé, annulé), dates, budget
 - Membres **utilisateurs ou groupes** Nextcloud (LDAP/AD compris) avec rôles :
   - **Gestionnaire** : gère le projet, l'équipe, les étiquettes, peut tout modifier

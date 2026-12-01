@@ -348,6 +348,15 @@
 					<component :is="tab.icon" :size="18" />
 					<span>{{ tab.label }}</span>
 				</router-link>
+				<button v-if="canManage"
+					type="button"
+					class="gp-tab gp-tab--modules"
+					:title="t('gestionprojets', 'Choisir les modules affichés')"
+					:aria-label="t('gestionprojets', 'Choisir les modules affichés')"
+					@click="openModules">
+					<ViewGridPlusIcon :size="18" />
+					<span v-if="(project.hiddenModules || []).length">{{ n('gestionprojets', '{n} masqué', '{n} masqués', project.hiddenModules.length, { n: project.hiddenModules.length }) }}</span>
+				</button>
 			</nav>
 
 			<div class="gp-project__body">
@@ -406,11 +415,28 @@
 		</NcDialog>
 		<DeckImportModal v-if="showDeckImport" :project-id="project.id" @close="showDeckImport = false" @done="onDeckImported" />
 		<ProjectFormModal v-if="showEdit" :project="project" @close="showEdit = false" @saved="showEdit = false" />
+		<NcModal v-if="modulesDraft" size="normal" :name="t('gestionprojets', 'Modules affichés')" @close="modulesDraft = null">
+			<div class="gp-modal">
+				<h2>{{ t('gestionprojets', 'Modules affichés dans le menu') }}</h2>
+				<p class="gp-muted">
+					{{ t('gestionprojets', 'Masquez les modules dont l\'équipe ne se sert pas. Leurs données sont conservées et ils peuvent être réaffichés à tout moment.') }}
+				</p>
+				<ModulePicker v-model="modulesDraft" />
+				<div class="gp-modal__actions">
+					<NcButton @click="modulesDraft = null">
+						{{ t('gestionprojets', 'Annuler') }}
+					</NcButton>
+					<NcButton type="primary" @click="saveModules">
+						{{ t('gestionprojets', 'Enregistrer') }}
+					</NcButton>
+				</div>
+			</div>
+		</NcModal>
 	</div>
 </template>
 
 <script>
-import { NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcModal, NcSelect } from '@nextcloud/vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
@@ -454,6 +480,9 @@ import NoteMultipleIcon from 'vue-material-design-icons/NoteMultiple.vue'
 
 import StatusBadge from '../components/StatusBadge.vue'
 import ProjectFormModal from '../components/ProjectFormModal.vue'
+import ModulePicker from '../components/ModulePicker.vue'
+import ViewGridPlusIcon from 'vue-material-design-icons/ViewGridPlus.vue'
+import { isHidden } from '../utils/modules.js'
 import DeckImportModal from '../components/DeckImportModal.vue'
 import ReportModal from '../components/ReportModal.vue'
 import EmailIcon from 'vue-material-design-icons/Email.vue'
@@ -510,7 +539,7 @@ export default {
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, ShieldAlertIcon, FileImportIcon, FileExportIcon, MicrosoftExcelIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
-		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon,
+		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon, ModulePicker, ViewGridPlusIcon, NcModal,
 	},
 	props: {
 		id: { type: Number, required: true },
@@ -518,14 +547,15 @@ export default {
 		taskId: { type: Number, default: null },
 	},
 	data() {
-		return { store, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false, photosSyncing: false, cospendSyncing: false, showCospendPicker: false, cospendProjects: [], cospendLoading: false, pickedCospend: null }
+		return { store, modulesDraft: null, error: null, showEdit: false, showDeckImport: false, deckSyncing: false, showCollectivePicker: false, collectives: [], pickedCollective: null, showFormPicker: false, forms: [], formsLoading: false, pickedForm: null, tableSyncing: false, showReport: false, photosSyncing: false, cospendSyncing: false, showCospendPicker: false, cospendProjects: [], cospendLoading: false, pickedCospend: null }
 	},
 	computed: {
 		project() {
 			return store.project && store.project.id === this.id ? store.project : null
 		},
 		currentView() {
-			return VIEWS[this.view] ? this.view : 'overview'
+			// Module masqué (lien ou favori ancien) : retour à la synthèse
+			return VIEWS[this.view] && !isHidden(this.project, this.view) ? this.view : 'overview'
 		},
 		viewComponent() {
 			return VIEWS[this.currentView]
@@ -586,7 +616,7 @@ export default {
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
 				this.canEdit && { id: 'automations', label: this.t('gestionprojets', 'Automatisations'), icon: RobotIcon },
-			].filter(Boolean)
+			].filter((tab) => tab && !isHidden(this.project, tab.id))
 		},
 	},
 	watch: {
@@ -619,6 +649,20 @@ export default {
 		},
 	},
 	methods: {
+		openModules() {
+			this.modulesDraft = [...(this.project.hiddenModules || [])]
+		},
+		async saveModules() {
+			try {
+				await actions.updateProject({ hiddenModules: this.modulesDraft })
+				this.modulesDraft = null
+				if (isHidden(this.project, this.view)) {
+					this.$router.replace({ name: 'project', params: { id: this.project.id, view: 'overview' } })
+				}
+			} catch (e) {
+				// message déjà affiché
+			}
+		},
 		formatDate,
 		async load() {
 			this.error = null

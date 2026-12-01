@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.45.0 — 2026-12-01
+
+- **Modules du projet à la carte** : à la création du projet (ou plus tard, bouton à droite des onglets ou
+  « Modifier le projet »), choix des modules affichés dans la barre de menu (Gantt, Finances, Réunion, Risques…) ;
+  présélection « Essentiel » ; un module masqué garde ses données et peut être réaffiché à tout moment.
+- **Commentaires en premier** : le panneau d'une tâche s'ouvre sur l'onglet « Commentaires », placé avant
+  « Détails » ; sur le mobile, les commentaires passent avant les détails de la tâche.
+
 ## 1.44.2 — 2026-12-01
 
 - **Liste des tâches : non terminées par défaut**, avec un menu « Non terminées / Terminées / Toutes les tâches »

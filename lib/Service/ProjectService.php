@@ -31,6 +31,9 @@ use Psr\Log\LoggerInterface;
 
 class ProjectService {
 	public const STATUSES = ['planned', 'active', 'on_hold', 'completed', 'cancelled'];
+	/** Modules (onglets) qu'un projet peut masquer ; la synthèse et la liste des tâches restent toujours visibles */
+	public const MODULES = ['meeting', 'kanban', 'gantt', 'calendar', 'risks', 'equipment', 'files', 'notes', 'links',
+		'activity', 'time', 'finance', 'workload', 'members', 'automations'];
 
 	public function __construct(
 		private ProjectMapper $projectMapper,
@@ -281,6 +284,15 @@ class ProjectService {
 			if ($v !== $project->getBudget()) {
 				$project->setBudget($v);
 				$changes[] = 'budget';
+			}
+		}
+		if (array_key_exists('hiddenModules', $input)) {
+			$hidden = array_values(array_unique(array_intersect(array_map('strval', (array)$input['hiddenModules']), self::MODULES)));
+			sort($hidden);
+			$v = $hidden !== [] ? (string)json_encode($hidden) : null;
+			if ($v !== $project->getHiddenModules()) {
+				$project->setHiddenModules($v);
+				$changes[] = 'modules';
 			}
 		}
 		if (!$creating && array_key_exists('archived', $input) && (bool)$input['archived'] !== (bool)$project->getArchived()) {
@@ -893,6 +905,7 @@ class ProjectService {
 			'budget' => $source->getBudget(),
 			'startDate' => $this->shift($source->getStartDate(), $shiftDays),
 			'endDate' => $this->shift($source->getEndDate(), $shiftDays),
+			'hiddenModules' => json_decode((string)$source->getHiddenModules(), true) ?: [],
 		]);
 		$cid = (int)$copy->getId();
 		$labelMap = [];

@@ -86,6 +86,27 @@
 				</div>
 			</div>
 
+			<!-- Commentaires -->
+			<div class="m-card">
+				<h3>💬 {{ t('gestionprojets', 'Commentaires') }}</h3>
+				<div v-if="!comments.length" class="m-small m-muted">
+					{{ t('gestionprojets', 'Aucun commentaire') }}
+				</div>
+				<div v-for="c in comments" :key="c.id" class="m-comment">
+					<img class="m-avatar" :src="avatar(c.actorId)" alt="">
+					<div class="m-comment__body">
+						<strong>{{ c.actorDisplayName }}</strong> <span class="m-small m-muted">{{ when(c) }}</span>
+						<div>{{ c.message }}</div>
+					</div>
+				</div>
+				<div class="m-inline" style="margin-top: 10px">
+					<textarea v-model="newComment" rows="2" :placeholder="t('gestionprojets', 'Écrire un commentaire…')" />
+					<button class="m-btn primary" :disabled="!newComment.trim()" @click="addComment">
+						<SendIcon :size="18" />
+					</button>
+				</div>
+			</div>
+
 			<!-- Détails -->
 			<div class="m-card">
 				<dl class="m-kv">
@@ -198,27 +219,6 @@
 				<p v-if="editable && !state.online" class="m-small m-muted">
 					{{ t('gestionprojets', 'L\'envoi de photos nécessite une connexion.') }}
 				</p>
-			</div>
-
-			<!-- Commentaires -->
-			<div class="m-card">
-				<h3>💬 {{ t('gestionprojets', 'Commentaires') }}</h3>
-				<div v-if="!comments.length" class="m-small m-muted">
-					{{ t('gestionprojets', 'Aucun commentaire') }}
-				</div>
-				<div v-for="c in comments" :key="c.id" class="m-comment">
-					<img class="m-avatar" :src="avatar(c.actorId)" alt="">
-					<div class="m-comment__body">
-						<strong>{{ c.actorDisplayName }}</strong> <span class="m-small m-muted">{{ when(c) }}</span>
-						<div>{{ c.message }}</div>
-					</div>
-				</div>
-				<div class="m-inline" style="margin-top: 10px">
-					<textarea v-model="newComment" rows="2" :placeholder="t('gestionprojets', 'Écrire un commentaire…')" />
-					<button class="m-btn primary" :disabled="!newComment.trim()" @click="addComment">
-						<SendIcon :size="18" />
-					</button>
-				</div>
 			</div>
 
 			<a class="m-btn wide" :href="desktopLink">{{ t('gestionprojets', 'Ouvrir dans la version complète') }}</a>
