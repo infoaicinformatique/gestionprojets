@@ -26,7 +26,7 @@
 		</template>
 
 		<!-- Détails -->
-		<NcAppSidebarTab id="details" :name="t('gestionprojets', 'Détails')" :order="1">
+		<NcAppSidebarTab id="details" :name="t('gestionprojets', 'Détails')" :order="2">
 			<template #icon>
 				<InformationOutlineIcon :size="20" />
 			</template>
@@ -326,7 +326,7 @@
 		</NcAppSidebarTab>
 
 		<!-- Checklist -->
-		<NcAppSidebarTab id="checklist" :name="t('gestionprojets', 'Checklist')" :order="2">
+		<NcAppSidebarTab id="checklist" :name="t('gestionprojets', 'Checklist')" :order="3">
 			<template #icon>
 				<CheckboxMarkedOutlineIcon :size="20" />
 			</template>
@@ -357,7 +357,7 @@
 		</NcAppSidebarTab>
 
 		<!-- Pièces jointes -->
-		<NcAppSidebarTab id="attachments" :name="t('gestionprojets', 'Fichiers')" :order="3">
+		<NcAppSidebarTab id="attachments" :name="t('gestionprojets', 'Fichiers')" :order="4">
 			<template #icon>
 				<PaperclipIcon :size="20" />
 			</template>
@@ -368,7 +368,7 @@
 		</NcAppSidebarTab>
 
 		<!-- Commentaires -->
-		<NcAppSidebarTab id="comments" :name="t('gestionprojets', 'Commentaires')" :order="4">
+		<NcAppSidebarTab id="comments" :name="t('gestionprojets', 'Commentaires')" :order="1">
 			<template #icon>
 				<CommentOutlineIcon :size="20" />
 			</template>
@@ -520,7 +520,8 @@ export default {
 		return {
 			store,
 			deciding: false,
-			activeTab: 'details',
+			// Les commentaires d'abord (premier onglet), puis les détails
+			activeTab: 'comments',
 			statuses: TASK_STATUSES,
 			priorities: PRIORITIES,
 			types: TASK_TYPES,
@@ -686,7 +687,7 @@ export default {
 		taskId: {
 			immediate: true,
 			handler() {
-				this.activeTab = 'details'
+				this.activeTab = 'comments'
 				this.editingDesc = false
 				this.progressDraft = null
 				this.loadDetail()

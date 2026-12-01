@@ -1879,7 +1879,35 @@
   "Tâches affichées": "Tasks shown",
   "Non terminées ({n})": "Not done ({n})",
   "Terminées ({n})": "Done ({n})",
-  "Toutes les tâches ({n})": "All tasks ({n})"
+  "Toutes les tâches ({n})": "All tasks ({n})",
+  "Budget, coûts, prévision": "Budget, costs, forecast",
+  "Choisir les modules affichés": "Choose the modules shown",
+  "Essentiel": "Essentials",
+  "Journal des modifications": "Change log",
+  "Masquez les modules dont l'équipe ne se sert pas. Leurs données sont conservées et ils peuvent être réaffichés à tout moment.": "Hide the modules the team does not use. Their data is kept and they can be shown again at any time.",
+  "Masquez les modules inutiles pour garder un menu simple. Vous pourrez les réafficher à tout moment ; leurs données sont conservées.": "Hide unneeded modules to keep the menu simple. You can show them again at any time; their data is kept.",
+  "Matériel, QR codes, maintenance": "Equipment, QR codes, maintenance",
+  "Membres et rôles": "Members and roles",
+  "Modules affichés": "Modules shown",
+  "Modules affichés dans le menu": "Modules shown in the menu",
+  "Modules affichés dans le menu du projet": "Modules shown in the project menu",
+  "Notes du projet": "Project notes",
+  "Pièces jointes du projet": "Project attachments",
+  "Plan de charge de l'équipe": "Team workload",
+  "Planning, dépendances, chemin critique": "Schedule, dependencies, critical path",
+  "Registre des risques": "Risk register",
+  "Revue d'équipe et compte rendu": "Team review and minutes",
+  "Règles « quand… alors… »": "“When… then…” rules",
+  "Signets et mots de passe": "Bookmarks and passwords",
+  "Synthèse et Tâches restent toujours affichées.": "Summary and Tasks are always shown.",
+  "Tableau par statut": "Board by status",
+  "Temps passé par tâche et par personne": "Time spent per task and per person",
+  "{n} sur {total}": "{n} of {total}",
+  "Échéances et réunions par mois": "Due dates and meetings by month",
+  "_{n} masqué_::_{n} masqués_": [
+   "{n} hidden",
+   "{n} hidden"
+  ]
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

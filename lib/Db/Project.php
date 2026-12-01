@@ -30,6 +30,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setBudgetAlerts(string|null $budgetAlerts)
  * @method float|null getBillingRate()
  * @method void setBillingRate(float|null $billingRate)
+ * @method string|null getHiddenModules()
+ * @method void setHiddenModules(string|null $hiddenModules)
  * @method string|null getOwnerId()
  * @method void setOwnerId(string|null $ownerId)
  * @method int|null getFolderId()
@@ -98,6 +100,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $budget = null;
 	protected $budgetAlerts = null;
 	protected $billingRate = null;
+	protected $hiddenModules = null;
 	protected $ownerId = null;
 	protected $folderId = null;
 	protected $folderOwner = null;
@@ -187,6 +190,7 @@ class Project extends Entity implements JsonSerializable {
 			'endDate' => $this->endDate,
 			'budget' => $this->budget,
 			'billingRate' => $this->billingRate,
+			'hiddenModules' => json_decode((string)$this->hiddenModules, true) ?: [],
 			'ownerId' => $this->ownerId,
 			'folderId' => $this->folderId,
 			'talkToken' => $this->talkToken,

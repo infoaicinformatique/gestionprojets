@@ -53,6 +53,16 @@
 					</NcColorPicker>
 				</div>
 			</div>
+			<details class="gp-field gp-project-modules" :open="!project">
+				<summary>
+					{{ t('gestionprojets', 'Modules affichés dans le menu du projet') }}
+					<span class="gp-muted gp-small">({{ t('gestionprojets', '{n} sur {total}', { n: totalModules - form.hiddenModules.length, total: totalModules }) }})</span>
+				</summary>
+				<p class="gp-muted gp-small">
+					{{ t('gestionprojets', 'Masquez les modules inutiles pour garder un menu simple. Vous pourrez les réafficher à tout moment ; leurs données sont conservées.') }}
+				</p>
+				<ModulePicker v-model="form.hiddenModules" />
+			</details>
 			<div class="gp-modal__actions">
 				<NcButton @click="$emit('close')">
 					{{ t('gestionprojets', 'Annuler') }}
@@ -69,12 +79,14 @@
 import { NcButton, NcColorPicker, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
 import PaletteIcon from 'vue-material-design-icons/Palette.vue'
 import TextEditor from './TextEditor.vue'
+import ModulePicker from './ModulePicker.vue'
+import { MODULES } from '../utils/modules.js'
 import { PROJECT_STATUSES, COLORS, projectStatusOf } from '../utils/constants.js'
 import { store, actions } from '../store/index.js'
 
 export default {
 	name: 'ProjectFormModal',
-	components: { NcButton, NcColorPicker, NcModal, NcSelect, NcTextField, PaletteIcon, TextEditor },
+	components: { NcButton, NcColorPicker, NcModal, NcSelect, NcTextField, PaletteIcon, TextEditor, ModulePicker },
 	props: {
 		project: { type: Object, default: null },
 	},
@@ -94,7 +106,9 @@ export default {
 				startDate: p.startDate || '',
 				endDate: p.endDate || '',
 				budget: p.budget ?? '',
+				hiddenModules: [...(p.hiddenModules || [])],
 			},
+			totalModules: MODULES.length,
 		}
 	},
 	computed: {
@@ -124,3 +138,11 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.gp-project-modules summary {
+	cursor: pointer;
+	font-weight: bold;
+	padding: 4px 0;
+}
+</style>

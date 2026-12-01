@@ -179,6 +179,28 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	if (listErrors.length) failed++
 	console.log((listErrors.length ? '✗ ' : '✓ ') + 'Liste : non terminées par défaut, terminées, toutes' + (listErrors.length ? ' — ' + listErrors.join(' ; ') : ''))
 
+	// Modules du projet : un module masqué disparaît du menu, son adresse ramène à la synthèse, puis il revient
+	errors = []
+	const before = await call('GET', '/projects/' + projectId)
+	try {
+		await call('PUT', '/projects/' + projectId, { hiddenModules: ['gantt', 'finance'] })
+		await page.goto(base + app + '/projects/' + projectId + '/gantt')
+		await page.waitForSelector('.gp-tabs')
+		await page.waitForTimeout(800)
+		const tabs = await page.locator('.gp-tabs .gp-tab').allTextContents()
+		if (tabs.some((x) => /Gantt|Finances/.test(x))) errors.push('modules masqués encore dans le menu')
+		if (!(await page.locator('.gp-tab--active', { hasText: 'Synthèse' }).count())) errors.push('adresse d\'un module masqué : pas de retour à la synthèse')
+		await call('PUT', '/projects/' + projectId, { hiddenModules: [] })
+		await page.reload()
+		await page.waitForSelector('.gp-tabs')
+		if (!(await page.locator('.gp-tabs .gp-tab', { hasText: 'Gantt' }).count())) errors.push('module réaffiché absent du menu')
+	} finally {
+		await call('PUT', '/projects/' + projectId, { hiddenModules: before.hiddenModules || [] })
+	}
+	const modErrors = [...new Set(errors)]
+	if (modErrors.length) failed++
+	console.log((modErrors.length ? '✗ ' : '✓ ') + 'Modules du projet masqués puis réaffichés' + (modErrors.length ? ' — ' + modErrors.join(' ; ') : ''))
+
 	// Tâche sans date de fin : créée telle quelle, barre ouverte dans le Gantt, « À définir » dans la liste
 	errors = []
 	const open = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Sans fin ' + Date.now(), startDate: new Date().toISOString().slice(0, 10), endDate: null })

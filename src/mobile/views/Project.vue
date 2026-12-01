@@ -48,10 +48,10 @@
 				<button :class="{ on: tab === 'tasks' }" @click="tab = 'tasks'">
 					{{ t('gestionprojets', 'Tâches') }}
 				</button>
-				<button :class="{ on: tab === 'equipments' }" @click="openEquipments">
+				<button v-if="!(project.hiddenModules || []).includes('equipment')" :class="{ on: tab === 'equipments' }" @click="openEquipments">
 					{{ t('gestionprojets', 'Équipements') }}
 				</button>
-				<button :class="{ on: tab === 'activity' }" @click="openActivity">
+				<button v-if="!(project.hiddenModules || []).includes('activity')" :class="{ on: tab === 'activity' }" @click="openActivity">
 					{{ t('gestionprojets', 'Activité') }}
 				</button>
 			</div>
