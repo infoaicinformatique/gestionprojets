@@ -448,6 +448,8 @@ OC.L10N.register(
      "Déplacer sous une phase": "Déplacer sous une phase",
      "Déplacer…": "Déplacer…",
      "Déplier/replier": "Déplier/replier",
+     "Déposez les fichiers pour les joindre à la nouvelle tâche": "Déposez les fichiers pour les joindre à la nouvelle tâche",
+     "Déposez les fichiers pour les joindre à la tâche": "Déposez les fichiers pour les joindre à la tâche",
      "Désactiver": "Désactiver",
      "Désarchiver": "Désarchiver",
      "Désignation": "Désignation",
@@ -492,6 +494,7 @@ OC.L10N.register(
      "Enregistré": "Enregistré",
      "Enregistrée dans Cospend et rattachée à la tâche « {title} ».": "Enregistrée dans Cospend et rattachée à la tâche « {title} ».",
      "Enregistrée dans le projet Cospend « {name} ».": "Enregistrée dans le projet Cospend « {name} ».",
+     "Envoi impossible": "Envoi impossible",
      "Envoi impossible : vérifiez la configuration du serveur de messagerie de Nextcloud": "Envoi impossible : vérifiez la configuration du serveur de messagerie de Nextcloud",
      "Envoi impossible : vérifiez votre adresse e-mail ou la configuration du serveur de messagerie.": "Envoi impossible : vérifiez votre adresse e-mail ou la configuration du serveur de messagerie.",
      "Envoi…": "Envoi…",
@@ -1452,6 +1455,10 @@ OC.L10N.register(
       "Dossier de signets créé et partagé ({n} partage)",
       "Dossier de signets créé et partagé ({n} partages)"
      ],
+     "_Envoi de {n} fichier sur « {task} »…_::_Envoi de {n} fichiers sur « {task} »…_": [
+      "Envoi de {n} fichier sur « {task} »…",
+      "Envoi de {n} fichiers sur « {task} »…"
+     ],
      "_Envoyer à {n} destinataire_::_Envoyer à {n} destinataires_": [
       "Envoyer à {n} destinataire",
       "Envoyer à {n} destinataires"
@@ -1563,6 +1570,10 @@ OC.L10N.register(
      "_{n} fichier ajouté_::_{n} fichiers ajoutés_": [
       "{n} fichier ajouté",
       "{n} fichiers ajoutés"
+     ],
+     "_{n} fichier joint à « {task} »_::_{n} fichiers joints à « {task} »_": [
+      "{n} fichier joint à « {task} »",
+      "{n} fichiers joints à « {task} »"
      ],
      "_{n} flux de veille. Suivez-le dans votre application News pour lire les articles ici._::_{n} flux de veille. Suivez-les dans votre application News pour lire les articles ici._": [
       "{n} flux de veille. Suivez-le dans votre application News pour lire les articles ici.",
@@ -1700,6 +1711,7 @@ OC.L10N.register(
      "mois": "mois",
      "météo de la semaine {w}": "météo de la semaine {w}",
      "nouv.": "nouv.",
+     "ou glissez-les n'importe où dans cette fenêtre": "ou glissez-les n'importe où dans cette fenêtre",
      "par {name}": "par {name}",
      "par {name}, {when}": "par {name}, {when}",
      "partie prenante": "partie prenante",

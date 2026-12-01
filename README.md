@@ -258,6 +258,9 @@ Onglet *Finances* du projet :
 - Calcul du **coût** (temps × taux horaire) comparé au budget, indicateur de santé du projet
 
 ### Pièces jointes
+- **Glisser-déposer** de fichiers depuis l'ordinateur directement sur une tâche : sa ligne dans la liste, sa carte
+  Kanban, sa ligne du Gantt, « Mes tâches » ou son panneau (sans ouvrir l'onglet « Fichiers »), et dans la fenêtre
+  « Nouvelle tâche »
 - Un **dossier de projet** est créé dans Nextcloud Files (`Projets/<nom du projet>`) et **partagé
   automatiquement** avec les membres (lecture seule pour les lecteurs)
 - Téléversement (glisser-déposer, multi-fichiers) rangé dans un sous-dossier par tâche

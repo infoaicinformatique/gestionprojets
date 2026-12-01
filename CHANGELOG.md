@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.44.1 — 2026-12-01
+
+- **Glisser-déposer de fichiers directement sur une tâche** : depuis l'ordinateur, sur sa ligne dans la liste, sa
+  carte Kanban, sa ligne du Gantt, « Mes tâches » ou n'importe où dans son panneau, sans ouvrir l'onglet
+  « Fichiers » ; dans la fenêtre « Nouvelle tâche », les fichiers déposés sont joints à la création.
+
 ## 1.44.0 — 2026-11-30
 
 - **Rapport d'intervention signé sur le téléphone** : travaux réalisés, pièces, durée, photos avant / après,

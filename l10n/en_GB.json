@@ -1852,6 +1852,18 @@
   "_La tâche {task} ({project}) est repoussée de %n jour_::_La tâche {task} ({project}) est repoussée de %n jours_": [
    "Task {task} ({project}) is postponed by %n day",
    "Task {task} ({project}) is postponed by %n days"
+  ],
+  "Déposez les fichiers pour les joindre à la nouvelle tâche": "Drop the files to attach them to the new task",
+  "Déposez les fichiers pour les joindre à la tâche": "Drop the files to attach them to the task",
+  "Envoi impossible": "Upload failed",
+  "ou glissez-les n'importe où dans cette fenêtre": "or drag them anywhere in this window",
+  "_Envoi de {n} fichier sur « {task} »…_::_Envoi de {n} fichiers sur « {task} »…_": [
+   "Uploading {n} file to “{task}”…",
+   "Uploading {n} files to “{task}”…"
+  ],
+  "_{n} fichier joint à « {task} »_::_{n} fichiers joints à « {task} »_": [
+   "{n} file attached to “{task}”",
+   "{n} files attached to “{task}”"
   ]
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
