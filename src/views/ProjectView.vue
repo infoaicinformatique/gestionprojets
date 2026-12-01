@@ -488,6 +488,7 @@ import ReportModal from '../components/ReportModal.vue'
 import EmailIcon from 'vue-material-design-icons/Email.vue'
 import AppsIcon from 'vue-material-design-icons/Apps.vue'
 import ImageAlbumIcon from 'vue-material-design-icons/ImageAlbum.vue'
+import TimerAlertIcon from 'vue-material-design-icons/TimerAlertOutline.vue'
 import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
 import LinkBoxVariantIcon from 'vue-material-design-icons/LinkBoxVariant.vue'
 import MapIcon from 'vue-material-design-icons/Map.vue'
@@ -532,6 +533,7 @@ const VIEWS = {
 	equipment: () => import('../components/project/EquipmentRegistry.vue'),
 	automations: () => import('../components/project/AutomationRules.vue'),
 	finance: () => import('../components/project/ProjectFinance.vue'),
+	sla: () => import('../components/project/ProjectSla.vue'),
 }
 
 export default {
@@ -539,7 +541,7 @@ export default {
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, ShieldAlertIcon, FileImportIcon, FileExportIcon, MicrosoftExcelIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
-		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon, ModulePicker, ViewGridPlusIcon, NcModal,
+		TimerAlertIcon, FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon, ModulePicker, ViewGridPlusIcon, NcModal,
 	},
 	props: {
 		id: { type: Number, required: true },
@@ -613,6 +615,7 @@ export default {
 				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
 				{ id: 'finance', label: this.t('gestionprojets', 'Finances'), icon: CashMultipleIcon },
+				{ id: 'sla', label: this.t('gestionprojets', 'Délais (SLA)'), icon: TimerAlertIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
 				this.canEdit && { id: 'automations', label: this.t('gestionprojets', 'Automatisations'), icon: RobotIcon },

@@ -33,7 +33,7 @@ class ProjectService {
 	public const STATUSES = ['planned', 'active', 'on_hold', 'completed', 'cancelled'];
 	/** Modules (onglets) qu'un projet peut masquer ; la synthèse et la liste des tâches restent toujours visibles */
 	public const MODULES = ['meeting', 'kanban', 'gantt', 'calendar', 'risks', 'equipment', 'files', 'notes', 'links',
-		'activity', 'time', 'finance', 'workload', 'members', 'automations'];
+		'activity', 'time', 'finance', 'workload', 'members', 'automations', 'sla', 'portal'];
 
 	public function __construct(
 		private ProjectMapper $projectMapper,

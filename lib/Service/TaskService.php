@@ -330,6 +330,9 @@ class TaskService {
 		if ($changes !== []) {
 			$this->events->log($project, $task, $userId, 'task_updated', ['fields' => $changes], !($changes === ['progress']));
 		}
+		if (in_array('priority', $changes, true) && $task->getSlaContractId()) {
+			\OCP\Server::get(ContractService::class)->priorityChanged($this->taskMapper->find((int)$task->getId()));
+		}
 		// Règles d'automatisation
 		$rules = \OCP\Server::get(RuleService::class);
 		if ($task->getStatus() !== $before['status']) {

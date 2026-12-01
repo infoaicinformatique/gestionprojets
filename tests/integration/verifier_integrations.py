@@ -1068,6 +1068,64 @@ class Verifier:
         finally:
             self.a.app('PUT', '/stock/%d' % item['id'], {'active': False}, ok=None)
 
+    def run_job(self, occ, name):
+        """Exécute tout de suite une tâche de fond de l'application (OCA\\GestionProjets\\BackgroundJob\\<name>)."""
+        jobs = subprocess.run(occ + ['background-job:list', '--class', 'OCA\\GestionProjets\\BackgroundJob\\' + name], capture_output=True, text=True).stdout
+        job = re.search(r'\|\s*(\d+)\s*\|\s*OCA.{1,2}GestionProjets.{1,2}BackgroundJob.{1,2}' + name, jobs)
+        assert job, 'tâche de fond %s introuvable' % name
+        subprocess.run(occ + ['background-job:execute', job.group(1), '--force-execute'], capture_output=True, text=True)
+
+    def c_sla(self):
+        occ = shlex.split(self.args.occ) if self.args.occ else None
+        saved = subprocess.run(occ + ['config:app:get', 'gestionprojets', 'settings'], capture_output=True, text=True).stdout.strip() if occ else None
+        if occ:
+            conf = json.loads(saved) if saved else {}
+            conf['working_days'] = [0, 1, 2, 3, 4, 5, 6]
+            subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', json.dumps(conf)], capture_output=True, check=True)
+        delays = {'3': {'response': 0.005, 'resolution': 2}, '2': {'response': 2, 'resolution': 8}, '1': {'response': 4, 'resolution': 16}, '0': {'response': 8, 'resolution': 40}}
+        st, _ = self.b.call('POST', APP + '/projects/%d/contracts' % self.pid, {'name': 'x'}, raw=True, ok=None)
+        assert st == 403, 'contrat créé par un simple membre (HTTP %s)' % st
+        c = self.a.app('POST', '/projects/%d/contracts' % self.pid, {'name': '%s Contrat' % self.tag, 'clientName': 'Client SLA',
+                                                                     'hoursStart': 0, 'hoursEnd': 24, 'allTasks': True, 'delays': delays})
+        try:
+            t = self.new_task('Panne urgente', priority=3)
+            self.cleanup.append(('task', t['id']))
+            t = self.get_task(t['id'])
+            assert t['slaContractId'] == c['id'] and t['slaResponseDue'] and t['slaResolutionDue'] > t['slaResponseDue'], 'échéances absentes : %s' % t
+            t2 = self.new_task('Demande normale', priority=1)
+            self.cleanup.append(('task', t2['id']))
+            self.b.app('POST', '/tasks/%d/comments' % t2['id'], {'message': 'Je regarde'})
+            t2 = self.get_task(t2['id'])
+            assert t2['slaRespondedAt'], 'premier commentaire de l\'équipe non compté comme prise en charge'
+            self.a.app('PUT', '/tasks/%d' % t2['id'], {'priority': 0})
+            t2b = self.get_task(t2['id'])
+            assert t2b['slaResolutionDue'] > t2['slaResolutionDue'], 'échéance non recalculée au changement de priorité'
+            breach = ''
+            if occ:
+                time.sleep(max(0, t['slaResponseDue'] - time.time()) + 2)
+                self.run_job(occ, 'SlaJob')
+                notes = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                           if n.get('object_type') == 'task' and str(n.get('object_id')) == str(t['id']) and 'dépassé' in n.get('subject', '')])
+                assert notes, 'pas d\'alerte de dépassement'
+                breach = ', alerte de dépassement'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+            t = self.get_task(t['id'])
+            assert t['slaResolvedAt'] and t['slaRespondedAt'], 'résolution non enregistrée'
+            rep = self.a.app('GET', '/projects/%d/contracts/compliance' % self.pid)
+            row = next((r for r in rep['tasks'] if r['id'] == t['id']), None)
+            assert row and row['resolution']['state'] == 'met', 'tableau mensuel : %s' % row
+            if occ:
+                assert row['response']['state'] == 'missed', 'prise en charge tardive non comptée : %s' % row['response']
+            assert rep['summary']['total'] >= 2, 'synthèse : %s' % rep['summary']
+            st, csv = self.a.call('GET', APP + '/projects/%d/contracts/export' % self.pid, raw=True)
+            assert 'Panne urgente' in csv, 'export CSV incomplet'
+            return 'échéances en heures ouvrées, prise en charge au premier commentaire, recalcul à la priorité%s, résolution, tableau mensuel %s %% / %s %%, CSV' % (
+                breach, rep['summary']['responseRate'], rep['summary']['resolutionRate'])
+        finally:
+            self.a.app('DELETE', '/projects/%d/contracts/%d' % (self.pid, c['id']), ok=None)
+            if occ and saved:
+                subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1252,6 +1310,7 @@ class Verifier:
             ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
             ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
             ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
+            ('Contrats et délais (SLA)', 'Échéances ouvrées, prise en charge, alertes, tableau mensuel', self.c_sla),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]

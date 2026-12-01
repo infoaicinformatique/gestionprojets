@@ -198,6 +198,12 @@ return [
 		// Suivi financier
 		['name' => 'finance#show', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'GET'],
 		['name' => 'finance#update', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'PUT'],
+		['name' => 'contract#index', 'url' => '/api/v1/projects/{id}/contracts', 'verb' => 'GET'],
+		['name' => 'contract#create', 'url' => '/api/v1/projects/{id}/contracts', 'verb' => 'POST'],
+		['name' => 'contract#compliance', 'url' => '/api/v1/projects/{id}/contracts/compliance', 'verb' => 'GET'],
+		['name' => 'contract#export', 'url' => '/api/v1/projects/{id}/contracts/export', 'verb' => 'GET'],
+		['name' => 'contract#update', 'url' => '/api/v1/projects/{id}/contracts/{contractId}', 'verb' => 'PUT', 'requirements' => ['contractId' => '\d+']],
+		['name' => 'contract#destroy', 'url' => '/api/v1/projects/{id}/contracts/{contractId}', 'verb' => 'DELETE', 'requirements' => ['contractId' => '\d+']],
 		// Feuilles de temps hebdomadaires
 		['name' => 'timesheet#week', 'url' => '/api/v1/timesheets/week', 'verb' => 'GET'],
 		['name' => 'timesheet#history', 'url' => '/api/v1/timesheets/history', 'verb' => 'GET'],

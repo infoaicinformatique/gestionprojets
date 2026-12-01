@@ -121,6 +121,17 @@ class Notifier implements INotifier {
 				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
 				unset($params['user']);
 				break;
+			case 'sla_warning':
+			case 'sla_breach':
+				$kind = ($p['kind'] ?? '') === 'response' ? $l->t('prise en charge') : $l->t('résolution');
+				$subject = $notification->getSubject() === 'sla_warning'
+					? $l->t('Délai de %1$s bientôt atteint pour {task} ({project}) : %2$s', [$kind, (string)($p['due'] ?? '')])
+					: $l->t('Délai de %1$s dépassé pour {task} ({project}) (échéance %2$s)', [$kind, (string)($p['due'] ?? '')]);
+				if (!empty($p['contract'])) {
+					$notification->setParsedMessage($l->t('Contrat : %s', [(string)$p['contract']]));
+				}
+				unset($params['user']);
+				break;
 			case 'xdep_shifted':
 				$subject = $l->n('La tâche {task} ({project}) est repoussée de %n jour', 'La tâche {task} ({project}) est repoussée de %n jours', (int)($p['days'] ?? 0));
 				$notification->setParsedMessage($l->t('Elle attend « %1$s » du projet %2$s, qui a été décalée.', [(string)($p['byTask'] ?? ''), (string)($p['byProject'] ?? '')]));

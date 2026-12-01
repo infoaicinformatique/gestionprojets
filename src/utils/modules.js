@@ -17,6 +17,7 @@ export const MODULES = [
 	{ id: 'activity', label: t('gestionprojets', 'Historique'), hint: t('gestionprojets', 'Journal des modifications') },
 	{ id: 'time', label: t('gestionprojets', 'Temps'), hint: t('gestionprojets', 'Temps passé par tâche et par personne') },
 	{ id: 'finance', label: t('gestionprojets', 'Finances'), hint: t('gestionprojets', 'Budget, coûts, prévision') },
+	{ id: 'sla', label: t('gestionprojets', 'Délais (SLA)'), hint: t('gestionprojets', 'Contrats de maintenance, délais garantis') },
 	{ id: 'workload', label: t('gestionprojets', 'Charge'), hint: t('gestionprojets', 'Plan de charge de l\'équipe') },
 	{ id: 'members', label: t('gestionprojets', 'Équipe'), hint: t('gestionprojets', 'Membres et rôles') },
 	{ id: 'automations', label: t('gestionprojets', 'Automatisations'), hint: t('gestionprojets', 'Règles « quand… alors… »') },

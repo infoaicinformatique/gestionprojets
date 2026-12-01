@@ -69,6 +69,7 @@ class CommentService {
 		$this->events->log($project, $task, $userId, 'comment_added', [
 			'excerpt' => mb_substr($message, 0, 140),
 		]);
+		\OCP\Server::get(ContractService::class)->onComment($task, $project, $userId);
 		// Notification des personnes affectées à la tâche
 		$userIds = [];
 		$resIds = array_map(static fn ($a) => (int)$a->getResourceId(), $this->assignmentMapper->findBy('task_id', $taskId));
