@@ -74,6 +74,10 @@
 						:input-label="t('gestionprojets', 'Priorité')"
 						@input="save({ priority: $event.id })" />
 				</div>
+				<label v-if="canEdit && task.type !== 'milestone'" class="gp-client-approval">
+					<input type="checkbox" :checked="task.clientApproval" @change="save({ clientApproval: $event.target.checked })">
+					{{ t('gestionprojets', 'Validation par le client (portail) : le client valide ou refuse quand la tâche est « En revue »') }}
+				</label>
 				<div v-if="task.slaContractId || task.requesterEmail" class="gp-sla-box">
 					<div v-if="task.requesterEmail || task.requesterName" class="gp-small">
 						{{ t('gestionprojets', 'Demandeur : {n}', { n: [task.requesterName, task.requesterEmail && '<' + task.requesterEmail + '>'].filter(Boolean).join(' ') }) }}
@@ -919,6 +923,13 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.gp-client-approval {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+	margin: 4px 0;
+	font-size: .92em;
+}
 .gp-sla-box {
 	margin: 4px 0 8px;
 	padding: 6px 8px;

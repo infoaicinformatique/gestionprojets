@@ -90,6 +90,25 @@ class Client:
         return '/files/%s%s' % (urllib.parse.quote(self.user), urllib.parse.quote(rel))
 
 
+class Anon(Client):
+    """Visiteur sans compte (portail client) : cookies de session et jeton CSRF de Nextcloud."""
+    def __init__(self, base):
+        import http.cookiejar
+        self.base = base.rstrip('/')
+        self.user, self.auth, self.token = None, None, None
+        self.ctx = ssl.create_default_context()
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=self.ctx),
+                                                  urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def call(self, method, path, body=None, headers=None, **kw):
+        h = dict(headers or {})
+        if method != 'GET':
+            if not self.token:
+                self.token = json.loads(Client.call(self, 'GET', '/index.php/csrftoken', raw=True)[1])['token']
+            h['requesttoken'] = self.token
+        return Client.call(self, method, path, body, headers=h, **kw)
+
+
 def make_png(w, h):
     """PNG uni (trait de signature factice) de w × h pixels."""
     import struct
@@ -1155,6 +1174,51 @@ class Verifier:
             if rule:
                 self.a.app('DELETE', '/projects/%d/rules/%d' % (self.pid, rule['id']), ok=None)
 
+    def c_portal(self):
+        link = self.a.app('POST', '/projects/%d/portal/links' % self.pid, {'label': '%s Client' % self.tag, 'options': {'tasks': True}})
+        st, _ = self.b.call('POST', APP + '/projects/%d/portal/links' % self.pid, {'label': 'x'}, raw=True, ok=None)
+        assert st == 403, 'lien créé par un simple membre (HTTP %s)' % st
+        anon = Anon(self.a.base)
+        token = link['url'].rstrip('/').split('/')[-1]
+        base = '/index.php/apps/gestionprojets/portal/' + token
+        t = self.new_task('Livrable maquette', clientApproval=True)
+        try:
+            st, html = anon.call('GET', link['url'], raw=True)
+            assert st == 200 and 'gestionprojets-portal' in html, 'page du portail : HTTP %s' % st
+            view = anon.call('GET', base + '/data')
+            assert view['project']['name'] and 'progress' in view and any(x['title'] == t['title'] for x in view['tasks']), 'contenu du portail incomplet'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+            view = anon.call('GET', base + '/data')
+            assert any(x['id'] == t['id'] for x in view['approvals']), 'livrable absent des validations'
+            st, _ = anon.call('POST', base + '/tasks/%d/decision' % t['id'], {'decision': 'reject'}, raw=True, ok=None)
+            assert st == 400, 'refus accepté sans commentaire (HTTP %s)' % st
+            anon.call('POST', base + '/tasks/%d/decision' % t['id'], {'decision': 'reject', 'comment': 'Logo trop petit', 'name': 'Jean Client'})
+            assert self.get_task(t['id'])['status'] == 'in_progress', 'livrable refusé non repassé en cours'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+            anon.call('POST', base + '/tasks/%d/decision' % t['id'], {'decision': 'approve', 'name': 'Jean Client'})
+            assert self.get_task(t['id'])['status'] == 'done', 'livrable validé non terminé'
+            anon.call('POST', base + '/messages', {'message': '%s Question du client' % self.tag, 'name': 'Jean Client'})
+            notes = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if 'Jean Client' in n.get('subject', '')])
+            assert notes, 'équipe non prévenue'
+            self.a.app('POST', '/projects/%d/portal/messages' % self.pid, {'message': 'Réponse de l\'équipe', 'linkId': link['id']})
+            msgs = anon.call('GET', base + '/data')['messages']
+            assert any(m['message'] == 'Réponse de l\'équipe' and not m['fromClient'] for m in msgs), 'réponse de l\'équipe absente du portail'
+            uploaded = ''
+            if self.project.get('folderId') or self.project.get('hasFolder'):
+                boundary = 'gp' + uuid.uuid4().hex
+                body = ('--%s\r\nContent-Disposition: form-data; name="file"; filename="%s plan.txt"\r\nContent-Type: text/plain\r\n\r\n' % (boundary, self.tag)).encode() + b'plan' + ('\r\n--%s--\r\n' % boundary).encode()
+                up = anon.call('POST', base + '/upload', body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+                assert up['name'].endswith('plan.txt'), 'dépôt : %s' % up
+                uploaded = ', dépôt de document'
+            self.a.app('PUT', '/projects/%d/portal/links/%d' % (self.pid, link['id']), {'revoked': True})
+            st, _ = anon.call('GET', base + '/data', raw=True, ok=None)
+            assert st == 404, 'lien révoqué encore utilisable (HTTP %s)' % st
+            return 'consultation sans compte, refus commenté puis validation du livrable, messages dans les deux sens%s, révocation' % uploaded
+        finally:
+            self.a.app('DELETE', '/projects/%d/portal/links/%d' % (self.pid, link['id']), ok=None)
+            self.cleanup.append(('task', t['id']))
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1339,6 +1403,7 @@ class Verifier:
             ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
             ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
             ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
+            ('Portail client', 'Lien sans compte, validation des livrables, messages, dépôt', self.c_portal),
             ('Modèles de projets', 'Enregistrer comme modèle, créer avec dates recalées', self.c_templates),
             ('Contrats et délais (SLA)', 'Échéances ouvrées, prise en charge, alertes, tableau mensuel', self.c_sla),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),

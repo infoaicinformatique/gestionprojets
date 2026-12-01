@@ -121,6 +121,28 @@ class Notifier implements INotifier {
 				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
 				unset($params['user']);
 				break;
+			case 'portal_message':
+				$subject = $l->t('%1$s a écrit sur le portail client du projet {project}', [(string)($p['by'] ?? '')]);
+				if (!empty($p['excerpt'])) {
+					$notification->setParsedMessage((string)$p['excerpt']);
+				}
+				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'portal']);
+				unset($params['user']);
+				break;
+			case 'portal_upload':
+				$subject = $l->t('%1$s a déposé « %2$s » sur le portail client du projet {project}', [(string)($p['by'] ?? ''), (string)($p['file'] ?? '')]);
+				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'portal']);
+				unset($params['user']);
+				break;
+			case 'portal_decision':
+				$subject = ($p['decision'] ?? '') === 'approve'
+					? $l->t('%1$s a validé le livrable {task} ({project})', [(string)($p['by'] ?? '')])
+					: $l->t('%1$s a refusé le livrable {task} ({project})', [(string)($p['by'] ?? '')]);
+				if (!empty($p['comment'])) {
+					$notification->setParsedMessage((string)$p['comment']);
+				}
+				unset($params['user']);
+				break;
 			case 'sla_warning':
 			case 'sla_breach':
 				$kind = ($p['kind'] ?? '') === 'response' ? $l->t('prise en charge') : $l->t('résolution');
