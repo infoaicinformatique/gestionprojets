@@ -1126,6 +1126,35 @@ class Verifier:
             if occ and saved:
                 subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
 
+    def c_templates(self):
+        src_tasks = [t for t in self.tasks()]
+        rule = self.a.app('POST', '/projects/%d/rules' % self.pid, {'name': '%s Règle modèle' % self.tag, 'enabled': False, 'trigger': 'task_created',
+                                                                   'actions': [{'type': 'set_priority', 'value': 2}]})
+        tpl = self.a.app('POST', '/projects/%d/template' % self.pid, {'name': '%s Modèle' % self.tag})
+        created = None
+        try:
+            listed = [x for x in self.b.app('GET', '/templates') if x['id'] == tpl['id']]
+            assert listed and listed[0]['taskCount'] == len(src_tasks), 'modèle non proposé : %s' % listed
+            assert not any(p['id'] == tpl['id'] for p in as_list(self.a.app('GET', '/projects'), 'projects')), 'modèle affiché dans le portefeuille'
+            start = str(date.today() + timedelta(days=30))
+            created = self.b.app('POST', '/templates/%d/projects' % tpl['id'], {'name': '%s Depuis modèle' % self.tag, 'startDate': start})
+            created = created.get('project', created)
+            tasks = as_list(self.b.app('GET', '/projects/%d/tasks' % created['id']), 'tasks')
+            assert len(tasks) == len(src_tasks), 'tâches copiées : %d / %d' % (len(tasks), len(src_tasks))
+            starts = [t['startDate'] for t in tasks if t.get('startDate')]
+            assert not starts or min(starts) == start, 'dates non recalées : %s' % min(starts)
+            assert all(t['status'] == 'todo' for t in tasks), 'statuts non remis à zéro'
+            if rule:
+                rules = as_list(self.b.app('GET', '/projects/%d/rules' % created['id']), 'rules')
+                assert any(r['name'] == rule['name'] for r in rules), 'automatisations non reprises'
+            return '%d tâches reprises, dates recalées au %s, automatisations, modèle hors portefeuille' % (len(tasks), start)
+        finally:
+            if created:
+                self.b.app('DELETE', '/projects/%d' % created['id'], ok=None)
+            self.a.app('DELETE', '/projects/%d' % tpl['id'], ok=None)
+            if rule:
+                self.a.app('DELETE', '/projects/%d/rules/%d' % (self.pid, rule['id']), ok=None)
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1310,6 +1339,7 @@ class Verifier:
             ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
             ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
             ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
+            ('Modèles de projets', 'Enregistrer comme modèle, créer avec dates recalées', self.c_templates),
             ('Contrats et délais (SLA)', 'Échéances ouvrées, prise en charge, alertes, tableau mensuel', self.c_sla),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),

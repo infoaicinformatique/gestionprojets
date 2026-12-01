@@ -38,6 +38,17 @@ class ProjectMapper extends BaseMapper {
 	 * @param int[] $ids
 	 * @return Project[]
 	 */
+	/**
+	 * @return Project[]
+	 */
+	public function findTemplates(): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('is_template', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+			->orderBy('name');
+		return $this->findEntities($qb);
+	}
+
 	public function findByIds(array $ids): array {
 		if ($ids === []) {
 			return [];

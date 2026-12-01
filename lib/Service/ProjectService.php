@@ -20,6 +20,7 @@ use OCA\GestionProjets\Db\TaskLabelMapper;
 use OCA\GestionProjets\Db\TaskMapper;
 use OCA\GestionProjets\Db\TimeEntryMapper;
 use OCA\GestionProjets\Exception\ForbiddenException;
+use OCA\GestionProjets\Exception\NotFoundException;
 use OCA\GestionProjets\Exception\ValidationException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Comments\ICommentsManager;
@@ -87,6 +88,9 @@ class ProjectService {
 			$weather = [];
 		}
 		foreach ($projects as $p) {
+			if ($p->getIsTemplate()) {
+				continue; // modèles : listés à part
+			}
 			$data = $this->serialize($p, $userId, $roles[(int)$p->getId()] ?? null);
 			$data['weather'] = $weather[(int)$p->getId()] ?? null;
 			$tasks = $this->taskMapper->findByProject((int)$p->getId());
@@ -185,8 +189,14 @@ class ProjectService {
 		$project->setCreatedAt($now);
 		$project->setUpdatedAt($now);
 		$project->setCalendarToken($this->random->generate(32, ISecureRandom::CHAR_ALPHANUMERIC));
-
-		$this->folders->createProjectFolder($project);
+		$template = !empty($input['_template']);
+		$project->setIsTemplate($template);
+		if ($template) {
+			// Modèle : hors du portefeuille et des tâches de fond (archivé), sans dossier
+			$project->setArchived(true);
+		} else {
+			$this->folders->createProjectFolder($project);
+		}
 		$project = $this->projectMapper->insert($project);
 
 		$owner = new Member();
@@ -895,13 +905,94 @@ class ProjectService {
 	/**
 	 * Duplique un projet (structure des tâches, dépendances, étiquettes et membres).
 	 */
-	public function duplicate(int $id, string $userId, string $name, int $shiftDays = 0): Project {
-		$source = $this->permissions->requireRole($id, $userId);
+	/**
+	 * Modèles de projets visibles : ceux de l'utilisateur et, pour qui peut créer des projets, tous les autres.
+	 */
+	public function templates(string $userId): array {
+		$canCreate = $this->settings->canCreateProjects($userId);
+		$out = [];
+		foreach ($this->projectMapper->findTemplates() as $p) {
+			$own = $this->permissions->can($p, $userId, PermissionService::ROLE_MANAGER);
+			if (!$own && !$canCreate) {
+				continue;
+			}
+			$tasks = $this->taskMapper->findByProject((int)$p->getId());
+			$starts = array_filter(array_map(static fn ($t) => $t->getStartDate(), $tasks));
+			$ends = array_filter(array_map(static fn ($t) => $t->getEndDate() ?: $t->getStartDate(), $tasks));
+			$out[] = [
+				'id' => (int)$p->getId(),
+				'name' => (string)$p->getName(),
+				'description' => $p->getDescription(),
+				'color' => $p->getColor(),
+				'ownerDisplayName' => $this->principals->getUserDisplayName($p->getOwnerId()),
+				'taskCount' => count($tasks),
+				'durationDays' => $starts && $ends ? SchedulingService::toDay(max($ends)) - SchedulingService::toDay(min($starts)) + 1 : null,
+				'canEdit' => $own,
+				'members' => count($this->memberMapper->findByProject((int)$p->getId())) - 1,
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * Enregistre un projet comme modèle (phases, tâches, checklists, durées, modules, automatisations, équipe, contrats).
+	 */
+	public function saveAsTemplate(int $id, string $userId, string $name): Project {
+		$this->permissions->requireRole($id, $userId, PermissionService::ROLE_MANAGER);
+		return $this->duplicate($id, $userId, $name, 0, ['template' => true, 'team' => true]);
+	}
+
+	/**
+	 * Nouveau projet à partir d'un modèle : dates recalées pour commencer au $startDate.
+	 */
+	public function fromTemplate(int $templateId, string $userId, array $input): Project {
+		$name = trim((string)($input['name'] ?? ''));
+		if ($name === '') {
+			throw new ValidationException('Le nom du projet est obligatoire');
+		}
+		try {
+			$template = $this->projectMapper->find($templateId);
+		} catch (\OCP\AppFramework\Db\DoesNotExistException) {
+			throw new NotFoundException('Modèle introuvable');
+		}
+		if (!$template->getIsTemplate()) {
+			throw new ValidationException('Ce projet n\'est pas un modèle');
+		}
+		$shift = 0;
+		$start = (string)($input['startDate'] ?? '');
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+			$starts = array_filter(array_map(static fn ($t) => $t->getStartDate(), $this->taskMapper->findByProject($templateId)));
+			$from = $starts ? min($starts) : $template->getStartDate();
+			if ($from) {
+				$shift = SchedulingService::toDay($start) - SchedulingService::toDay($from);
+			}
+		}
+		$copy = $this->duplicate($templateId, $userId, $name, $shift, ['team' => !empty($input['team']), 'code' => $input['code'] ?? null]);
+		if ($start !== '' && !$copy->getStartDate()) {
+			$copy->setStartDate($start);
+			$this->projectMapper->update($copy);
+		}
+		return $copy;
+	}
+
+	/**
+	 * @param array{template?: bool, team?: bool, code?: mixed} $options
+	 */
+	public function duplicate(int $id, string $userId, string $name, int $shiftDays = 0, array $options = []): Project {
+		try {
+			$source = $this->projectMapper->find($id);
+		} catch (\OCP\AppFramework\Db\DoesNotExistException) {
+			throw new NotFoundException('Projet introuvable');
+		}
+		if (!$source->getIsTemplate() || !$this->settings->canCreateProjects($userId)) {
+			$source = $this->permissions->requireRole($id, $userId);
+		}
 		$copy = $this->create($userId, [
+			'_template' => !empty($options['template']),
 			'name' => $name,
 			'description' => $source->getDescription(),
 			'color' => $source->getColor(),
-			'code' => $source->getCode(),
+			'code' => array_key_exists('code', $options) && $options['code'] !== null ? (string)$options['code'] : $source->getCode(),
 			'budget' => $source->getBudget(),
 			'startDate' => $this->shift($source->getStartDate(), $shiftDays),
 			'endDate' => $this->shift($source->getEndDate(), $shiftDays),
@@ -977,7 +1068,84 @@ class ProjectService {
 			$n->setSortOrder($c->getSortOrder());
 			$this->checklistMapper->insert($n);
 		}
+		$this->copyRules($id, $cid, $userId, $labelMap);
+		$this->copyContracts($id, $cid);
+		if (!empty($options['team'])) {
+			$this->copyTeam($source, $copy, $userId, !empty($options['template']));
+		}
 		return $copy;
+	}
+
+	/** @param array<int, int> $labelMap */
+	private function copyRules(int $from, int $to, string $userId, array $labelMap): void {
+		$rules = \OCP\Server::get(\OCA\GestionProjets\Db\RuleMapper::class);
+		foreach ($rules->findBy('project_id', $from) as $r) {
+			$n = new \OCA\GestionProjets\Db\Rule();
+			$n->setProjectId($to);
+			$n->setName($r->getName());
+			$n->setEnabled($r->getEnabled());
+			$n->setTriggerType($r->getTriggerType());
+			$value = $r->getTriggerValue();
+			if ($r->getTriggerType() === 'label_added' && $value !== null && $value !== '' && isset($labelMap[(int)$value])) {
+				$value = (string)$labelMap[(int)$value];
+			}
+			$n->setTriggerValue($value);
+			$n->setConditions($r->getConditions());
+			$actions = json_decode((string)$r->getActions(), true);
+			if (is_array($actions)) {
+				foreach ($actions as &$a) {
+					if (is_array($a) && ($a['type'] ?? '') === 'add_label' && isset($labelMap[(int)($a['value'] ?? 0)])) {
+						$a['value'] = $labelMap[(int)$a['value']];
+					}
+				}
+				unset($a);
+				$n->setActions(json_encode($actions));
+			} else {
+				$n->setActions($r->getActions());
+			}
+			$n->setCreatedBy($userId);
+			$n->setCreatedAt($this->time->getTime());
+			$n->setRunCount(0);
+			$rules->insert($n);
+		}
+	}
+
+	private function copyContracts(int $from, int $to): void {
+		$contracts = \OCP\Server::get(\OCA\GestionProjets\Db\ContractMapper::class);
+		foreach ($contracts->findBy('project_id', $from) as $c) {
+			$n = new \OCA\GestionProjets\Db\Contract();
+			foreach (['name', 'clientName', 'delays', 'hoursStart', 'hoursEnd', 'allTasks', 'active'] as $f) {
+				$n->{'set' . ucfirst($f)}($c->{'get' . ucfirst($f)}());
+			}
+			$n->setProjectId($to);
+			$n->setCreatedAt($this->time->getTime());
+			$contracts->insert($n);
+		}
+	}
+
+	/** Équipe du projet source (hors créateur) ; dans un modèle, membres enregistrés sans partage ni notification. */
+	private function copyTeam(Project $source, Project $copy, string $userId, bool $template): void {
+		foreach ($this->memberMapper->findByProject((int)$source->getId()) as $m) {
+			if ($m->getType() === 'user' && $m->getPrincipal() === $userId) {
+				continue;
+			}
+			try {
+				if ($template) {
+					$n = new Member();
+					$n->setProjectId((int)$copy->getId());
+					$n->setType($m->getType());
+					$n->setPrincipal($m->getPrincipal());
+					$n->setRole($m->getRole());
+					$n->setCreatedAt($this->time->getTime());
+					$this->memberMapper->insert($n);
+				} else {
+					\OCP\Server::get(MemberService::class)->add((int)$copy->getId(), $userId, (string)$m->getType(), (string)$m->getPrincipal(), (string)$m->getRole());
+				}
+			} catch (\Throwable $e) {
+				\OCP\Server::get(\Psr\Log\LoggerInterface::class)->info('Membre non repris : ' . $e->getMessage());
+			}
+		}
+		$this->permissions->clearCache();
 	}
 
 	private function shift(?string $date, int $days): ?string {

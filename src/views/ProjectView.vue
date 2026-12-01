@@ -22,7 +22,8 @@
 					</h2>
 					<div class="gp-project__meta">
 						<StatusBadge :status="project.status" kind="project" />
-						<span v-if="project.archived" class="gp-badge" style="--gp-badge-color: #777">{{ t('gestionprojets', 'Archivé') }}</span>
+						<span v-if="project.isTemplate" class="gp-badge" style="--gp-badge-color: #6d3fc0" :title="t('gestionprojets', 'Modèle de projet : proposé dans « Nouveau projet ». Ses dates servent de trame et sont recalées à chaque utilisation.')">{{ t('gestionprojets', 'Modèle') }}</span>
+						<span v-else-if="project.archived" class="gp-badge" style="--gp-badge-color: #777">{{ t('gestionprojets', 'Archivé') }}</span>
 						<span v-if="project.startDate || project.endDate" class="gp-muted">
 							<CalendarRangeIcon :size="16" class="gp-inline-icon" />
 							{{ formatDate(project.startDate) || '…' }} → {{ formatDate(project.endDate) || '…' }}
@@ -320,9 +321,15 @@
 							<template #icon>
 								<ContentCopyIcon :size="20" />
 							</template>
-							{{ t('gestionprojets', 'Dupliquer (modèle)') }}
+							{{ t('gestionprojets', 'Dupliquer') }}
 						</NcActionButton>
-						<NcActionButton v-if="canManage" :close-after-click="true" @click="toggleArchive">
+						<NcActionButton v-if="canManage && !project.isTemplate" :close-after-click="true" @click="saveTemplate">
+							<template #icon>
+								<ContentCopyIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Enregistrer comme modèle') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && !project.isTemplate" :close-after-click="true" @click="toggleArchive">
 							<template #icon>
 								<ArchiveIcon :size="20" />
 							</template>
@@ -1005,6 +1012,16 @@ export default {
 				await actions.loadProjects()
 				this.$router.push({ name: 'project', params: { id: copy.id } })
 				showSuccess(this.t('gestionprojets', 'Projet dupliqué'))
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async saveTemplate() {
+			const name = window.prompt(this.t('gestionprojets', 'Nom du modèle'), this.t('gestionprojets', 'Modèle — {name}', { name: this.project.name }))
+			if (!name) return
+			try {
+				const tpl = await api.saveAsTemplate(this.project.id, name)
+				showSuccess(this.t('gestionprojets', 'Modèle « {name} » enregistré : il est proposé dans « Nouveau projet ».', { name: tpl.name }))
 			} catch (e) {
 				showError(errorMessage(e))
 			}
