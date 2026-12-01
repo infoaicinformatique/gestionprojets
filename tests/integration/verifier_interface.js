@@ -109,6 +109,8 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		if (!(await waitCount(2))) errors.push('fichier déposé sur le panneau non joint')
 		const names = (await attachments()).map((a) => a.fileName).join(', ')
 		if (!/ligne/.test(names) || !/panneau/.test(names)) errors.push('pièces jointes : ' + names)
+	} catch (e) {
+		errors.push(String(e.message || e).split('\n')[0])
 	} finally {
 		await call('DELETE', '/tasks/' + taskId)
 	}
@@ -142,6 +144,8 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 			}
 			if (!ok) errors.push('fichier choisi non joint à la tâche')
 		}
+	} catch (e) {
+		errors.push(String(e.message || e).split('\n')[0])
 	} finally {
 		await call('DELETE', '/tasks/' + pickedId)
 	}
@@ -172,6 +176,8 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		if ((await visible()) !== 'done') errors.push('« Terminées » : ' + (await visible() || 'rien'))
 		await choose('Toutes les tâches')
 		if ((await visible()) !== 'done,open') errors.push('« Toutes » : ' + (await visible() || 'rien'))
+	} catch (e) {
+		errors.push(String(e.message || e).split('\n')[0])
 	} finally {
 		for (const id of ids) await call('DELETE', '/tasks/' + id)
 	}
@@ -194,6 +200,8 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		await page.reload()
 		await page.waitForSelector('.gp-tabs')
 		if (!(await page.locator('.gp-tabs .gp-tab', { hasText: 'Gantt' }).count())) errors.push('module réaffiché absent du menu')
+	} catch (e) {
+		errors.push(String(e.message || e).split('\n')[0])
 	} finally {
 		await call('PUT', '/projects/' + projectId, { hiddenModules: before.hiddenModules || [] })
 	}
@@ -213,6 +221,8 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		await page.goto(base + app + '/projects/' + projectId + '/list')
 		await page.waitForSelector('tr.gp-filedrop')
 		if (!(await page.locator('tr', { hasText: openTask.title }).locator('text=À définir').count())) errors.push('« À définir » absent de la liste')
+	} catch (e) {
+		errors.push(String(e.message || e).split('\n')[0])
 	} finally {
 		await call('DELETE', '/tasks/' + openTask.id)
 	}
