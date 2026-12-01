@@ -18,7 +18,9 @@ use OCP\AppFramework\Utility\ITimeFactory;
  */
 class SavedViewService {
 	/** Clés de configuration conservées */
-	public const KEYS = ['search', 'statuses', 'assignee', 'label', 'hideDone', 'mine', 'groupBy'];
+	public const KEYS = ['search', 'statuses', 'assignee', 'label', 'completion', 'hideDone', 'mine', 'groupBy'];
+	/** Tâches affichées : non terminées (par défaut), terminées, toutes */
+	public const COMPLETION = ['open', 'done', 'all'];
 	public const GROUPS = ['', 'assignee', 'label', 'status', 'priority', 'due'];
 
 	public function __construct(
@@ -96,7 +98,9 @@ class SavedViewService {
 			'statuses' => array_values(array_map('strval', (array)($c['statuses'] ?? []))),
 			'assignee' => isset($c['assignee']) && $c['assignee'] !== '' ? $c['assignee'] : null,
 			'label' => isset($c['label']) && $c['label'] !== '' ? (int)$c['label'] : null,
-			'hideDone' => (bool)($c['hideDone'] ?? false),
+			// « hideDone » : case des vues enregistrées avant le choix « non terminées / terminées / toutes »
+			'completion' => in_array($c['completion'] ?? null, self::COMPLETION, true) ? (string)$c['completion']
+				: (array_key_exists('hideDone', $c) ? ((bool)$c['hideDone'] ? 'open' : 'all') : 'open'),
 			'mine' => (bool)($c['mine'] ?? false),
 			'groupBy' => in_array($c['groupBy'] ?? '', self::GROUPS, true) ? (string)$c['groupBy'] : '',
 		];

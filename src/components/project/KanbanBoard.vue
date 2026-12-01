@@ -1,7 +1,7 @@
 <template>
 	<div class="gp-kanban-wrap">
 		<div class="gp-toolbar">
-			<TaskFilters v-model="filters" />
+			<TaskFilters v-model="filters" :show-completion="false" />
 			<span class="spacer" />
 			<NcCheckboxRadioSwitch :checked.sync="showCancelled">
 				{{ t('gestionprojets', 'Colonne « Annulée »') }}
@@ -116,7 +116,7 @@ export default {
 			// Seules les tâches « feuilles » apparaissent sur le tableau
 			return store.tasks
 				.filter((t) => !getters.hasChildren(t.id) && t.type !== 'phase')
-				.filter((t) => matchTask(t, { ...this.filters, hideDone: false }))
+				.filter((t) => matchTask(t, { ...this.filters, completion: 'all' }))
 		},
 	},
 	watch: {

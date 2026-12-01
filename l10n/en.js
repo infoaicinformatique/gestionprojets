@@ -1876,6 +1876,10 @@ OC.L10N.register(
      "À définir": "To be set",
      "à définir": "to be set",
      "Joindre à la tâche": "Attach to the task",
-     "Joindre au projet": "Attach to the project"
+     "Joindre au projet": "Attach to the project",
+     "Tâches affichées": "Tasks shown",
+     "Non terminées ({n})": "Not done ({n})",
+     "Terminées ({n})": "Done ({n})",
+     "Toutes les tâches ({n})": "All tasks ({n})"
     },
 "nplurals=2; plural=(n != 1);");

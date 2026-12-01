@@ -150,6 +150,35 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	if (pickErrors.length) failed++
 	console.log((pickErrors.length ? '✗ ' : '✓ ') + 'Joindre un fichier « Depuis Fichiers »' + (pickErrors.length ? ' — ' + pickErrors.join(' ; ') : ''))
 
+	// Liste : non terminées par défaut, puis « Terminées » et « Toutes » avec le menu déroulant
+	errors = []
+	const stamp = Date.now()
+	const openT = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Encours ' + stamp })
+	const doneT = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Finie ' + stamp })
+	const ids = [(openT.task || openT).id, (doneT.task || doneT).id]
+	await call('PUT', '/tasks/' + ids[1], { status: 'done' })
+	const visible = async () => page.evaluate((stamp) => [...document.querySelectorAll('tr.gp-filedrop')].map((r) => r.textContent).filter((x) => x.includes(String(stamp))).map((x) => (x.includes('Encours') ? 'open' : 'done')).sort().join(','), stamp)
+	const choose = async (label) => {
+		await page.click('.gp-filters__completion')
+		await page.locator('.vs__dropdown-option').filter({ hasText: new RegExp('^\\s*' + label) }).first().click()
+		await page.waitForTimeout(500)
+	}
+	try {
+		await page.goto(base + app + '/projects/' + projectId + '/list')
+		await page.waitForSelector('tr.gp-filedrop')
+		await page.waitForTimeout(800)
+		if ((await visible()) !== 'open') errors.push('par défaut : ' + (await visible() || 'rien'))
+		await choose('Terminées')
+		if ((await visible()) !== 'done') errors.push('« Terminées » : ' + (await visible() || 'rien'))
+		await choose('Toutes les tâches')
+		if ((await visible()) !== 'done,open') errors.push('« Toutes » : ' + (await visible() || 'rien'))
+	} finally {
+		for (const id of ids) await call('DELETE', '/tasks/' + id)
+	}
+	const listErrors = [...new Set(errors)]
+	if (listErrors.length) failed++
+	console.log((listErrors.length ? '✗ ' : '✓ ') + 'Liste : non terminées par défaut, terminées, toutes' + (listErrors.length ? ' — ' + listErrors.join(' ; ') : ''))
+
 	// Tâche sans date de fin : créée telle quelle, barre ouverte dans le Gantt, « À définir » dans la liste
 	errors = []
 	const open = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Sans fin ' + Date.now(), startDate: new Date().toISOString().slice(0, 10), endDate: null })

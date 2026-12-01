@@ -32,9 +32,16 @@
 			:placeholder="t('gestionprojets', 'Étiquette')"
 			class="gp-filters__select"
 			@input="update('label', $event)" />
-		<NcCheckboxRadioSwitch :checked="value.hideDone" @update:checked="update('hideDone', $event)">
-			{{ t('gestionprojets', 'Masquer terminées') }}
-		</NcCheckboxRadioSwitch>
+		<NcSelect v-if="showCompletion"
+			:value="value.completion || 'open'"
+			:options="completionOptions"
+			label="label"
+			:reduce="(o) => o.id"
+			:clearable="false"
+			:searchable="false"
+			:aria-label-combobox="t('gestionprojets', 'Tâches affichées')"
+			class="gp-filters__completion"
+			@input="update('completion', $event)" />
 		<NcCheckboxRadioSwitch :checked="value.mine" @update:checked="update('mine', $event)">
 			{{ t('gestionprojets', 'Mes tâches') }}
 		</NcCheckboxRadioSwitch>
@@ -48,7 +55,22 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { TASK_STATUSES } from '../../utils/constants.js'
 import { store } from '../../store/index.js'
 
-export const emptyFilters = () => ({ search: '', statuses: [], assignee: null, label: null, hideDone: false, mine: false })
+export const emptyFilters = () => ({ search: '', statuses: [], assignee: null, label: null, completion: 'open', mine: false })
+
+export const isFinished = (task) => task.status === 'done' || task.status === 'cancelled'
+
+/** Filtre « terminées » : open (non terminées, par défaut), done (terminées ou annulées) ou all */
+export const matchCompletion = (task, completion) => (completion === 'done' ? isFinished(task) : completion === 'all' ? true : !isFinished(task))
+
+/** Filtres d'une vue enregistrée avant l'apparition du choix « terminées » (case « Masquer terminées ») */
+export function normalizeFilters(f) {
+	const out = { ...emptyFilters(), ...f }
+	if (!('completion' in (f || {})) && 'hideDone' in (f || {})) {
+		out.completion = f.hideDone ? 'open' : 'all'
+	}
+	delete out.hideDone
+	return out
+}
 
 /**
  * Applique les filtres à une tâche.
@@ -61,7 +83,7 @@ export function matchTask(task, f) {
 		}
 	}
 	if (f.statuses?.length && !f.statuses.includes(task.status)) return false
-	if (f.hideDone && (task.status === 'done' || task.status === 'cancelled')) return false
+	if (!matchCompletion(task, f.completion || 'open')) return false
 	if (f.assignee && !task.assignees.some((a) => a.resourceId === f.assignee)) return false
 	if (f.label && !task.labels.includes(f.label)) return false
 	if (f.mine) {
@@ -71,18 +93,30 @@ export function matchTask(task, f) {
 	return true
 }
 
-export const isFiltering = (f) => !!(f.search || f.statuses?.length || f.assignee || f.label || f.hideDone || f.mine)
+/** Filtres qui mettent la liste à plat (le choix « terminées » garde l'arborescence) */
+export const isFiltering = (f) => !!(f.search || f.statuses?.length || f.assignee || f.label || f.mine)
 
 export default {
 	name: 'TaskFilters',
 	components: { NcCheckboxRadioSwitch, NcSelect, NcTextField, MagnifyIcon },
 	props: {
 		value: { type: Object, required: true },
+		/** Liste : choix des tâches terminées ou non (le Kanban a sa colonne « Terminée ») */
+		showCompletion: { type: Boolean, default: true },
 	},
 	data() {
 		return { statuses: TASK_STATUSES }
 	},
 	computed: {
+		completionOptions() {
+			const tasks = (store.tasks || []).filter((t) => t.type !== 'phase')
+			const done = tasks.filter(isFinished).length
+			return [
+				{ id: 'open', label: this.t('gestionprojets', 'Non terminées ({n})', { n: tasks.length - done }) },
+				{ id: 'done', label: this.t('gestionprojets', 'Terminées ({n})', { n: done }) },
+				{ id: 'all', label: this.t('gestionprojets', 'Toutes les tâches ({n})', { n: tasks.length }) },
+			]
+		},
 		labels() {
 			return store.project?.labels || []
 		},
@@ -118,6 +152,12 @@ export default {
 	&__select {
 		min-width: 170px;
 		max-width: 240px;
+	}
+
+	&__completion {
+		min-width: 210px;
+		max-width: 260px;
+		flex: 0 0 auto;
 	}
 }
 </style>

@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.44.2 — 2026-12-01
+
+- **Liste des tâches : non terminées par défaut**, avec un menu « Non terminées / Terminées / Toutes les tâches »
+  (nombre de tâches indiqué) ; l'arborescence des phases est conservée. Les vues enregistrées gardent leur choix
+  (une ancienne vue sans « Masquer terminées » affiche toutes les tâches).
+- **Correctif** : le sélecteur « Depuis Fichiers » n'offrait que la fermeture après la sélection ; il a désormais un
+  bouton « Joindre à la tâche » (ou « Joindre au projet »).
+
 ## 1.44.1 — 2026-12-01
 
 - **Glisser-déposer de fichiers directement sur une tâche** : depuis l'ordinateur, sur sa ligne dans la liste, sa
@@ -8,8 +16,6 @@
 - **Tâches sans date de fin** (durée inconnue) : case « Pas de date de fin » à la création (ordinateur et mobile),
   mention « À définir » dans la liste et le Kanban, barre ouverte dans le Gantt (tirer sa poignée fixe la fin) ;
   la date de fin se renseigne ou se retire plus tard depuis le panneau de la tâche ou la fiche mobile.
-- **Correctif** : le sélecteur « Depuis Fichiers » n'offrait que la fermeture après la sélection ; il a désormais un
-  bouton « Joindre à la tâche » (ou « Joindre au projet »).
 
 ## 1.44.0 — 2026-11-30
 
