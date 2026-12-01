@@ -25,6 +25,13 @@
 			<p class="gp-hint">
 				{{ t('gestionprojets', 'Chacun soumet sa semaine dans « Feuilles de temps » ; une semaine soumise ou validée ne peut plus être modifiée.') }}
 			</p>
+			<NcSelect v-model="settings.stock_managers"
+				:options="groups"
+				:multiple="true"
+				label="displayName"
+				:reduce="(g) => g.id"
+				:input-label="t('gestionprojets', 'Groupes qui gèrent le stock de pièces')"
+				:placeholder="t('gestionprojets', 'Ceux qui peuvent créer des projets')" />
 			<NcCheckboxRadioSwitch :checked.sync="settings.timesheet_reminders">
 				{{ t('gestionprojets', 'Relancer le lundi les personnes qui n\'ont pas soumis la semaine précédente') }}
 			</NcCheckboxRadioSwitch>

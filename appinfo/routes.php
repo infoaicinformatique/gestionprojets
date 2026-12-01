@@ -187,6 +187,14 @@ return [
 		['name' => 'planning#searchTasks', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies/search', 'verb' => 'GET'],
 		['name' => 'planning#addCrossDependency', 'url' => '/api/v1/tasks/{taskId}/cross-dependencies', 'verb' => 'POST'],
 		['name' => 'planning#removeCrossDependency', 'url' => '/api/v1/cross-dependencies/{depId}', 'verb' => 'DELETE'],
+		// Stock de pièces
+		['name' => 'stock#index', 'url' => '/api/v1/stock', 'verb' => 'GET'],
+		['name' => 'stock#create', 'url' => '/api/v1/stock', 'verb' => 'POST'],
+		['name' => 'stock#toOrder', 'url' => '/api/v1/stock/to-order', 'verb' => 'GET'],
+		['name' => 'stock#export', 'url' => '/api/v1/stock/export', 'verb' => 'GET'],
+		['name' => 'stock#update', 'url' => '/api/v1/stock/{itemId}', 'verb' => 'PUT', 'requirements' => ['itemId' => '\d+']],
+		['name' => 'stock#moves', 'url' => '/api/v1/stock/{itemId}/moves', 'verb' => 'GET', 'requirements' => ['itemId' => '\d+']],
+		['name' => 'stock#move', 'url' => '/api/v1/stock/{itemId}/moves', 'verb' => 'POST', 'requirements' => ['itemId' => '\d+']],
 		// Suivi financier
 		['name' => 'finance#show', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'GET'],
 		['name' => 'finance#update', 'url' => '/api/v1/projects/{id}/finance', 'verb' => 'PUT'],

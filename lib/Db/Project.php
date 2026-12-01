@@ -30,6 +30,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setBudgetAlerts(string|null $budgetAlerts)
  * @method float|null getBillingRate()
  * @method void setBillingRate(float|null $billingRate)
+ * @method bool|null getIsTemplate()
+ * @method void setIsTemplate(bool|null $isTemplate)
  * @method string|null getHiddenModules()
  * @method void setHiddenModules(string|null $hiddenModules)
  * @method string|null getOwnerId()
@@ -100,6 +102,7 @@ class Project extends Entity implements JsonSerializable {
 	protected $budget = null;
 	protected $budgetAlerts = null;
 	protected $billingRate = null;
+	protected $isTemplate = null;
 	protected $hiddenModules = null;
 	protected $ownerId = null;
 	protected $folderId = null;
@@ -141,6 +144,7 @@ class Project extends Entity implements JsonSerializable {
 		$this->addType('budget', 'float');
 		$this->addType('budgetAlerts', 'string');
 		$this->addType('billingRate', 'float');
+		$this->addType('isTemplate', 'boolean');
 		$this->addType('ownerId', 'string');
 		$this->addType('folderId', 'integer');
 		$this->addType('folderOwner', 'string');
@@ -190,6 +194,7 @@ class Project extends Entity implements JsonSerializable {
 			'endDate' => $this->endDate,
 			'budget' => $this->budget,
 			'billingRate' => $this->billingRate,
+			'isTemplate' => $this->isTemplate,
 			'hiddenModules' => json_decode((string)$this->hiddenModules, true) ?: [],
 			'ownerId' => $this->ownerId,
 			'folderId' => $this->folderId,

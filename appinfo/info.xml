@@ -41,7 +41,7 @@
 - Deck : import d'un tableau et synchronisation dans les deux sens avec un tableau Deck
 - Intégration Element / Matrix : salon par projet, invitation des membres, publication des événements
 ]]></description>
-	<version>1.45.0</version>
+	<version>1.46.0</version>
 	<licence>agpl</licence>
 	<author>AIC Informatique</author>
 	<namespace>GestionProjets</namespace>

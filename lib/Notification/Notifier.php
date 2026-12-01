@@ -100,6 +100,15 @@ class Notifier implements INotifier {
 					$notification->setParsedMessage((string)$p['comment']);
 				}
 				return $notification;
+			case 'stock_low':
+				$unit = (string)($p['unit'] ?? '');
+				$fmt = static fn ($v) => str_replace('.', ',', (string)round((float)$v, 2)) . ($unit !== '' ? ' ' . $unit : '');
+				$subject = $l->t('Stock bas : %1$s (%2$s restant, seuil %3$s)', [
+					(string)($p['name'] ?? '') . (!empty($p['reference']) ? ' [' . $p['reference'] . ']' : ''), $fmt($p['quantity'] ?? 0), $fmt($p['min'] ?? 0)]);
+				$notification->setParsedSubject($subject)
+					->setLink($this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.section', ['section' => 'stock']))
+					->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+				return $notification;
 			case 'budget_alert':
 				$cur = (string)($p['currency'] ?? 'EUR') === 'EUR' ? '€' : (string)($p['currency'] ?? '');
 				$money = static fn ($v) => number_format((float)$v, 0, ',', ' ') . ' ' . $cur;

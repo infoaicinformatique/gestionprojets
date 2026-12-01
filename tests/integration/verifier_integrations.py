@@ -1041,6 +1041,33 @@ class Verifier:
             if me:
                 self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': old_rate}, ok=None)
 
+    def c_stock(self):
+        item = self.a.app('POST', '/stock', {'name': '%s Filtre' % self.tag, 'reference': 'F-%s' % self.tag[7:11], 'quantity': 10, 'minQuantity': 3, 'unitCost': 12.5})
+        before = self.a.app('GET', '/projects/%d/finance' % self.pid)
+        try:
+            t = self.new_task('Intervention stock')
+            sig = 'data:image/png;base64,' + base64.b64encode(make_png(240, 90)).decode()
+            self.b.app('POST', '/tasks/%d/reports' % t['id'], {
+                'workDone': 'Filtres changés', 'parts': [{'label': 'Filtre', 'qty': '8', 'itemId': item['id']}],
+                'hours': 0, 'clientName': 'M. Client', 'signature': sig})
+            it = next(x for x in self.a.app('GET', '/stock')['items'] if x['id'] == item['id'])
+            assert it['quantity'] == 2 and it['low'], 'stock après rapport : %s' % it
+            alert = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if n.get('object_type') == 'stock' and str(n.get('object_id')) == str(item['id'])])
+            assert alert, 'pas d\'alerte de stock bas'
+            f = self.a.app('GET', '/projects/%d/finance' % self.pid)
+            assert abs(f['parts'] - before['parts'] - 100) < 0.01, 'coût des pièces : %s → %s' % (before['parts'], f['parts'])
+            order = [x for x in as_list(self.a.app('GET', '/stock/to-order'), 'items') if x['id'] == item['id']]
+            assert order and order[0]['suggested'] == 4, 'liste à commander : %s' % order
+            self.a.app('POST', '/stock/%d/moves' % item['id'], {'kind': 'in', 'quantity': 10, 'unitCost': 15})
+            it = next(x for x in self.a.app('GET', '/stock')['items'] if x['id'] == item['id'])
+            assert it['quantity'] == 12 and not it['low'] and abs(it['unitCost'] - 14.58) < 0.01, 'réception : %s' % it
+            hist = self.a.app('GET', '/stock/%d/moves' % item['id'])
+            assert len(as_list(hist, 'moves')) >= 3, 'historique incomplet'
+            return 'pièces du rapport déduites (10 → 2), alerte, 100 € imputés au projet, 4 à commander, réception au coût moyen'
+        finally:
+            self.a.app('PUT', '/stock/%d' % item['id'], {'active': False}, ok=None)
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1224,6 +1251,7 @@ class Verifier:
             ('Suivi financier', 'Valeur acquise, prévision, alertes, refacturation', self.c_finance),
             ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
             ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
+            ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]

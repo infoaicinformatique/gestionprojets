@@ -37,6 +37,8 @@ class SettingsService {
 		'timesheet_reminders' => true,
 		// Suivi financier : seuils d'alerte de consommation du budget (en %)
 		'budget_alert_thresholds' => [80, 100],
+		// Stock de pièces : groupes qui gèrent le stock (vide : ceux qui peuvent créer des projets)
+		'stock_managers' => [],
 		'calendar_integration' => true,
 		'deck_integration' => true,
 		'deck_two_way' => true,

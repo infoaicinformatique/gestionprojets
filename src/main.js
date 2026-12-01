@@ -27,6 +27,7 @@ const router = new VueRouter({
 		{ path: '/s/my-tasks', name: 'my-tasks', component: () => import('./views/MyTasks.vue') },
 		{ path: '/s/resources', name: 'resources', component: () => import('./views/Resources.vue') },
 		{ path: '/s/weather', name: 'weather', component: () => import('./views/WeatherReport.vue') },
+		{ path: '/s/stock', name: 'stock', component: () => import('./views/Stock.vue') },
 		{ path: '/s/timesheets', name: 'timesheets', component: () => import('./views/Timesheets.vue') },
 		{ path: '/s/absences', name: 'absences', component: () => import('./views/Absences.vue') },
 		{ path: '/s/workload', name: 'workload', component: () => import('./views/Workload.vue') },

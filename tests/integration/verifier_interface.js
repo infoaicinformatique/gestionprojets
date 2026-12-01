@@ -39,6 +39,7 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		['Météo des projets', app + '/s/weather'],
 		['Absences', app + '/s/absences'],
 		['Feuilles de temps', app + '/s/timesheets'],
+		['Stock de pièces', app + '/s/stock'],
 		...views.map((v) => ['Projet : ' + v, app + '/projects/' + projectId + '/' + v]),
 		['Dossier du projet (Fichiers)', null],
 	]

@@ -30,6 +30,15 @@ abstract class BaseMapper extends QBMapper {
 	/**
 	 * @return T[]
 	 */
+	public function all(string $orderBy = 'id'): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())->orderBy($orderBy);
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * @return T[]
+	 */
 	public function findBy(string $column, int|string $value, string $orderBy = 'id', string $direction = 'ASC'): array {
 		$qb = $this->db->getQueryBuilder();
 		$type = is_int($value) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR;
