@@ -1,5 +1,6 @@
 <template>
 	<NcAppSidebar v-if="task"
+		v-task-drop.label="canEdit ? task : null"
 		:name="task.title"
 		:name-editable="canEdit"
 		:name-placeholder="t('gestionprojets', 'Titre de la tâche')"

@@ -1,6 +1,13 @@
 <template>
 	<NcModal size="large" :name="t('gestionprojets', 'Nouvelle tâche')" @close="$emit('close')">
-		<form class="gp-modal gp-newtask" @submit.prevent="save">
+		<form class="gp-modal gp-newtask gp-filedrop--label"
+			:class="{ 'gp-filedrop--over': dropOver }"
+			:data-drop-label="t('gestionprojets', 'Déposez les fichiers pour les joindre à la nouvelle tâche')"
+			@submit.prevent="save"
+			@dragenter="onDragEnter"
+			@dragover="onDragOver"
+			@dragleave="onDragLeave"
+			@drop="onDrop">
 			<h2>{{ t('gestionprojets', 'Nouvelle tâche') }}</h2>
 			<div class="gp-newtask__body">
 				<NcTextField :value.sync="form.title"
@@ -220,6 +227,7 @@
 							</template>
 							{{ t('gestionprojets', 'Joindre des fichiers…') }}
 						</NcButton>
+						<span class="gp-muted gp-small">{{ t('gestionprojets', 'ou glissez-les n\'importe où dans cette fenêtre') }}</span>
 						<input ref="file"
 							type="file"
 							multiple
@@ -264,6 +272,7 @@ import { TASK_TYPES, TASK_STATUSES, PRIORITIES, DEPENDENCY_TYPES, COLORS, byId }
 import { todayISO, addDays } from '../utils/dates.js'
 import { store, getters, actions } from '../store/index.js'
 import { api, errorMessage } from '../services/api.js'
+import { hasFiles } from '../directives/taskDrop.js'
 
 const emptyForm = (start, end) => ({
 	title: '',
@@ -309,6 +318,8 @@ export default {
 			checklist: [],
 			newItem: '',
 			files: [],
+			dropOver: false,
+			dropDepth: 0,
 			equipments: [],
 			equipmentId: this.defaults.equipmentId || null,
 			form: emptyForm(start, this.defaults.endDate || addDays(start, 4)),
@@ -357,6 +368,31 @@ export default {
 		addDep() {
 			this.deps.push({ task: this.newDep.task, type: this.newDep.type })
 			this.newDep = { task: null, type: 'FS' }
+		},
+		// Fichiers déposés depuis l'ordinateur sur la fenêtre : joints à la tâche à sa création
+		onDragEnter(e) {
+			if (!hasFiles(e)) return
+			e.preventDefault()
+			this.dropDepth++
+			this.dropOver = true
+		},
+		onDragOver(e) {
+			if (!hasFiles(e)) return
+			e.preventDefault()
+			e.dataTransfer.dropEffect = 'copy'
+		},
+		onDragLeave(e) {
+			if (!hasFiles(e)) return
+			this.dropDepth = Math.max(0, this.dropDepth - 1)
+			if (!this.dropDepth) this.dropOver = false
+		},
+		onDrop(e) {
+			this.dropDepth = 0
+			this.dropOver = false
+			// déjà pris en charge par l'éditeur de description, par exemple
+			if (!hasFiles(e) || e.defaultPrevented) return
+			e.preventDefault()
+			this.files.push(...Array.from(e.dataTransfer.files || []))
 		},
 		addItem() {
 			if (!this.newItem.trim()) return

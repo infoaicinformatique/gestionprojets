@@ -64,6 +64,7 @@
 				<div ref="leftBody" class="gp-gantt__left-body" @scroll="syncScroll('left')">
 					<div v-for="row in rows"
 						:key="row.task.id"
+						v-task-drop="canEdit ? row.task : null"
 						class="gp-gantt__left-row"
 						:class="{ 'gp-row--phase': row.hasChildren, selected: store.sidebarTaskId === row.task.id }"
 						@click="open(row.task)">

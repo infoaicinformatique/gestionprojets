@@ -4,11 +4,13 @@ import VueRouter from 'vue-router'
 import { generateUrl } from '@nextcloud/router'
 import { translate, translatePlural } from '@nextcloud/l10n'
 import App from './App.vue'
+import taskDrop from './directives/taskDrop.js'
 
 import '@nextcloud/dialogs/style.css'
 import './styles/main.scss'
 
 Vue.use(VueRouter)
+Vue.directive('task-drop', taskDrop)
 Vue.mixin({
 	methods: {
 		t: translate,

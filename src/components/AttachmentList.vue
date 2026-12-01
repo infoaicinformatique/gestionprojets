@@ -166,6 +166,7 @@ import FileIcon from 'vue-material-design-icons/File.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import LinkOffIcon from 'vue-material-design-icons/LinkOff.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { api, errorMessage } from '../services/api.js'
 import { store, getters, actions } from '../store/index.js'
 import { canOpen, openInViewer } from '../services/viewer.js'
@@ -230,9 +231,17 @@ export default {
 	},
 	created() {
 		this.load()
+		subscribe('gestionprojets:attachments-changed', this.onExternalUpload)
+	},
+	beforeDestroy() {
+		unsubscribe('gestionprojets:attachments-changed', this.onExternalUpload)
 	},
 	methods: {
 		formatSize,
+		/** Fichiers déposés sur la tâche ailleurs (ligne, carte, panneau) */
+		onExternalUpload({ taskId, projectId }) {
+			if (projectId === this.projectId && (!this.taskId || taskId === this.taskId)) this.load()
+		},
 		relativeTime,
 		/**
 		 * Ouvre la pièce jointe dans la visionneuse de Nextcloud (images, PDF, vidéos, documents Text…).

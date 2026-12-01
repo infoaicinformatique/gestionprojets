@@ -97,6 +97,7 @@
 					</tr>
 					<tr v-else
 						:key="row.rowKey"
+						v-task-drop="canEdit ? row.task : null"
 						:class="{
 							'gp-row--phase': row.hasChildren,
 							'gp-row--done': row.task.status === 'done' || row.task.status === 'cancelled',

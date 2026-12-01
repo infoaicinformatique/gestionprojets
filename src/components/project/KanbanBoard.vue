@@ -36,6 +36,7 @@
 					@change="onChange(col.id, $event)">
 					<article v-for="task in grouped[col.id]"
 						:key="task.id"
+						v-task-drop="canEdit ? task : null"
 						class="gp-kcard"
 						:class="{ 'gp-kcard--selected': store.sidebarTaskId === task.id }"
 						:style="{ borderLeftColor: priorityColor(task) }"

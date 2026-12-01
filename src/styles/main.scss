@@ -264,3 +264,31 @@
 	white-space: nowrap;
 	vertical-align: middle;
 }
+
+/* Glisser-déposer de fichiers sur une tâche (ligne, carte, panneau) */
+.gp-filedrop--over {
+	outline: 2px dashed var(--color-primary-element) !important;
+	outline-offset: -2px;
+	background-color: var(--color-primary-element-light) !important;
+}
+
+.gp-filedrop--label {
+	position: relative;
+}
+
+.gp-filedrop--label.gp-filedrop--over::after {
+	content: attr(data-drop-label);
+	position: absolute;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	text-align: center;
+	font-weight: bold;
+	font-size: 16px;
+	color: var(--color-primary-element);
+	background: color-mix(in srgb, var(--color-main-background) 85%, transparent);
+	pointer-events: none;
+}
