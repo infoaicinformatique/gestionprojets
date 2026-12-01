@@ -8,6 +8,8 @@
 - **Tâches sans date de fin** (durée inconnue) : case « Pas de date de fin » à la création (ordinateur et mobile),
   mention « À définir » dans la liste et le Kanban, barre ouverte dans le Gantt (tirer sa poignée fixe la fin) ;
   la date de fin se renseigne ou se retire plus tard depuis le panneau de la tâche ou la fiche mobile.
+- **Correctif** : le sélecteur « Depuis Fichiers » n'offrait que la fermeture après la sélection ; il a désormais un
+  bouton « Joindre à la tâche » (ou « Joindre au projet »).
 
 ## 1.44.0 — 2026-11-30
 

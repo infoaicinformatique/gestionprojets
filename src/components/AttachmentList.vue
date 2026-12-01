@@ -303,9 +303,15 @@ export default {
 		async pickFromFiles() {
 			let paths
 			try {
+				// Sans bouton déclaré, le sélecteur de Nextcloud n'offre que la fermeture : bouton « Joindre » explicite
 				paths = await getFilePickerBuilder(this.t('gestionprojets', 'Joindre des fichiers'))
 					.setMultiSelect(true)
 					.allowDirectories(false)
+					.addButton({
+						label: this.taskId ? this.t('gestionprojets', 'Joindre à la tâche') : this.t('gestionprojets', 'Joindre au projet'),
+						type: 'primary',
+						callback: () => {},
+					})
 					.build()
 					.pick()
 			} catch (e) {
