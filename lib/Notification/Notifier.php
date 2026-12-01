@@ -121,6 +121,20 @@ class Notifier implements INotifier {
 				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
 				unset($params['user']);
 				break;
+			case 'mail_task':
+				$subject = $l->t('Nouvelle demande par e-mail de %1$s : {task} ({project})', [(string)($p['from'] ?? '')]);
+				if (!empty($p['attachments'])) {
+					$notification->setParsedMessage($l->n('%n pièce jointe', '%n pièces jointes', (int)$p['attachments']));
+				}
+				unset($params['user']);
+				break;
+			case 'mail_reply':
+				$subject = $l->t('%1$s a répondu par e-mail : {task} ({project})', [(string)($p['from'] ?? '')]);
+				if (!empty($p['excerpt'])) {
+					$notification->setParsedMessage((string)$p['excerpt']);
+				}
+				unset($params['user']);
+				break;
 			case 'portal_message':
 				$subject = $l->t('%1$s a écrit sur le portail client du projet {project}', [(string)($p['by'] ?? '')]);
 				if (!empty($p['excerpt'])) {

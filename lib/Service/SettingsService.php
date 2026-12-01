@@ -39,6 +39,16 @@ class SettingsService {
 		'budget_alert_thresholds' => [80, 100],
 		// Stock de pièces : groupes qui gèrent le stock (vide : ceux qui peuvent créer des projets)
 		'stock_managers' => [],
+		'inbox_enabled' => false,
+		'inbox_host' => '',
+		'inbox_port' => 993,
+		'inbox_security' => 'ssl',
+		'inbox_user' => '',
+		'inbox_folder' => 'INBOX',
+		'inbox_address' => '',
+		'inbox_ack' => true,
+		'inbox_status_mail' => true,
+		'inbox_default_project' => 0,
 		'calendar_integration' => true,
 		'deck_integration' => true,
 		'deck_two_way' => true,
@@ -101,7 +111,7 @@ class SettingsService {
 	];
 
 	/** Secrets stockés à part (valeurs sensibles), jamais renvoyés au navigateur */
-	private const SECRETS = ['matrix_token', 'mattermost_token', 'mattermost_command_token', 'rocketchat_token', 'rocketchat_webhook_token'];
+	private const SECRETS = ['inbox_password', 'matrix_token', 'mattermost_token', 'mattermost_command_token', 'rocketchat_token', 'rocketchat_webhook_token'];
 
 	public function __construct(
 		private IAppConfig $appConfig,
@@ -135,7 +145,7 @@ class SettingsService {
 				is_float($default) => max(0.5, min(24.0, (float)$v)),
 				is_int($default) => max(0, (int)$v),
 				is_array($default) => array_values(array_filter((array)$v, static fn ($x) => $x !== '' && $x !== null)),
-				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') || str_starts_with($key, 'mattermost_') || str_starts_with($key, 'rocketchat_') ? trim((string)$v) : $default,
+				default => trim((string)$v) !== '' || str_starts_with($key, 'matrix_') || str_starts_with($key, 'mattermost_') || str_starts_with($key, 'rocketchat_') || str_starts_with($key, 'inbox_') ? trim((string)$v) : $default,
 			};
 		}
 		$current['working_days'] = array_values(array_unique(array_map('intval', array_filter(
@@ -145,6 +155,9 @@ class SettingsService {
 		$current['matrix_homeserver'] = rtrim((string)$current['matrix_homeserver'], '/');
 		$current['mattermost_url'] = rtrim((string)$current['mattermost_url'], '/');
 		$current['rocketchat_url'] = rtrim((string)$current['rocketchat_url'], '/');
+		$current['inbox_security'] = in_array($current['inbox_security'], ['ssl', 'starttls', 'none'], true) ? $current['inbox_security'] : 'ssl';
+		$current['inbox_port'] = min(65535, max(1, (int)$current['inbox_port']));
+		$current['inbox_folder'] = (string)$current['inbox_folder'] !== '' ? (string)$current['inbox_folder'] : 'INBOX';
 		foreach (self::SECRETS as $secret) {
 			if (array_key_exists($secret, $values) && is_string($values[$secret]) && trim($values[$secret]) !== '') {
 				// Stocké à part, marqué sensible, et jamais renvoyé au navigateur

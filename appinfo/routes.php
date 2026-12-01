@@ -270,5 +270,8 @@ return [
 		['name' => 'settings#testMattermost', 'url' => '/api/v1/admin/mattermost/test', 'verb' => 'POST'],
 		['name' => 'settings#testRocketchat', 'url' => '/api/v1/admin/rocketchat/test', 'verb' => 'POST'],
 		['name' => 'settings#update', 'url' => '/api/v1/admin/settings', 'verb' => 'PUT'],
+		['name' => 'settings#testInbox', 'url' => '/api/v1/admin/inbox/test', 'verb' => 'POST'],
+		['name' => 'settings#runInbox', 'url' => '/api/v1/admin/inbox/run', 'verb' => 'POST'],
+		['name' => 'settings#inboxLog', 'url' => '/api/v1/admin/inbox/log', 'verb' => 'GET'],
 	],
 ];

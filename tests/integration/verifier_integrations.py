@@ -1219,6 +1219,66 @@ class Verifier:
             self.a.app('DELETE', '/projects/%d/portal/links/%d' % (self.pid, link['id']), ok=None)
             self.cleanup.append(('task', t['id']))
 
+    def c_mail_inbox(self):
+        if not (self.args.maildir and self.args.imap_port and self.args.occ):
+            raise Skip('faux serveur IMAP non fourni (--maildir, --imap-port, --occ)')
+        occ = shlex.split(self.args.occ)
+        code = self.project.get('code')
+        if not code:
+            raise Skip('projet sans code')
+        saved = subprocess.run(occ + ['config:app:get', 'gestionprojets', 'settings'], capture_output=True, text=True).stdout.strip()
+        conf = json.loads(saved) if saved else {}
+        conf.update({'inbox_enabled': True, 'inbox_host': '127.0.0.1', 'inbox_port': self.args.imap_port, 'inbox_security': 'none',
+                     'inbox_user': 'boite', 'inbox_address': 'projets@exemple.test', 'inbox_ack': True, 'inbox_status_mail': True})
+        subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', json.dumps(conf)], capture_output=True, check=True)
+        subprocess.run(occ + ['config:app:set', 'gestionprojets', 'inbox_password', '--value', 'secret', '--sensitive'], capture_output=True, check=True)
+        tg = self.tag.strip('[]')  # les crochets de l'objet désignent un projet : étiquette sans crochets
+        sender = 'client.%s@exemple.test' % tg[6:12]
+        size = os.path.getsize(self.args.smtp_log) if self.args.smtp_log and os.path.exists(self.args.smtp_log) else 0
+
+        def drop(name, subject, body, attachment=None):
+            msg = ('From: "Client Test" <%s>\r\nTo: projets+%s@exemple.test\r\nSubject: %s\r\nMessage-ID: <%s@exemple.test>\r\nMIME-Version: 1.0\r\n'
+                   % (sender, code, subject, uuid.uuid4().hex))
+            if attachment:
+                msg += ('Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s\r\n'
+                        '--b\r\nContent-Type: text/plain; name="%s"\r\nContent-Disposition: attachment; filename="%s"\r\nContent-Transfer-Encoding: base64\r\n\r\n%s\r\n--b--\r\n'
+                        % (body, attachment, attachment, base64.b64encode(b'contenu joint').decode()))
+            else:
+                msg += 'Content-Type: text/plain; charset=utf-8\r\n\r\n%s\r\n' % body
+            with open(os.path.join(self.args.maildir, '%s-%s.eml' % (self.tag, name)), 'wb') as f:
+                f.write(msg.encode())
+
+        task = None
+        try:
+            drop('1', '%s Panne de chauffage' % tg, 'Bonjour,\r\nle chauffage ne marche plus.', '%s releve.txt' % tg)
+            self.run_job(occ, 'MailInboxJob')
+            found = [t for t in self.tasks() if tg in t['title'] and 'chauffage' in t['title']]
+            assert found, 'aucune tâche créée depuis l\'e-mail'
+            task = self.get_task(found[0]['id'])
+            assert task['requesterEmail'] == sender, 'demandeur non enregistré : %s' % task.get('requesterEmail')
+            assert 'chauffage ne marche plus' in (task.get('description') or ''), 'texte du message absent'
+            atts = as_list(self.a.app('GET', '/projects/%d/attachments?taskId=%d' % (self.pid, task['id'])), 'attachments')
+            has_folder = bool(self.project.get('folderId') or self.project.get('hasFolder'))
+            if has_folder:
+                assert any('releve.txt' in a['fileName'] for a in atts), 'pièce jointe non rangée avec la tâche'
+            ref = ('[#%d]' % task['id']).encode()
+            if self.args.smtp_log:
+                assert self.wait(lambda: ref in open(self.args.smtp_log, 'rb').read()[size:]), 'pas d\'accusé de réception'
+            drop('2', 'RE: [#%d] %s Panne de chauffage' % (task['id'], tg), 'Précision : radiateur du salon.\r\n> Bonjour,\r\n> ancien texte')
+            self.run_job(occ, 'MailInboxJob')
+            comments = as_list(self.a.app('GET', '/tasks/%d/comments' % task['id']), 'comments')
+            assert any('radiateur du salon' in c['message'] and 'ancien texte' not in c['message'] for c in comments), 'réponse non ajoutée en commentaire'
+            if self.args.smtp_log:
+                before = open(self.args.smtp_log, 'rb').read().count(ref)
+                self.a.app('PUT', '/tasks/%d' % task['id'], {'status': 'in_progress'})
+                assert self.wait(lambda: open(self.args.smtp_log, 'rb').read().count(ref) > before), 'demandeur non prévenu de la prise en charge'
+            return 'tâche créée (demandeur, texte%s), accusé de réception, réponse → commentaire, suivi par e-mail' % (', pièce jointe' if has_folder else '')
+        finally:
+            if task:
+                self.cleanup.append(('task', task['id']))
+            if saved:
+                subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1403,6 +1463,7 @@ class Verifier:
             ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
             ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
             ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
+            ('E-mail → tâche', 'Relève IMAP, tâche, pièces jointes, accusé, réponse en commentaire', self.c_mail_inbox),
             ('Portail client', 'Lien sans compte, validation des livrables, messages, dépôt', self.c_portal),
             ('Modèles de projets', 'Enregistrer comme modèle, créer avec dates recalées', self.c_templates),
             ('Contrats et délais (SLA)', 'Échéances ouvrées, prise en charge, alertes, tableau mensuel', self.c_sla),
@@ -1457,6 +1518,8 @@ def parse():
     p.add_argument('--user', required=True, help='gestionnaire du projet, « identifiant:mot de passe »')
     p.add_argument('--member', required=True, help='autre membre du projet, « identifiant:mot de passe »')
     p.add_argument('--smtp-log')
+    p.add_argument('--maildir', help='dossier des messages du faux serveur IMAP (tests/integration/fake_mail.py)')
+    p.add_argument('--imap-port', type=int, help='port du faux serveur IMAP')
     p.add_argument('--matrix-log')
     p.add_argument('--matrix-url', help='faux serveur Matrix (réponses simulées dans le fil de la réunion)')
     p.add_argument('--mattermost-log', help='journal du faux serveur Mattermost (tests/integration/fake_mattermost.py)')

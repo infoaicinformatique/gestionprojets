@@ -23,6 +23,7 @@ class SettingsController extends BaseController {
 		private \OCA\GestionProjets\Service\MattermostService $mattermost,
 		private \OCA\GestionProjets\Service\RocketChatService $rocketchat,
 		private \OCP\IURLGenerator $urlGenerator,
+		private \OCA\GestionProjets\Service\MailInboxService $inbox,
 	) {
 		parent::__construct($request, $userSession, $logger);
 	}
@@ -54,6 +55,21 @@ class SettingsController extends BaseController {
 		return $this->handle(fn () => $this->mattermost->test() + [
 			'commandUrl' => $this->urlGenerator->linkToRouteAbsolute('gestionprojets.mattermost.command'),
 		]);
+	}
+
+	/**
+	 * E-mail → tâche : test de la connexion IMAP, relève immédiate, derniers messages traités.
+	 */
+	public function testInbox(): JSONResponse {
+		return $this->handle(fn () => $this->inbox->test());
+	}
+
+	public function runInbox(): JSONResponse {
+		return $this->handle(fn () => $this->inbox->run());
+	}
+
+	public function inboxLog(): JSONResponse {
+		return $this->handle(fn () => $this->inbox->recent(30));
 	}
 
 	public function update(): JSONResponse {

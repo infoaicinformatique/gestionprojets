@@ -135,6 +135,10 @@ class RuleService {
 			// Délais des contrats de maintenance (y compris quand une règle change le statut)
 			\OCP\Server::get(ContractService::class)->onTaskEvent($event, $project, $task);
 		}
+		if ($event === 'status_changed') {
+			// Demandeur prévenu par e-mail (demandes reçues par e-mail ou au nom d'un contact)
+			\OCP\Server::get(MailInboxService::class)->onStatusChanged($project, $task);
+		}
 		if (self::$depth > 0) {
 			return; // pas de cascade : les actions d'une règle ne déclenchent pas d'autres règles
 		}

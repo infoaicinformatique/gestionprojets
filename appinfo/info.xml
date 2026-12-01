@@ -70,6 +70,7 @@
 		<job>OCA\GestionProjets\BackgroundJob\TimesheetJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\BudgetAlertJob</job>
 		<job>OCA\GestionProjets\BackgroundJob\SlaJob</job>
+		<job>OCA\GestionProjets\BackgroundJob\MailInboxJob</job>
 	</background-jobs>
 	<settings>
 		<admin>OCA\GestionProjets\Settings\Admin</admin>

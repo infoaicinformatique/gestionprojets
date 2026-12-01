@@ -224,6 +224,9 @@ export const api = {
 	testMatrix: () => unwrap(axios.post(base('/admin/matrix/test'))),
 	testMattermost: () => unwrap(axios.post(base('/admin/mattermost/test'))),
 	testRocketchat: () => unwrap(axios.post(base('/admin/rocketchat/test'))),
+	testInbox: () => unwrap(axios.post(base('/admin/inbox/test'))),
+	runInbox: () => unwrap(axios.post(base('/admin/inbox/run'))),
+	inboxLog: () => unwrap(axios.get(base('/admin/inbox/log'))),
 	saveAdminSettings: (data) => unwrap(axios.put(base('/admin/settings'), data)),
 }
 
