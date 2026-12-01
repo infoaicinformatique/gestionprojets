@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.44.1 — 2026-12-01
+
+- **Glisser-déposer de fichiers directement sur une tâche** : depuis l'ordinateur, sur sa ligne dans la liste, sa
+  carte Kanban, sa ligne du Gantt, « Mes tâches » ou n'importe où dans son panneau, sans ouvrir l'onglet
+  « Fichiers » ; dans la fenêtre « Nouvelle tâche », les fichiers déposés sont joints à la création.
+- **Tâches sans date de fin** (durée inconnue) : case « Pas de date de fin » à la création (ordinateur et mobile),
+  mention « À définir » dans la liste et le Kanban, barre ouverte dans le Gantt (tirer sa poignée fixe la fin) ;
+  la date de fin se renseigne ou se retire plus tard depuis le panneau de la tâche ou la fiche mobile.
+
 ## 1.44.0 — 2026-11-30
 
 - **Rapport d'intervention signé sur le téléphone** : travaux réalisés, pièces, durée, photos avant / après,

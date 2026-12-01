@@ -59,6 +59,82 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		if (bad.length) failed++
 		console.log((bad.length ? '✗ ' : '✓ ') + label + (bad.length ? ' — ' + bad.join(' ; ') : ''))
 	}
+
+	// Glisser-déposer d'un fichier de l'ordinateur directement sur une tâche (ligne de la liste, panneau de la tâche)
+	errors = []
+	const call = (method, path, body) => page.evaluate(async ([method, path, body]) => {
+		const res = await fetch(OC.generateUrl('/apps/gestionprojets/api/v1' + path), { method, headers: { requesttoken: OC.requestToken, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+		return res.json().catch(() => null)
+	}, [method, path, body])
+	const title = 'Dépôt de fichier ' + Date.now()
+	const created = await call('POST', '/projects/' + projectId + '/tasks', { title })
+	const taskId = (created.task || created).id
+	const dropFile = (selector, name) => page.evaluate(([selector, name]) => {
+		const el = document.querySelector(selector)
+		if (!el) return 'zone introuvable : ' + selector
+		const dt = new DataTransfer()
+		dt.items.add(new File(['contenu de ' + name], name, { type: 'text/plain' }))
+		for (const type of ['dragenter', 'dragover']) el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }))
+		const highlighted = el.classList.contains('gp-filedrop--over') || !!el.closest('.gp-filedrop--over')
+		el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }))
+		return highlighted ? 'ok' : 'zone non mise en évidence'
+	}, [selector, name])
+	const attachments = async () => (await call('GET', '/projects/' + projectId + '/attachments?taskId=' + taskId)) || []
+	const waitCount = async (n) => {
+		for (let i = 0; i < 30; i++) {
+			if ((await attachments()).length >= n) return true
+			await page.waitForTimeout(300)
+		}
+		return false
+	}
+	try {
+		await page.goto(base + app + '/projects/' + projectId + '/list')
+		await page.waitForSelector('tr.gp-filedrop')
+		const rowId = await page.evaluate((title) => {
+			const row = [...document.querySelectorAll('tr.gp-filedrop')].find((r) => r.textContent.includes(title))
+			if (row) row.id = 'gp-test-drop-row'
+			return !!row
+		}, title)
+		if (!rowId) errors.push('ligne de la tâche introuvable')
+		else {
+			const r1 = await dropFile('#gp-test-drop-row', 'deposee-sur-la-ligne.txt')
+			if (r1 !== 'ok') errors.push('ligne : ' + r1)
+			if (!(await waitCount(1))) errors.push('fichier déposé sur la ligne non joint')
+		}
+		await page.goto(base + app + '/projects/' + projectId + '/tasks/' + taskId)
+		await page.waitForSelector('.app-sidebar.gp-filedrop')
+		await page.waitForTimeout(800)
+		const r2 = await dropFile('.app-sidebar .app-sidebar-header', 'deposee-sur-le-panneau.txt')
+		if (r2 !== 'ok') errors.push('panneau : ' + r2)
+		if (!(await waitCount(2))) errors.push('fichier déposé sur le panneau non joint')
+		const names = (await attachments()).map((a) => a.fileName).join(', ')
+		if (!/ligne/.test(names) || !/panneau/.test(names)) errors.push('pièces jointes : ' + names)
+	} finally {
+		await call('DELETE', '/tasks/' + taskId)
+	}
+	const dropErrors = [...new Set(errors)]
+	if (dropErrors.length) failed++
+	console.log((dropErrors.length ? '✗ ' : '✓ ') + 'Glisser-déposer de fichiers sur une tâche' + (dropErrors.length ? ' — ' + dropErrors.join(' ; ') : ''))
+
+	// Tâche sans date de fin : créée telle quelle, barre ouverte dans le Gantt, « À définir » dans la liste
+	errors = []
+	const open = await call('POST', '/projects/' + projectId + '/tasks', { title: 'Sans fin ' + Date.now(), startDate: new Date().toISOString().slice(0, 10), endDate: null })
+	const openTask = open.task || open
+	try {
+		if (openTask.endDate) errors.push('date de fin imposée : ' + openTask.endDate)
+		await page.goto(base + app + '/projects/' + projectId + '/gantt')
+		await page.waitForSelector('.gp-bar')
+		if (!(await page.locator('.gp-bar--open[data-task-id="' + openTask.id + '"]').count())) errors.push('pas de barre ouverte dans le Gantt')
+		await page.goto(base + app + '/projects/' + projectId + '/list')
+		await page.waitForSelector('tr.gp-filedrop')
+		if (!(await page.locator('tr', { hasText: openTask.title }).locator('text=À définir').count())) errors.push('« À définir » absent de la liste')
+	} finally {
+		await call('DELETE', '/tasks/' + openTask.id)
+	}
+	const openErrors = [...new Set(errors)]
+	if (openErrors.length) failed++
+	console.log((openErrors.length ? '✗ ' : '✓ ') + 'Tâche sans date de fin' + (openErrors.length ? ' — ' + openErrors.join(' ; ') : ''))
+
 	await browser.close()
 	process.exit(failed ? 1 : 0)
 })().catch((e) => {

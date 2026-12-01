@@ -25,6 +25,8 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Portefeuille multi-projets et planning global
 
 ### Tâches
+- **Tâches sans date de fin** quand la durée n'est pas connue (« À définir », barre ouverte dans le Gantt) ; la fin se
+  fixe plus tard depuis le panneau de la tâche, la fiche mobile ou en tirant la barre du Gantt
 - Hiérarchie libre : **phases, tâches, sous-tâches, jalons**, numérotation WBS (1, 1.1, 1.2…)
 - Statuts (à faire, en cours, en revue, bloquée, terminée, annulée), priorités, étiquettes colorées
 - Description en Markdown, **checklists**, charge estimée, avancement
@@ -258,6 +260,9 @@ Onglet *Finances* du projet :
 - Calcul du **coût** (temps × taux horaire) comparé au budget, indicateur de santé du projet
 
 ### Pièces jointes
+- **Glisser-déposer** de fichiers depuis l'ordinateur directement sur une tâche : sa ligne dans la liste, sa carte
+  Kanban, sa ligne du Gantt, « Mes tâches » ou son panneau (sans ouvrir l'onglet « Fichiers »), et dans la fenêtre
+  « Nouvelle tâche »
 - Un **dossier de projet** est créé dans Nextcloud Files (`Projets/<nom du projet>`) et **partagé
   automatiquement** avec les membres (lecture seule pour les lecteurs)
 - Téléversement (glisser-déposer, multi-fichiers) rangé dans un sous-dossier par tâche

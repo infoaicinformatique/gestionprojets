@@ -36,6 +36,7 @@
 					@change="onChange(col.id, $event)">
 					<article v-for="task in grouped[col.id]"
 						:key="task.id"
+						v-task-drop="canEdit ? task : null"
 						class="gp-kcard"
 						:class="{ 'gp-kcard--selected': store.sidebarTaskId === task.id }"
 						:style="{ borderLeftColor: priorityColor(task) }"
@@ -54,6 +55,9 @@
 						<footer class="gp-kcard__foot">
 							<span v-if="task.endDate" class="gp-kcard__date" :class="{ 'gp-overdue': isOverdue(task) }">
 								<CalendarIcon :size="14" />{{ formatShort(task.endDate) }}
+							</span>
+							<span v-else-if="task.startDate && task.type !== 'milestone'" class="gp-kcard__date gp-muted" :title="t('gestionprojets', 'Pas encore de date de fin')">
+								<CalendarIcon :size="14" />{{ t('gestionprojets', 'Fin à définir') }}
 							</span>
 							<span v-if="task.checklist.total" class="gp-kcard__meta">
 								<CheckboxMarkedOutlineIcon :size="14" />{{ task.checklist.done }}/{{ task.checklist.total }}

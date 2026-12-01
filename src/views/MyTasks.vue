@@ -20,7 +20,11 @@
 			<section v-if="approvals.length" class="gp-mygroup">
 				<h3>⏳ {{ t('gestionprojets', 'À valider') }} <span class="gp-muted">({{ approvals.length }})</span></h3>
 				<ul>
-					<li v-for="task in approvals" :key="'a' + task.id" class="gp-mytask" @click="open(task)">
+					<li v-for="task in approvals"
+						:key="'a' + task.id"
+						v-task-drop="task"
+						class="gp-mytask"
+						@click="open(task)">
 						<span class="gp-mytask__color" :style="{ background: task.projectColor }" />
 						<div class="gp-mytask__main">
 							<strong>{{ task.title }}</strong>
@@ -35,7 +39,11 @@
 					{{ group.label }} <span class="gp-muted">({{ group.tasks.length }})</span>
 				</h3>
 				<ul>
-					<li v-for="task in group.tasks" :key="task.id" class="gp-mytask" @click="open(task)">
+					<li v-for="task in group.tasks"
+						:key="task.id"
+						v-task-drop="task"
+						class="gp-mytask"
+						@click="open(task)">
 						<input type="checkbox"
 							:checked="task.status === 'done'"
 							:aria-label="t('gestionprojets', 'Terminée')"

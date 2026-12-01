@@ -64,6 +64,7 @@
 				<div ref="leftBody" class="gp-gantt__left-body" @scroll="syncScroll('left')">
 					<div v-for="row in rows"
 						:key="row.task.id"
+						v-task-drop="canEdit ? row.task : null"
 						class="gp-gantt__left-row"
 						:class="{ 'gp-row--phase': row.hasChildren, selected: store.sidebarTaskId === row.task.id }"
 						@click="open(row.task)">
@@ -331,7 +332,7 @@ export default {
 			consider(store.project?.endDate)
 			for (const t of store.tasks) {
 				consider(t.startDate)
-				consider(t.endDate)
+				consider(t.endDate || (t.startDate && t.type !== 'milestone' ? this.openEnd(t.startDate) : null))
 			}
 			const pad = this.zoom === 'day' ? 7 : this.zoom === 'week' ? 14 : 45
 			// Aligne le début sur un lundi / début de mois
@@ -585,7 +586,12 @@ export default {
 		open(task) {
 			actions.openTask(task.id)
 		},
+		/** Fin affichée d'une tâche sans date de fin : deux semaines après aujourd'hui (ou après son début) */
+		openEnd(start) {
+			return fromDay(Math.max(toDay(todayISO()), toDay(start)) + 14)
+		},
 		durationLabel(task) {
+			if (task.startDate && !task.endDate && task.type !== 'milestone') return '∞'
 			if (!task.startDate || !task.endDate) return '–'
 			if (task.type === 'milestone') return formatShort(task.endDate)
 			const n = toDay(task.endDate) - toDay(task.startDate) + 1
@@ -594,6 +600,16 @@ export default {
 		displayDates(task) {
 			let start = task.startDate
 			let end = task.endDate
+			if (this.drag && this.drag.task.id === task.id && this.drag.delta && !end) {
+				// Tâche sans date de fin : on déplace son début, ou on lui fixe une fin en tirant sa poignée
+				const dd = this.drag.delta
+				if (this.drag.mode === 'end') {
+					end = addDays(this.openEnd(start), Math.max(dd, toDay(start) - toDay(this.openEnd(start))))
+				} else {
+					start = addDays(start, dd)
+				}
+				return { start, end }
+			}
 			if (this.drag && this.drag.task.id === task.id && this.drag.delta) {
 				const dd = this.drag.delta
 				if (this.drag.mode === 'move') {
@@ -608,10 +624,11 @@ export default {
 			return { start, end }
 		},
 		bar(task) {
-			if (!task.startDate || !task.endDate) return null
+			if (!task.startDate || (!task.endDate && task.type === 'milestone')) return null
 			const d = this.displayDates(task)
+			const end = d.end || this.openEnd(d.start)
 			const x = this.x(d.start)
-			const w = Math.max(this.dayWidth, (toDay(d.end) - toDay(d.start) + 1) * this.dayWidth)
+			const w = Math.max(this.dayWidth, (toDay(end) - toDay(d.start) + 1) * this.dayWidth)
 			return { x, w }
 		},
 		barStyle(row, i) {
@@ -636,6 +653,7 @@ export default {
 				'gp-bar--cancelled': row.task.status === 'cancelled',
 				'gp-bar--selected': store.sidebarTaskId === row.task.id,
 				'gp-bar--readonly': !this.canEdit || row.hasChildren,
+				'gp-bar--open': !row.task.endDate && row.task.type !== 'milestone' && !row.hasChildren,
 			}
 		},
 		barLabel(row) {
@@ -644,7 +662,7 @@ export default {
 			return row.task.title + (names.length ? ' — ' + names.join(', ') : '')
 		},
 		tooltip(task) {
-			let s = task.title + '\n' + formatDate(task.startDate) + ' → ' + formatDate(task.endDate)
+			let s = task.title + '\n' + formatDate(task.startDate) + ' → ' + (task.endDate ? formatDate(task.endDate) : this.t('gestionprojets', 'fin à définir (tirez la poignée pour la fixer)'))
 			s += '\n' + statusOf(task.status).label + ' · ' + task.progress + ' %'
 			const fl = store.float[task.id]
 			if (fl !== undefined) s += '\n' + (fl <= 0 ? 'Sur le chemin critique' : 'Marge : ' + fl + ' j')
@@ -1127,6 +1145,14 @@ export default {
 
 	&--done {
 		opacity: .75;
+	}
+
+	/* Tâche sans date de fin : la barre s'estompe vers la droite */
+	&--open {
+		background: linear-gradient(to right, var(--bar-color) 60%, color-mix(in srgb, var(--bar-color) 15%, transparent)) !important;
+		border-right: 2px dashed var(--bar-color);
+		border-top-right-radius: 0;
+		border-bottom-right-radius: 0;
 	}
 
 	&--cancelled {

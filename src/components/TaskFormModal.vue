@@ -1,6 +1,13 @@
 <template>
 	<NcModal size="large" :name="t('gestionprojets', 'Nouvelle tâche')" @close="$emit('close')">
-		<form class="gp-modal gp-newtask" @submit.prevent="save">
+		<form class="gp-modal gp-newtask gp-filedrop--label"
+			:class="{ 'gp-filedrop--over': dropOver }"
+			:data-drop-label="t('gestionprojets', 'Déposez les fichiers pour les joindre à la nouvelle tâche')"
+			@submit.prevent="save"
+			@dragenter="onDragEnter"
+			@dragover="onDragOver"
+			@dragleave="onDragLeave"
+			@drop="onDrop">
 			<h2>{{ t('gestionprojets', 'Nouvelle tâche') }}</h2>
 			<div class="gp-newtask__body">
 				<NcTextField :value.sync="form.title"
@@ -54,10 +61,17 @@
 						<span>{{ isMilestone ? t('gestionprojets', 'Date du jalon') : t('gestionprojets', 'Début') }}</span>
 						<input v-model="form.startDate" type="date">
 					</label>
-					<label v-if="!isMilestone" class="gp-field">
+					<div v-if="!isMilestone" class="gp-field">
 						<span>{{ t('gestionprojets', 'Fin') }}</span>
-						<input v-model="form.endDate" type="date" :min="form.startDate || null">
-					</label>
+						<input v-model="form.endDate"
+							type="date"
+							:min="form.startDate || null"
+							:disabled="noEnd"
+							:aria-label="t('gestionprojets', 'Fin')">
+						<NcCheckboxRadioSwitch :checked.sync="noEnd">
+							{{ t('gestionprojets', 'Pas de date de fin (durée inconnue)') }}
+						</NcCheckboxRadioSwitch>
+					</div>
 					<label v-if="!isMilestone" class="gp-field">
 						<span>{{ t('gestionprojets', 'Charge estimée (h)') }}</span>
 						<input v-model="form.estimatedHours" type="number" min="0" step="0.5">
@@ -220,6 +234,7 @@
 							</template>
 							{{ t('gestionprojets', 'Joindre des fichiers…') }}
 						</NcButton>
+						<span class="gp-muted gp-small">{{ t('gestionprojets', 'ou glissez-les n\'importe où dans cette fenêtre') }}</span>
 						<input ref="file"
 							type="file"
 							multiple
@@ -264,6 +279,7 @@ import { TASK_TYPES, TASK_STATUSES, PRIORITIES, DEPENDENCY_TYPES, COLORS, byId }
 import { todayISO, addDays } from '../utils/dates.js'
 import { store, getters, actions } from '../store/index.js'
 import { api, errorMessage } from '../services/api.js'
+import { hasFiles } from '../directives/taskDrop.js'
 
 const emptyForm = (start, end) => ({
 	title: '',
@@ -309,6 +325,9 @@ export default {
 			checklist: [],
 			newItem: '',
 			files: [],
+			noEnd: false,
+			dropOver: false,
+			dropDepth: 0,
 			equipments: [],
 			equipmentId: this.defaults.equipmentId || null,
 			form: emptyForm(start, this.defaults.endDate || addDays(start, 4)),
@@ -358,6 +377,31 @@ export default {
 			this.deps.push({ task: this.newDep.task, type: this.newDep.type })
 			this.newDep = { task: null, type: 'FS' }
 		},
+		// Fichiers déposés depuis l'ordinateur sur la fenêtre : joints à la tâche à sa création
+		onDragEnter(e) {
+			if (!hasFiles(e)) return
+			e.preventDefault()
+			this.dropDepth++
+			this.dropOver = true
+		},
+		onDragOver(e) {
+			if (!hasFiles(e)) return
+			e.preventDefault()
+			e.dataTransfer.dropEffect = 'copy'
+		},
+		onDragLeave(e) {
+			if (!hasFiles(e)) return
+			this.dropDepth = Math.max(0, this.dropDepth - 1)
+			if (!this.dropDepth) this.dropOver = false
+		},
+		onDrop(e) {
+			this.dropDepth = 0
+			this.dropOver = false
+			// déjà pris en charge par l'éditeur de description, par exemple
+			if (!hasFiles(e) || e.defaultPrevented) return
+			e.preventDefault()
+			this.files.push(...Array.from(e.dataTransfer.files || []))
+		},
 		addItem() {
 			if (!this.newItem.trim()) return
 			this.checklist.push(this.newItem.trim())
@@ -376,7 +420,7 @@ export default {
 					priority: this.priority.id,
 					parentId: this.parent?.id || null,
 					startDate: f.startDate || null,
-					endDate: this.isMilestone ? (f.startDate || null) : (f.endDate || null),
+					endDate: this.isMilestone ? (f.startDate || null) : (this.noEnd ? null : (f.endDate || null)),
 					estimatedHours: f.estimatedHours === '' || this.isMilestone ? null : Number(f.estimatedHours),
 					approver: f.approver || null,
 					color: f.color,

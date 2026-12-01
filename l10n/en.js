@@ -1853,6 +1853,27 @@ OC.L10N.register(
      "_La tâche {task} ({project}) est repoussée de %n jour_::_La tâche {task} ({project}) est repoussée de %n jours_": [
       "Task {task} ({project}) is postponed by %n day",
       "Task {task} ({project}) is postponed by %n days"
-     ]
+     ],
+     "Déposez les fichiers pour les joindre à la nouvelle tâche": "Drop the files to attach them to the new task",
+     "Déposez les fichiers pour les joindre à la tâche": "Drop the files to attach them to the task",
+     "Envoi impossible": "Upload failed",
+     "ou glissez-les n'importe où dans cette fenêtre": "or drag them anywhere in this window",
+     "_Envoi de {n} fichier sur « {task} »…_::_Envoi de {n} fichiers sur « {task} »…_": [
+      "Uploading {n} file to “{task}”…",
+      "Uploading {n} files to “{task}”…"
+     ],
+     "_{n} fichier joint à « {task} »_::_{n} fichiers joints à « {task} »_": [
+      "{n} file attached to “{task}”",
+      "{n} files attached to “{task}”"
+     ],
+     "Fin à définir": "End to be set",
+     "Fin à définir : choisissez une date dès qu'elle est connue": "End to be set: choose a date as soon as it is known",
+     "Pas de date de fin (durée inconnue)": "No end date (unknown duration)",
+     "Pas encore de date de fin": "No end date yet",
+     "Retirer la date de fin": "Remove the end date",
+     "depuis le {d}, fin à définir": "since {d}, end to be set",
+     "fin à définir (tirez la poignée pour la fixer)": "end to be set (drag the handle to set it)",
+     "À définir": "To be set",
+     "à définir": "to be set"
     },
 "nplurals=2; plural=(n != 1);");

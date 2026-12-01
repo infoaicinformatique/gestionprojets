@@ -19,7 +19,11 @@
 		</label>
 		<label class="m-field">
 			<span>{{ t('gestionprojets', 'Échéance') }}</span>
-			<input v-model="endDate" type="date">
+			<input v-model="endDate" type="date" :disabled="noEnd">
+		</label>
+		<label v-if="!equipment" class="m-switch">
+			<input v-model="noEnd" type="checkbox">
+			<span>{{ t('gestionprojets', 'Pas de date de fin (durée inconnue)') }}</span>
 		</label>
 		<div class="m-field">
 			<span>{{ t('gestionprojets', 'Priorité') }}</span>
@@ -77,6 +81,7 @@ export default {
 			equipment: null,
 			title: '',
 			endDate: todayISO(),
+			noEnd: false,
 			priority: 1,
 			assignMe: true,
 			description: '',
@@ -143,8 +148,8 @@ export default {
 						title,
 						description: this.description ? this.description.replace(/\n/g, '<br>') : '',
 						priority: this.priority,
-						startDate: this.endDate ? (this.endDate < todayISO() ? this.endDate : todayISO()) : null,
-						endDate: this.endDate || null,
+						startDate: this.noEnd || !this.endDate ? todayISO() : (this.endDate < todayISO() ? this.endDate : todayISO()),
+						endDate: this.noEnd ? null : (this.endDate || null),
 						assignees: this.assignMe ? [{ userId: state.config.uid, allocation: 100 }] : [],
 					}, title)
 				}

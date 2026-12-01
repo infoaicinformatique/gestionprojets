@@ -448,6 +448,8 @@ OC.L10N.register(
      "Déplacer sous une phase": "Déplacer sous une phase",
      "Déplacer…": "Déplacer…",
      "Déplier/replier": "Déplier/replier",
+     "Déposez les fichiers pour les joindre à la nouvelle tâche": "Déposez les fichiers pour les joindre à la nouvelle tâche",
+     "Déposez les fichiers pour les joindre à la tâche": "Déposez les fichiers pour les joindre à la tâche",
      "Désactiver": "Désactiver",
      "Désarchiver": "Désarchiver",
      "Désignation": "Désignation",
@@ -492,6 +494,7 @@ OC.L10N.register(
      "Enregistré": "Enregistré",
      "Enregistrée dans Cospend et rattachée à la tâche « {title} ».": "Enregistrée dans Cospend et rattachée à la tâche « {title} ».",
      "Enregistrée dans le projet Cospend « {name} ».": "Enregistrée dans le projet Cospend « {name} ».",
+     "Envoi impossible": "Envoi impossible",
      "Envoi impossible : vérifiez la configuration du serveur de messagerie de Nextcloud": "Envoi impossible : vérifiez la configuration du serveur de messagerie de Nextcloud",
      "Envoi impossible : vérifiez votre adresse e-mail ou la configuration du serveur de messagerie.": "Envoi impossible : vérifiez votre adresse e-mail ou la configuration du serveur de messagerie.",
      "Envoi…": "Envoi…",
@@ -540,6 +543,8 @@ OC.L10N.register(
      "Filtrer par étiquette": "Filtrer par étiquette",
      "Fin": "Fin",
      "Fin : {d}": "Fin : {d}",
+     "Fin à définir": "Fin à définir",
+     "Fin à définir : choisissez une date dès qu'elle est connue": "Fin à définir : choisissez une date dès qu'elle est connue",
      "Fin → Début (FD)": "Fin → Début (FD)",
      "Fin → Fin (FF)": "Fin → Fin (FF)",
      "Finances": "Finances",
@@ -894,8 +899,10 @@ OC.L10N.register(
      "Partager avec les nouveaux membres": "Partager avec les nouveaux membres",
      "Participants": "Participants",
      "Parties prenantes": "Parties prenantes",
+     "Pas de date de fin (durée inconnue)": "Pas de date de fin (durée inconnue)",
      "Pas de description": "Pas de description",
      "Pas encore d'article : News récupère les flux en tâche de fond.": "Pas encore d'article : News récupère les flux en tâche de fond.",
+     "Pas encore de date de fin": "Pas encore de date de fin",
      "Pas encore de météo cette semaine.": "Pas encore de météo cette semaine.",
      "Passwords : accès du projet partagés avec l'équipe (HTTPS requis)": "Passwords : accès du projet partagés avec l'équipe (HTTPS requis)",
      "Passwords n'est utilisable qu'en HTTPS.": "Passwords n'est utilisable qu'en HTTPS.",
@@ -1053,6 +1060,7 @@ OC.L10N.register(
      "Retirer cette photo du rapport ?": "Retirer cette photo du rapport ?",
      "Retirer du projet": "Retirer du projet",
      "Retirer l'accès « {l} » du projet ? Le mot de passe reste dans Passwords.": "Retirer l'accès « {l} » du projet ? Le mot de passe reste dans Passwords.",
+     "Retirer la date de fin": "Retirer la date de fin",
      "Retirer {name} des parties prenantes ?": "Retirer {name} des parties prenantes ?",
      "Retirer {name} du projet ?": "Retirer {name} du projet ?",
      "Retirer « {t} » des liens du projet ?": "Retirer « {t} » des liens du projet ?",
@@ -1452,6 +1460,10 @@ OC.L10N.register(
       "Dossier de signets créé et partagé ({n} partage)",
       "Dossier de signets créé et partagé ({n} partages)"
      ],
+     "_Envoi de {n} fichier sur « {task} »…_::_Envoi de {n} fichiers sur « {task} »…_": [
+      "Envoi de {n} fichier sur « {task} »…",
+      "Envoi de {n} fichiers sur « {task} »…"
+     ],
      "_Envoyer à {n} destinataire_::_Envoyer à {n} destinataires_": [
       "Envoyer à {n} destinataire",
       "Envoyer à {n} destinataires"
@@ -1564,6 +1576,10 @@ OC.L10N.register(
       "{n} fichier ajouté",
       "{n} fichiers ajoutés"
      ],
+     "_{n} fichier joint à « {task} »_::_{n} fichiers joints à « {task} »_": [
+      "{n} fichier joint à « {task} »",
+      "{n} fichiers joints à « {task} »"
+     ],
      "_{n} flux de veille. Suivez-le dans votre application News pour lire les articles ici._::_{n} flux de veille. Suivez-les dans votre application News pour lire les articles ici._": [
       "{n} flux de veille. Suivez-le dans votre application News pour lire les articles ici.",
       "{n} flux de veille. Suivez-les dans votre application News pour lire les articles ici."
@@ -1665,6 +1681,7 @@ OC.L10N.register(
      "d'un mois": "d'un mois",
      "d'une semaine": "d'une semaine",
      "de {n} {unit}": "de {n} {unit}",
+     "depuis le {d}, fin à définir": "depuis le {d}, fin à définir",
      "depuis {time} · animée par {name}": "depuis {time} · animée par {name}",
      "dernière fois {date}": "dernière fois {date}",
      "dernière réalisation : {date}": "dernière réalisation : {date}",
@@ -1683,6 +1700,7 @@ OC.L10N.register(
      "fin {d}": "fin {d}",
      "fin {n} j plus tard que prévu": "fin {n} j plus tard que prévu",
      "fin {n} j plus tôt que prévu": "fin {n} j plus tôt que prévu",
+     "fin à définir (tirez la poignée pour la fixer)": "fin à définir (tirez la poignée pour la fixer)",
      "gère le projet, l'équipe, les étiquettes et peut tout modifier.": "gère le projet, l'équipe, les étiquettes et peut tout modifier.",
      "identifiant Nextcloud": "identifiant Nextcloud",
      "jour(s)": "jour(s)",
@@ -1700,6 +1718,7 @@ OC.L10N.register(
      "mois": "mois",
      "météo de la semaine {w}": "météo de la semaine {w}",
      "nouv.": "nouv.",
+     "ou glissez-les n'importe où dans cette fenêtre": "ou glissez-les n'importe où dans cette fenêtre",
      "par {name}": "par {name}",
      "par {name}, {when}": "par {name}, {when}",
      "partie prenante": "partie prenante",
@@ -1802,6 +1821,7 @@ OC.L10N.register(
      "« {task} » est en retard depuis le {due}.": "« {task} » est en retard depuis le {due}.",
      "À ce rythme, le projet coûtera {m} de plus que prévu.": "À ce rythme, le projet coûtera {m} de plus que prévu.",
      "À corriger": "À corriger",
+     "À définir": "À définir",
      "À faire": "À faire",
      "À la signature": "À la signature",
      "À propos des rôles": "À propos des rôles",
@@ -1847,6 +1867,7 @@ OC.L10N.register(
      "Éviter": "Éviter",
      "Événements publiés dans les canaux": "Événements publiés dans les canaux",
      "Événements publiés dans les salons": "Événements publiés dans les salons",
+     "à définir": "à définir",
      "à l'heure": "à l'heure",
      "à refacturer": "à refacturer",
      "à traiter": "à traiter",
