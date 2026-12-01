@@ -143,6 +143,7 @@
 								<span v-if="row.task.approvalStatus === 'pending'" :title="t('gestionprojets', 'En attente de validation')">⏳</span>
 								<span v-else-if="row.task.approvalStatus === 'rejected'" :title="t('gestionprojets', 'Refusée par le validateur')">👎</span>
 								<LabelChips :ids="row.task.labels" />
+								<SlaChip v-if="row.task.slaContractId" :task="row.task" />
 								<span v-if="row.task.commentCount" class="gp-meta" :title="t('gestionprojets', 'Commentaires')">
 									<CommentOutlineIcon :size="14" />{{ row.task.commentCount }}
 								</span>
@@ -260,13 +261,14 @@ import StatusBadge from '../StatusBadge.vue'
 import ProgressBar from '../ProgressBar.vue'
 import AssigneeAvatars from '../AssigneeAvatars.vue'
 import LabelChips from '../LabelChips.vue'
+import SlaChip from '../SlaChip.vue'
 import { store, getters, actions } from '../../store/index.js'
 import { formatDate, formatHours, isOverdue, todayISO, addDays } from '../../utils/dates.js'
 
 export default {
 	name: 'TaskList',
 	components: {
-		NcActionButton, NcActions, NcButton, NcEmptyContent, TaskFilters, TaskFormModal, StatusBadge, ProgressBar, AssigneeAvatars, LabelChips,
+		NcActionButton, NcActions, NcButton, NcEmptyContent, TaskFilters, TaskFormModal, StatusBadge, ProgressBar, AssigneeAvatars, LabelChips, SlaChip,
 		PlusIcon, ChevronRightIcon, ChevronDownIcon, CommentOutlineIcon, PaperclipIcon, CheckboxMarkedOutlineIcon,
 		ArrowUpIcon, ArrowDownIcon, FormatIndentIncreaseIcon, FormatIndentDecreaseIcon, DeleteIcon, FormatListBulletedIcon,
 		CheckCircleIcon, CheckCircleOutlineIcon, BulkBar, ViewMenu, NcSelect, TimerButton,

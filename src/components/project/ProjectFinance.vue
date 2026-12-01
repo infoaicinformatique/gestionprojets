@@ -46,7 +46,7 @@
 					<strong :class="{ 'gp-overdue': f.consumed > 100 }">{{ money(f.ac) }}</strong>
 					<span class="gp-small gp-muted">
 						<template v-if="f.consumed !== null">{{ t('gestionprojets', '{p} du budget', { p: pct(f.consumed) }) }} · </template>
-						{{ t('gestionprojets', '{h} de temps', { h: formatHours(f.hours) }) }}<template v-if="f.expenses"> + {{ t('gestionprojets', '{m} de dépenses', { m: money(f.expenses) }) }}</template>
+						{{ t('gestionprojets', '{h} de temps', { h: formatHours(f.hours) }) }}<template v-if="f.expenses"> + {{ t('gestionprojets', '{m} de dépenses', { m: money(f.expenses) }) }}<template v-if="f.parts"> {{ t('gestionprojets', '(dont {m} de pièces)', { m: money(f.parts) }) }}</template></template>
 					</span>
 				</div>
 				<div class="gp-card gp-fin__kpi">

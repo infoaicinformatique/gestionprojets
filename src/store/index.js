@@ -132,6 +132,12 @@ export const actions = {
 		return project
 	},
 
+	async createFromTemplate(templateId, data) {
+		const project = await handle(api.projectFromTemplate(templateId, data), 'Création du projet impossible')
+		await actions.loadProjects()
+		return project
+	},
+
 	async updateProject(data) {
 		const project = await handle(api.updateProject(store.project.id, data), 'Enregistrement impossible')
 		store.project = project

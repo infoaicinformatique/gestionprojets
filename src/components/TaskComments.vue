@@ -21,7 +21,8 @@
 		</p>
 		<ul>
 			<li v-for="c in comments" :key="c.id" class="gp-comment">
-				<NcAvatar :user="c.actorId" :size="32" :show-user-status="false" />
+				<NcAvatar v-if="!c.actorType || c.actorType === 'users'" :user="c.actorId" :size="32" :show-user-status="false" />
+				<NcAvatar v-else :display-name="c.actorDisplayName" :is-no-user="true" :size="32" />
 				<div class="gp-comment__body">
 					<div class="gp-comment__head">
 						<strong>{{ c.actorDisplayName }}</strong>

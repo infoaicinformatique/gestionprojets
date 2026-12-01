@@ -7,6 +7,8 @@ webpackConfig.entry = {
 	personal: path.join(__dirname, 'src', 'personal.js'),
 	// Web-app mobile (écran d'accueil du téléphone)
 	mobile: path.join(__dirname, 'src', 'mobile.js'),
+	// Portail client (page publique, lien secret)
+	portal: path.join(__dirname, 'src', 'portal.js'),
 	// Intégrations chargées dans Talk et dans Files
 	talk: path.join(__dirname, 'src', 'talk.js'),
 	files: path.join(__dirname, 'src', 'files.js'),
@@ -21,6 +23,6 @@ for (const rule of webpackConfig.module.rules) {
 }
 
 // Avertissement connu et sans effet de vue-loader 15 avec css-loader 7 (styles injectés normalement)
-webpackConfig.ignoreWarnings = [...(webpackConfig.ignoreWarnings || []), /export 'default' \(imported as 'style0'\) was not found/]
+webpackConfig.ignoreWarnings = [...(webpackConfig.ignoreWarnings || []), /export 'default' \(imported as 'style\d+'\) was not found/]
 
 module.exports = webpackConfig

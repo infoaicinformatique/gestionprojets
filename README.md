@@ -164,6 +164,54 @@ Onglet *Finances* du projet :
   projet (avec un délai éventuel) ; si celle-ci est repoussée, la tâche et ses successeurs suivent et les
   responsables sont prévenus.
 
+### Portail client
+
+- Onglet *Portail client* du projet : un **lien secret** par client, sans compte Nextcloud (options par lien :
+  avancement et dates, jalons, tâches en cours, rapports d'intervention signés, validation des livrables, dépôt de
+  documents, messages ; expiration ; envoi du lien par e-mail ; révocation).
+- **Validation des livrables** : cochez *Validation par le client* dans une tâche puis passez-la *En revue* ; le client
+  la valide (tâche terminée) ou la refuse avec un commentaire (tâche repassée *En cours*). Les responsables sont
+  prévenus.
+- Les **documents** déposés arrivent dans le dossier du projet (*Documents du client*), les **messages** dans le fil de
+  l'onglet, où l'équipe répond (copie par e-mail au client si son adresse est connue).
+
+### Modèles de projets
+
+- Menu d'un projet › *Enregistrer comme modèle* : phases, tâches, checklists, durées, dépendances, étiquettes, modules
+  affichés, automatisations, contrats et équipe sont repris.
+- *Nouveau projet* › *Partir d'un modèle* : choisissez la date de démarrage, toutes les dates sont recalées ; l'équipe
+  du modèle peut être reprise. Les modèles sont listés en bas du portefeuille (ils n'apparaissent pas parmi les
+  projets et ne déclenchent ni rappel ni notification).
+
+### E-mail → tâche
+
+- L'administrateur relie une **boîte aux lettres** (IMAP, ex. `projets@votre-domaine.fr`) relevée toutes les 5 minutes.
+- Le projet est désigné par l'adresse `projets+CODE@votre-domaine.fr` ou par `[CODE]` dans l'objet (sinon, projet par
+  défaut ou message ignoré). La tâche reprend l'objet, le texte et les **pièces jointes** ; l'expéditeur est enregistré
+  comme demandeur.
+- L'expéditeur reçoit un **accusé de réception** avec la référence `[#123]` ; ses **réponses** deviennent des
+  commentaires de la tâche ; il est prévenu quand sa demande est **prise en charge** puis **terminée**.
+- Réponses automatiques ignorées, messages déjà traités jamais dupliqués, journal des derniers messages dans
+  l'administration.
+
+### Stock de pièces
+
+- Page *Stock de pièces* : catalogue (référence, unité, emplacement, fournisseur, seuil d'alerte), valeur du stock au
+  **coût moyen pondéré**, entrées, sorties imputées à un projet, inventaires, historique, export CSV.
+- Dans le **rapport d'intervention** (mobile), les pièces choisies dans la liste du catalogue sont **déduites du stock**
+  à la signature et leur coût est compté dans les **finances** du projet.
+- Sous le seuil : **alerte** aux gestionnaires du stock (groupes choisis par l'administrateur) et liste *À commander*
+  avec la quantité suggérée.
+
+### Contrats de maintenance et délais (SLA)
+
+- Onglet *Délais (SLA)* : contrats du projet avec les délais garantis de **prise en charge** et de **résolution** par
+  priorité, en **heures ouvrées** (jours travaillés des réglages, heures d'ouverture du contrat), période de validité.
+- Les demandes concernées (toutes les tâches, ou interventions et demandes reçues par e-mail / portail) reçoivent leurs
+  échéances ; **compte à rebours** dans la liste, le panneau de la tâche et le mobile. Prise en charge : premier passage
+  hors *À faire* ou premier commentaire de l'équipe ; résolution : tâche terminée.
+- **Alertes** à 75 % du délai écoulé puis au dépassement ; **tableau mensuel** du respect des délais et export CSV.
+
 ### Réunion d'équipe (avec Element / Matrix)
 - Onglet **Réunion** du projet : choix des participants et de la date de la prochaine réunion, puis **Démarrer**.
   La revue est guidée : tâches terminées depuis la dernière réunion, en retard, bloquées, à échéance d'ici la

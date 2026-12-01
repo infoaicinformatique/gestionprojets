@@ -100,6 +100,15 @@ class Notifier implements INotifier {
 					$notification->setParsedMessage((string)$p['comment']);
 				}
 				return $notification;
+			case 'stock_low':
+				$unit = (string)($p['unit'] ?? '');
+				$fmt = static fn ($v) => str_replace('.', ',', (string)round((float)$v, 2)) . ($unit !== '' ? ' ' . $unit : '');
+				$subject = $l->t('Stock bas : %1$s (%2$s restant, seuil %3$s)', [
+					(string)($p['name'] ?? '') . (!empty($p['reference']) ? ' [' . $p['reference'] . ']' : ''), $fmt($p['quantity'] ?? 0), $fmt($p['min'] ?? 0)]);
+				$notification->setParsedSubject($subject)
+					->setLink($this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.section', ['section' => 'stock']))
+					->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+				return $notification;
 			case 'budget_alert':
 				$cur = (string)($p['currency'] ?? 'EUR') === 'EUR' ? '€' : (string)($p['currency'] ?? '');
 				$money = static fn ($v) => number_format((float)$v, 0, ',', ' ') . ' ' . $cur;
@@ -110,6 +119,53 @@ class Notifier implements INotifier {
 				}
 				$notification->setParsedMessage($l->t('Coût prévu à terminaison : %1$s pour un budget de %2$s', [$money($p['eac'] ?? 0), $money($p['bac'] ?? 0)]));
 				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'finance']);
+				unset($params['user']);
+				break;
+			case 'mail_task':
+				$subject = $l->t('Nouvelle demande par e-mail de %1$s : {task} ({project})', [(string)($p['from'] ?? '')]);
+				if (!empty($p['attachments'])) {
+					$notification->setParsedMessage($l->n('%n pièce jointe', '%n pièces jointes', (int)$p['attachments']));
+				}
+				unset($params['user']);
+				break;
+			case 'mail_reply':
+				$subject = $l->t('%1$s a répondu par e-mail : {task} ({project})', [(string)($p['from'] ?? '')]);
+				if (!empty($p['excerpt'])) {
+					$notification->setParsedMessage((string)$p['excerpt']);
+				}
+				unset($params['user']);
+				break;
+			case 'portal_message':
+				$subject = $l->t('%1$s a écrit sur le portail client du projet {project}', [(string)($p['by'] ?? '')]);
+				if (!empty($p['excerpt'])) {
+					$notification->setParsedMessage((string)$p['excerpt']);
+				}
+				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'portal']);
+				unset($params['user']);
+				break;
+			case 'portal_upload':
+				$subject = $l->t('%1$s a déposé « %2$s » sur le portail client du projet {project}', [(string)($p['by'] ?? ''), (string)($p['file'] ?? '')]);
+				$params['project']['link'] = $this->urlGenerator->linkToRouteAbsolute('gestionprojets.page.projectView', ['id' => $projectId, 'view' => 'portal']);
+				unset($params['user']);
+				break;
+			case 'portal_decision':
+				$subject = ($p['decision'] ?? '') === 'approve'
+					? $l->t('%1$s a validé le livrable {task} ({project})', [(string)($p['by'] ?? '')])
+					: $l->t('%1$s a refusé le livrable {task} ({project})', [(string)($p['by'] ?? '')]);
+				if (!empty($p['comment'])) {
+					$notification->setParsedMessage((string)$p['comment']);
+				}
+				unset($params['user']);
+				break;
+			case 'sla_warning':
+			case 'sla_breach':
+				$kind = ($p['kind'] ?? '') === 'response' ? $l->t('prise en charge') : $l->t('résolution');
+				$subject = $notification->getSubject() === 'sla_warning'
+					? $l->t('Délai de %1$s bientôt atteint pour {task} ({project}) : %2$s', [$kind, (string)($p['due'] ?? '')])
+					: $l->t('Délai de %1$s dépassé pour {task} ({project}) (échéance %2$s)', [$kind, (string)($p['due'] ?? '')]);
+				if (!empty($p['contract'])) {
+					$notification->setParsedMessage($l->t('Contrat : %s', [(string)$p['contract']]));
+				}
 				unset($params['user']);
 				break;
 			case 'xdep_shifted':

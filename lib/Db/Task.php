@@ -34,6 +34,24 @@ use OCP\AppFramework\Db\Entity;
  * @method void setEstimatedHours(float|null $estimatedHours)
  * @method float|null getBudget()
  * @method void setBudget(float|null $budget)
+ * @method bool|null getClientApproval()
+ * @method void setClientApproval(bool|null $clientApproval)
+ * @method string|null getRequesterName()
+ * @method void setRequesterName(string|null $requesterName)
+ * @method string|null getRequesterEmail()
+ * @method void setRequesterEmail(string|null $requesterEmail)
+ * @method int|null getSlaWarned()
+ * @method void setSlaWarned(int|null $slaWarned)
+ * @method int|null getSlaResolvedAt()
+ * @method void setSlaResolvedAt(int|null $slaResolvedAt)
+ * @method int|null getSlaRespondedAt()
+ * @method void setSlaRespondedAt(int|null $slaRespondedAt)
+ * @method int|null getSlaResolutionDue()
+ * @method void setSlaResolutionDue(int|null $slaResolutionDue)
+ * @method int|null getSlaResponseDue()
+ * @method void setSlaResponseDue(int|null $slaResponseDue)
+ * @method int|null getSlaContractId()
+ * @method void setSlaContractId(int|null $slaContractId)
  * @method string|null getColor()
  * @method void setColor(string|null $color)
  * @method int|null getSortOrder()
@@ -94,6 +112,15 @@ class Task extends Entity implements JsonSerializable {
 	protected $progress = null;
 	protected $estimatedHours = null;
 	protected $budget = null;
+	protected $clientApproval = null;
+	protected $requesterName = null;
+	protected $requesterEmail = null;
+	protected $slaWarned = null;
+	protected $slaResolvedAt = null;
+	protected $slaRespondedAt = null;
+	protected $slaResolutionDue = null;
+	protected $slaResponseDue = null;
+	protected $slaContractId = null;
 	protected $color = null;
 	protected $sortOrder = null;
 	protected $createdBy = null;
@@ -131,6 +158,13 @@ class Task extends Entity implements JsonSerializable {
 		$this->addType('progress', 'integer');
 		$this->addType('estimatedHours', 'float');
 		$this->addType('budget', 'float');
+		$this->addType('clientApproval', 'boolean');
+		$this->addType('slaWarned', 'integer');
+		$this->addType('slaResolvedAt', 'integer');
+		$this->addType('slaRespondedAt', 'integer');
+		$this->addType('slaResolutionDue', 'integer');
+		$this->addType('slaResponseDue', 'integer');
+		$this->addType('slaContractId', 'integer');
 		$this->addType('color', 'string');
 		$this->addType('sortOrder', 'integer');
 		$this->addType('createdBy', 'string');
@@ -175,6 +209,14 @@ class Task extends Entity implements JsonSerializable {
 			'progress' => $this->progress,
 			'estimatedHours' => $this->estimatedHours,
 			'budget' => $this->budget,
+			'clientApproval' => $this->clientApproval,
+			'requesterName' => $this->requesterName,
+			'requesterEmail' => $this->requesterEmail,
+			'slaResolvedAt' => $this->slaResolvedAt,
+			'slaRespondedAt' => $this->slaRespondedAt,
+			'slaResolutionDue' => $this->slaResolutionDue,
+			'slaResponseDue' => $this->slaResponseDue,
+			'slaContractId' => $this->slaContractId,
 			'color' => $this->color,
 			'sortOrder' => $this->sortOrder,
 			'createdBy' => $this->createdBy,

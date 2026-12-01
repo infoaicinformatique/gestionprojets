@@ -22,7 +22,8 @@
 					</h2>
 					<div class="gp-project__meta">
 						<StatusBadge :status="project.status" kind="project" />
-						<span v-if="project.archived" class="gp-badge" style="--gp-badge-color: #777">{{ t('gestionprojets', 'Archivé') }}</span>
+						<span v-if="project.isTemplate" class="gp-badge" style="--gp-badge-color: #6d3fc0" :title="t('gestionprojets', 'Modèle de projet : proposé dans « Nouveau projet ». Ses dates servent de trame et sont recalées à chaque utilisation.')">{{ t('gestionprojets', 'Modèle') }}</span>
+						<span v-else-if="project.archived" class="gp-badge" style="--gp-badge-color: #777">{{ t('gestionprojets', 'Archivé') }}</span>
 						<span v-if="project.startDate || project.endDate" class="gp-muted">
 							<CalendarRangeIcon :size="16" class="gp-inline-icon" />
 							{{ formatDate(project.startDate) || '…' }} → {{ formatDate(project.endDate) || '…' }}
@@ -320,9 +321,15 @@
 							<template #icon>
 								<ContentCopyIcon :size="20" />
 							</template>
-							{{ t('gestionprojets', 'Dupliquer (modèle)') }}
+							{{ t('gestionprojets', 'Dupliquer') }}
 						</NcActionButton>
-						<NcActionButton v-if="canManage" :close-after-click="true" @click="toggleArchive">
+						<NcActionButton v-if="canManage && !project.isTemplate" :close-after-click="true" @click="saveTemplate">
+							<template #icon>
+								<ContentCopyIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Enregistrer comme modèle') }}
+						</NcActionButton>
+						<NcActionButton v-if="canManage && !project.isTemplate" :close-after-click="true" @click="toggleArchive">
 							<template #icon>
 								<ArchiveIcon :size="20" />
 							</template>
@@ -488,6 +495,8 @@ import ReportModal from '../components/ReportModal.vue'
 import EmailIcon from 'vue-material-design-icons/Email.vue'
 import AppsIcon from 'vue-material-design-icons/Apps.vue'
 import ImageAlbumIcon from 'vue-material-design-icons/ImageAlbum.vue'
+import AccountTieIcon from 'vue-material-design-icons/AccountTieOutline.vue'
+import TimerAlertIcon from 'vue-material-design-icons/TimerAlertOutline.vue'
 import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
 import LinkBoxVariantIcon from 'vue-material-design-icons/LinkBoxVariant.vue'
 import MapIcon from 'vue-material-design-icons/Map.vue'
@@ -532,6 +541,8 @@ const VIEWS = {
 	equipment: () => import('../components/project/EquipmentRegistry.vue'),
 	automations: () => import('../components/project/AutomationRules.vue'),
 	finance: () => import('../components/project/ProjectFinance.vue'),
+	sla: () => import('../components/project/ProjectSla.vue'),
+	portal: () => import('../components/project/ProjectPortal.vue'),
 }
 
 export default {
@@ -539,7 +550,7 @@ export default {
 	components: {
 		NcActionButton, NcActionLink, NcActions, NcButton, NcDialog, FormSelectIcon, TableLargeIcon, NcEmptyContent, NcLoadingIcon, NcSelect, BookOpenPageVariantIcon, AccountSyncIcon, StatusBadge, ProjectFormModal, DeckImportModal, ReportModal, EmailIcon, AppsIcon, ImageAlbumIcon, CashMultipleIcon, BookmarkMultipleIcon, MapIcon, MapPlusIcon, EmailFastIcon, CardsIcon, DatabaseImportIcon, CalendarMonthIcon,
 		AlertCircleIcon, CalendarRangeIcon, AccountIcon, ChatIcon, ChatPlusIcon, MatrixIcon, PoundIcon, RocketIcon, ShieldAlertIcon, FileImportIcon, FileExportIcon, MicrosoftExcelIcon, WidgetsIcon, RefreshIcon, LinkVariantIcon, LinkVariantOffIcon, FolderIcon, PencilIcon, CalendarExportIcon,
-		FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon, ModulePicker, ViewGridPlusIcon, NcModal,
+		TimerAlertIcon, AccountTieIcon, FileDelimitedIcon, ContentCopyIcon, ArchiveIcon, DeleteIcon, ModulePicker, ViewGridPlusIcon, NcModal,
 	},
 	props: {
 		id: { type: Number, required: true },
@@ -613,6 +624,8 @@ export default {
 				{ id: 'activity', label: this.t('gestionprojets', 'Historique'), icon: TimelineClockIcon },
 				{ id: 'time', label: this.t('gestionprojets', 'Temps'), icon: TimerIcon },
 				{ id: 'finance', label: this.t('gestionprojets', 'Finances'), icon: CashMultipleIcon },
+				{ id: 'sla', label: this.t('gestionprojets', 'Délais (SLA)'), icon: TimerAlertIcon },
+				{ id: 'portal', label: this.t('gestionprojets', 'Portail client'), icon: AccountTieIcon },
 				{ id: 'workload', label: this.t('gestionprojets', 'Charge'), icon: ChartBarIcon },
 				{ id: 'members', label: this.t('gestionprojets', 'Équipe'), icon: AccountGroupIcon },
 				this.canEdit && { id: 'automations', label: this.t('gestionprojets', 'Automatisations'), icon: RobotIcon },
@@ -1002,6 +1015,16 @@ export default {
 				await actions.loadProjects()
 				this.$router.push({ name: 'project', params: { id: copy.id } })
 				showSuccess(this.t('gestionprojets', 'Projet dupliqué'))
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		async saveTemplate() {
+			const name = window.prompt(this.t('gestionprojets', 'Nom du modèle'), this.t('gestionprojets', 'Modèle — {name}', { name: this.project.name }))
+			if (!name) return
+			try {
+				const tpl = await api.saveAsTemplate(this.project.id, name)
+				showSuccess(this.t('gestionprojets', 'Modèle « {name} » enregistré : il est proposé dans « Nouveau projet ».', { name: tpl.name }))
 			} catch (e) {
 				showError(errorMessage(e))
 			}

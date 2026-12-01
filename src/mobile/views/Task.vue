@@ -16,6 +16,10 @@
 					<span v-if="task.priority >= 2" class="m-chip" :class="task.priority === 3 ? 'danger' : 'warn'">{{ priority.label }}</span>
 					<span v-if="overdue" class="m-chip danger">{{ t('gestionprojets', 'En retard') }}</span>
 					<span v-if="task.type === 'milestone'" class="m-chip">◆ {{ t('gestionprojets', 'Jalon') }}</span>
+					<SlaChip v-if="task.slaContractId" :task="task" />
+				</div>
+				<div v-if="task.requesterEmail" class="m-muted" style="margin-top: 4px; font-size: 13px">
+					{{ t('gestionprojets', 'Demandeur : {n}', { n: task.requesterName || task.requesterEmail }) }}
 				</div>
 			</div>
 
@@ -230,6 +234,7 @@
 import { showError, showSuccess, showInfo } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
+import SlaChip from '../../components/SlaChip.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
 import { state, get, send, loadProjects, projectById, canEdit, loadTimer } from '../state.js'
 import { TASK_STATUSES, statusOf, priorityOf } from '../../utils/constants.js'
@@ -238,7 +243,7 @@ import { errorMessage } from '../../services/api.js'
 
 export default {
 	name: 'Task',
-	components: { CheckIcon, SendIcon },
+	components: { CheckIcon, SendIcon, SlaChip },
 	props: {
 		id: { type: Number, required: true },
 	},

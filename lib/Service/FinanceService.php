@@ -186,6 +186,9 @@ class FinanceService {
 		$sumEv = array_sum(array_column($rows, 'ev'));
 		$labor = array_sum($acTask);
 		$expenses = $project->getCospendProjectId() ? $this->cospend->getTotal($project) : 0.0;
+		// Pièces sorties du stock pour le projet (rapports d'intervention, sorties manuelles)
+		$parts = \OCP\Server::get(StockService::class)->projectCost($pid);
+		$expenses += $parts;
 		$ac = $labor + $expenses;
 
 		// Budget du projet : s'il est saisi, valeurs planifiée et acquise rapportées à ce budget
@@ -268,6 +271,7 @@ class FinanceService {
 			'ac' => round($ac, 2),
 			'labor' => round($labor, 2),
 			'expenses' => round($expenses, 2),
+			'parts' => round($parts, 2),
 			'hours' => round($hours, 2),
 			'plannedProgress' => $bac > 0 ? round($pv / $bac * 100, 1) : null,
 			'earnedProgress' => $bac > 0 ? round($ev / $bac * 100, 1) : null,

@@ -40,7 +40,11 @@
 			<div class="m-field">
 				<span>{{ t('gestionprojets', 'Pièces et fournitures') }}</span>
 				<div v-for="(p, i) in form.parts" :key="i" class="m-inline m-part">
-					<input v-model="p.label" type="text" :placeholder="t('gestionprojets', 'Désignation')">
+					<input v-model="p.label"
+						type="text"
+						list="gp-stock-items"
+						:placeholder="t('gestionprojets', 'Désignation')"
+						@input="linkStock(p)">
 					<input v-model="p.qty"
 						type="text"
 						class="m-part__qty"
@@ -50,7 +54,11 @@
 						✕
 					</button>
 				</div>
-				<button class="m-btn" @click="form.parts.push({ label: '', qty: '1' })">
+				<datalist id="gp-stock-items">
+					<option v-for="it in stockItems" :key="it.id" :value="stockLabel(it)" />
+				</datalist>
+				<span v-if="stockItems.length" class="m-small m-muted">{{ t('gestionprojets', 'Les pièces choisies dans la liste sont déduites du stock.') }}</span>
+				<button class="m-btn" @click="form.parts.push({ label: '', qty: '1', itemId: null })">
 					＋ {{ t('gestionprojets', 'Ajouter une pièce') }}
 				</button>
 			</div>
@@ -171,6 +179,7 @@ export default {
 			},
 			photos: { photosBefore: [], photosAfter: [] },
 			uploading: '',
+			stockItems: [],
 			signed: false,
 			saving: false,
 			done: null,
@@ -213,6 +222,7 @@ export default {
 				if (elapsed > 0.05) this.form.hours = String(Math.round(elapsed * 4) / 4).replace('.', ',')
 			}
 			this.$nextTick(() => this.setupPad())
+			get('/stock').then((res) => { this.stockItems = res.items || [] }).catch(() => {})
 		} catch (e) {
 			this.error = errorMessage(e, this.t('gestionprojets', 'Tâche introuvable ou hors connexion'))
 		}
@@ -236,6 +246,14 @@ export default {
 			} catch (e) {
 				// brouillon illisible : ignoré
 			}
+		},
+		stockLabel(it) {
+			return (it.reference ? it.reference + ' — ' : '') + it.name
+		},
+		/** Désignation choisie dans le catalogue : pièce du stock (déduite à la signature) */
+		linkStock(p) {
+			const it = this.stockItems.find((x) => this.stockLabel(x) === p.label.trim())
+			this.$set(p, 'itemId', it ? it.id : null)
 		},
 		// Pavé de signature (doigt, stylet ou souris)
 		setupPad() {

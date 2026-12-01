@@ -74,6 +74,28 @@
 						:input-label="t('gestionprojets', 'Priorité')"
 						@input="save({ priority: $event.id })" />
 				</div>
+				<label v-if="canEdit && task.type !== 'milestone'" class="gp-client-approval">
+					<input type="checkbox" :checked="task.clientApproval" @change="save({ clientApproval: $event.target.checked })">
+					{{ t('gestionprojets', 'Validation par le client (portail) : le client valide ou refuse quand la tâche est « En revue »') }}
+				</label>
+				<div v-if="task.slaContractId || task.requesterEmail" class="gp-sla-box">
+					<div v-if="task.requesterEmail || task.requesterName" class="gp-small">
+						{{ t('gestionprojets', 'Demandeur : {n}', { n: [task.requesterName, task.requesterEmail && '<' + task.requesterEmail + '>'].filter(Boolean).join(' ') }) }}
+					</div>
+					<template v-if="task.slaContractId">
+						<SlaChip :task="task" />
+						<ul class="gp-small gp-muted">
+							<li v-if="task.slaResponseDue">
+								{{ t('gestionprojets', 'Prise en charge avant le {d}', { d: stamp(task.slaResponseDue) }) }}
+								<template v-if="task.slaRespondedAt"> — {{ t('gestionprojets', 'faite le {d}', { d: stamp(task.slaRespondedAt) }) }}</template>
+							</li>
+							<li v-if="task.slaResolutionDue">
+								{{ t('gestionprojets', 'Résolution avant le {d}', { d: stamp(task.slaResolutionDue) }) }}
+								<template v-if="task.slaResolvedAt"> — {{ t('gestionprojets', 'faite le {d}', { d: stamp(task.slaResolvedAt) }) }}</template>
+							</li>
+						</ul>
+					</template>
+				</div>
 				<label class="gp-field">
 					<span>{{ t('gestionprojets', 'Validateur (approuve la tâche avant sa clôture)') }}</span>
 					<select :value="task.approver || ''" :disabled="!canEdit" @change="save({ approver: $event.target.value || null })">
@@ -494,6 +516,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import ResourcePicker from './ResourcePicker.vue'
 import AttachmentList from './AttachmentList.vue'
 import ReportList from './ReportList.vue'
+import SlaChip from './SlaChip.vue'
 import CrossDependencies from './CrossDependencies.vue'
 import ActivityList from './ActivityList.vue'
 import ProgressBar from './ProgressBar.vue'
@@ -509,6 +532,7 @@ import { formatDate, formatDateTime, formatHours, formatMoney, isOverdue, todayI
 export default {
 	name: 'TaskSidebar',
 	components: {
+		SlaChip,
 		NcActionButton, NcAppSidebar, NcAppSidebarTab, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcRichText, NcSelect,
 		InformationOutlineIcon, CheckboxMarkedOutlineIcon, PaperclipIcon, CommentOutlineIcon, TimerIcon, TimerButton, AbsenceWarning, HistoryIcon, LinkIcon, DeleteIcon, CloseIcon,
 		ResourcePicker, AttachmentList, ReportList, CrossDependencies, ActivityList, ProgressBar, TaskComments, TextEditor, ExpenseModal, CashPlusIcon,
@@ -706,6 +730,9 @@ export default {
 		},
 	},
 	methods: {
+		stamp(ts) {
+			return new Date(ts * 1000).toLocaleString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+		},
 		formatDate,
 		formatMoney,
 		formatDateTime,
@@ -896,6 +923,20 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.gp-client-approval {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+	margin: 4px 0;
+	font-size: .92em;
+}
+.gp-sla-box {
+	margin: 4px 0 8px;
+	padding: 6px 8px;
+	border-radius: var(--border-radius-large);
+	background: var(--color-background-hover);
+	ul { margin: 4px 0 0 16px; list-style: disc; }
+}
 .gp-side {
 	display: flex;
 	flex-direction: column;

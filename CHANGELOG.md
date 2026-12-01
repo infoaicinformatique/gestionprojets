@@ -1,5 +1,27 @@
 # Journal des modifications
 
+## 1.46.0 — 2026-12-01
+
+- **Portail client** : lien secret par projet, sans compte. Le client suit l'avancement, les jalons et les tâches en
+  cours, télécharge les rapports d'intervention signés, valide ou refuse (avec commentaire) les livrables qu'on lui
+  soumet (case « Validation par le client » d'une tâche passée « En revue »), dépose des documents (dossier du projet
+  › Documents du client) et échange des messages avec l'équipe. Options, expiration, envoi par e-mail et révocation
+  par lien ; onglet « Portail client » du projet.
+- **Modèles de projets** : « Enregistrer comme modèle » (phases, tâches, checklists, durées, dépendances, étiquettes,
+  modules, automatisations, contrats, équipe) ; « Nouveau projet » › « Partir d'un modèle » avec une date de
+  démarrage : toutes les dates sont recalées. Les modèles sont listés à part dans le portefeuille.
+- **E-mail → tâche** : une boîte aux lettres relevée en IMAP toutes les 5 minutes ; chaque message devient une tâche
+  (avec ses pièces jointes) du projet désigné par « projets+CODE@… » ou « [CODE] » dans l'objet ; accusé de réception
+  avec la référence [#123], réponses ajoutées en commentaires, demandeur prévenu de la prise en charge et de la fin.
+  Réglages dans l'administration (test de connexion, relève immédiate, journal).
+- **Stock de pièces** : catalogue (référence, unité, emplacement, fournisseur, coût moyen pondéré), entrées, sorties
+  imputées à un projet, inventaires, historique ; les pièces choisies dans un rapport d'intervention sont déduites
+  du stock ; alerte sous le seuil et liste « À commander » ; coût des pièces compté dans les finances du projet.
+- **Contrats de maintenance et délais (SLA)** : délais de prise en charge et de résolution par priorité, en heures
+  ouvrées ; compte à rebours sur chaque demande (liste, panneau, mobile), prise en charge au premier passage hors
+  « À faire » ou au premier commentaire de l'équipe ; alertes à 75 % du délai et au dépassement ; tableau mensuel
+  du respect des délais et export CSV (onglet « Délais (SLA) »).
+
 ## 1.45.0 — 2026-12-01
 
 - **Modules du projet à la carte** : à la création du projet (ou plus tard, bouton à droite des onglets ou

@@ -158,6 +158,11 @@ class InterventionReportService {
 			$this->logger->error('Rapport d\'intervention ' . $r->getNumber() . ' : PDF non créé : ' . $e->getMessage(), ['exception' => $e]);
 		}
 
+		try {
+			\OCP\Server::get(StockService::class)->consumeForReport($r, json_decode((string)$r->getParts(), true) ?: [], $userId);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Rapport ' . $r->getNumber() . ' : stock non mis à jour : ' . $e->getMessage());
+		}
 		$this->events->log($project, $task, $userId, 'report_signed', ['number' => $r->getNumber(), 'clientName' => $clientName]);
 
 		if (!empty($input['logTime']) && $hours !== null && $hours > 0) {
@@ -303,7 +308,7 @@ class InterventionReportService {
 		return strtoupper($prefix) . '-RI-' . date('Y', $ts) . '-' . sprintf('%03d', $count + 1);
 	}
 
-	/** @return list<array{label: string, qty: string}> */
+	/** @return list<array{label: string, qty: string, itemId?: int}> */
 	public static function parts(mixed $parts): array {
 		$out = [];
 		foreach (is_array($parts) ? $parts : [] as $p) {
@@ -311,7 +316,12 @@ class InterventionReportService {
 			if ($label === '') {
 				continue;
 			}
-			$out[] = ['label' => $label, 'qty' => mb_substr(trim((string)(is_array($p) ? ($p['qty'] ?? '') : '')), 0, 30)];
+			$item = ['label' => $label, 'qty' => mb_substr(trim((string)(is_array($p) ? ($p['qty'] ?? '') : '')), 0, 30)];
+			// Pièce du stock : déduite à la signature
+			if (is_array($p) && !empty($p['itemId'])) {
+				$item['itemId'] = (int)$p['itemId'];
+			}
+			$out[] = $item;
 			if (count($out) >= 50) {
 				break;
 			}

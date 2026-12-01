@@ -25,6 +25,13 @@
 			<p class="gp-hint">
 				{{ t('gestionprojets', 'Chacun soumet sa semaine dans « Feuilles de temps » ; une semaine soumise ou validée ne peut plus être modifiée.') }}
 			</p>
+			<NcSelect v-model="settings.stock_managers"
+				:options="groups"
+				:multiple="true"
+				label="displayName"
+				:reduce="(g) => g.id"
+				:input-label="t('gestionprojets', 'Groupes qui gèrent le stock de pièces')"
+				:placeholder="t('gestionprojets', 'Ceux qui peuvent créer des projets')" />
 			<NcCheckboxRadioSwitch :checked.sync="settings.timesheet_reminders">
 				{{ t('gestionprojets', 'Relancer le lundi les personnes qui n\'ont pas soumis la semaine précédente') }}
 			</NcCheckboxRadioSwitch>
@@ -358,6 +365,65 @@
 				</div>
 			</template>
 
+			<h3>{{ t('gestionprojets', 'E-mail → tâche') }}</h3>
+			<p class="gp-hint">
+				{{ t('gestionprojets', 'Une boîte aux lettres dédiée (ex. projets@votre-domaine.fr) est relevée toutes les 5 minutes. Chaque nouveau message devient une tâche, avec ses pièces jointes, dans le projet désigné par l\'adresse « projets+CODE@… » ou par le code du projet entre crochets dans l\'objet (ex. « [CHA] Fuite d\'eau »). L\'expéditeur reçoit un accusé de réception avec la référence [#123] ; ses réponses deviennent des commentaires de la tâche.') }}
+			</p>
+			<NcCheckboxRadioSwitch :checked.sync="settings.inbox_enabled">
+				{{ t('gestionprojets', 'Activer la création de tâches par e-mail') }}
+			</NcCheckboxRadioSwitch>
+			<template v-if="settings.inbox_enabled">
+				<NcTextField :value.sync="settings.inbox_address"
+					:label="t('gestionprojets', 'Adresse de la boîte (communiquée aux clients)')" />
+				<div class="gp-admin__row">
+					<NcTextField :value.sync="settings.inbox_host" :label="t('gestionprojets', 'Serveur IMAP')" />
+					<NcTextField :value.sync="settings.inbox_port" type="number" :label="t('gestionprojets', 'Port')" style="max-width: 110px" />
+					<select v-model="settings.inbox_security" :aria-label="t('gestionprojets', 'Sécurité')">
+						<option value="ssl">
+							SSL/TLS
+						</option>
+						<option value="starttls">
+							STARTTLS
+						</option>
+						<option value="none">
+							{{ t('gestionprojets', 'Aucune') }}
+						</option>
+					</select>
+				</div>
+				<NcTextField :value.sync="settings.inbox_user" :label="t('gestionprojets', 'Identifiant IMAP')" />
+				<NcPasswordField :value.sync="inboxPassword"
+					:label="settings.inbox_password_set ? t('gestionprojets', 'Mot de passe IMAP (déjà enregistré — laisser vide pour le conserver)') : t('gestionprojets', 'Mot de passe IMAP')" />
+				<NcTextField :value.sync="settings.inbox_folder" :label="t('gestionprojets', 'Dossier relevé')" />
+				<NcSelect v-model="inboxDefault"
+					:options="projectOptions"
+					label="label"
+					:input-label="t('gestionprojets', 'Projet des messages sans code de projet')"
+					:placeholder="t('gestionprojets', 'Aucun : ces messages sont ignorés')" />
+				<NcCheckboxRadioSwitch :checked.sync="settings.inbox_ack">
+					{{ t('gestionprojets', 'Accusé de réception à l\'expéditeur') }}
+				</NcCheckboxRadioSwitch>
+				<NcCheckboxRadioSwitch :checked.sync="settings.inbox_status_mail">
+					{{ t('gestionprojets', 'Prévenir l\'expéditeur quand sa demande est prise en charge puis terminée') }}
+				</NcCheckboxRadioSwitch>
+				<div class="gp-admin__row">
+					<NcButton :disabled="testing" @click="testInbox">
+						{{ t('gestionprojets', 'Tester la connexion') }}
+					</NcButton>
+					<NcButton :disabled="testing" @click="runInbox">
+						{{ t('gestionprojets', 'Relever maintenant') }}
+					</NcButton>
+					<span v-if="inboxResult" :class="inboxResult.ok ? 'gp-ok' : 'gp-ko'">{{ inboxResult.text }}</span>
+				</div>
+				<details v-if="inboxLog.length">
+					<summary>{{ t('gestionprojets', 'Derniers messages traités') }}</summary>
+					<ul class="gp-hint">
+						<li v-for="(e, i) in inboxLog" :key="i">
+							{{ new Date(e.createdAt * 1000).toLocaleString() }} — {{ e.sender }} — « {{ e.subject }} » → {{ outcomeLabel(e) }}
+						</li>
+					</ul>
+				</details>
+			</template>
+
 			<template v-if="settings.matrix_enabled || settings.mattermost_enabled || settings.rocketchat_enabled">
 				<h3>{{ t('gestionprojets', 'Comptes de messagerie des utilisateurs') }}</h3>
 				<p class="gp-hint">
@@ -417,6 +483,19 @@ import { generateUrl } from '@nextcloud/router'
 export default {
 	name: 'AdminSettings',
 	components: { NcButton, NcCheckboxRadioSwitch, NcPasswordField, NcSelect, NcSettingsSection, NcTextField },
+	computed: {
+		projectOptions() {
+			return this.projects.map((p) => ({ id: p.id, label: (p.code ? '[' + p.code + '] ' : '') + p.name }))
+		},
+		inboxDefault: {
+			get() {
+				return this.projectOptions.find((p) => p.id === this.settings.inbox_default_project) || null
+			},
+			set(v) {
+				this.settings.inbox_default_project = v ? v.id : 0
+			},
+		},
+	},
 	data() {
 		return {
 			settings: loadState('gestionprojets', 'admin-settings'),
@@ -431,6 +510,10 @@ export default {
 			rocketchatToken: '',
 			rocketchatWebhookToken: '',
 			rocketchatResult: null,
+			inboxPassword: '',
+			inboxResult: null,
+			inboxLog: [],
+			projects: [],
 			accountRows: [],
 			newAccount: { userId: '', accounts: {} },
 			webhookUrl: generateUrl('/apps/gestionprojets/api/v1/rocketchat/webhook', {}, { baseURL: window.location.origin }),
@@ -469,6 +552,8 @@ export default {
 	},
 	created() {
 		this.loadAccounts()
+		api.listProjects().then((list) => { this.projects = (list || []).filter((p) => !p.archived) }).catch(() => {})
+		if (this.settings.inbox_enabled) this.loadInboxLog()
 	},
 	methods: {
 		async sendWeather() {
@@ -555,6 +640,49 @@ export default {
 			else set.delete(id)
 			this.settings.matrix_events = [...set]
 		},
+		async testInbox() {
+			this.testing = true
+			this.inboxResult = null
+			try {
+				await this.save()
+				const r = await api.testInbox()
+				this.inboxResult = { ok: true, text: this.n('gestionprojets', 'Connexion réussie : %n message non lu', 'Connexion réussie : %n messages non lus', r.unseen) }
+			} catch (e) {
+				this.inboxResult = { ok: false, text: errorMessage(e, this.t('gestionprojets', 'Connexion impossible')) }
+			} finally {
+				this.testing = false
+			}
+		},
+		async runInbox() {
+			this.testing = true
+			this.inboxResult = null
+			try {
+				await this.save()
+				const r = await api.runInbox()
+				this.inboxResult = { ok: true, text: this.n('gestionprojets', '%n message relevé', '%n messages relevés', r.fetched) }
+				this.loadInboxLog()
+			} catch (e) {
+				this.inboxResult = { ok: false, text: errorMessage(e, this.t('gestionprojets', 'Relève impossible')) }
+			} finally {
+				this.testing = false
+			}
+		},
+		loadInboxLog() {
+			api.inboxLog().then((l) => { this.inboxLog = l }).catch(() => {})
+		},
+		outcomeLabel(e) {
+			const labels = {
+				task: this.t('gestionprojets', 'tâche #{id} créée', { id: e.taskId }),
+				comment: this.t('gestionprojets', 'commentaire sur la tâche #{id}', { id: e.taskId }),
+				unrouted: this.t('gestionprojets', 'ignoré : aucun projet reconnu'),
+				ignored: this.t('gestionprojets', 'ignoré (réponse automatique ou expéditeur exclu)'),
+				reply_refused: this.t('gestionprojets', 'refusé : l\'expéditeur n\'est ni le demandeur ni un membre'),
+				unknown_task: this.t('gestionprojets', 'ignoré : tâche inconnue'),
+				duplicate: this.t('gestionprojets', 'déjà traité'),
+				error: this.t('gestionprojets', 'erreur (voir le journal)'),
+			}
+			return labels[e.outcome] || e.outcome
+		},
 		async testMatrix() {
 			this.testing = true
 			this.testResult = null
@@ -577,12 +705,14 @@ export default {
 				if (this.mattermostCommandToken) data.mattermost_command_token = this.mattermostCommandToken
 				if (this.rocketchatToken) data.rocketchat_token = this.rocketchatToken
 				if (this.rocketchatWebhookToken) data.rocketchat_webhook_token = this.rocketchatWebhookToken
+				if (this.inboxPassword) data.inbox_password = this.inboxPassword
 				this.settings = await api.saveAdminSettings(data)
 				this.matrixToken = ''
 				this.mattermostToken = ''
 				this.mattermostCommandToken = ''
 				this.rocketchatToken = ''
 				this.rocketchatWebhookToken = ''
+				this.inboxPassword = ''
 				showSuccess(this.t('gestionprojets', 'Paramètres enregistrés'))
 			} catch (e) {
 				showError(errorMessage(e))

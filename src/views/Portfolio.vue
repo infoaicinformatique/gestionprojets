@@ -120,6 +120,26 @@
 			</router-link>
 		</div>
 
+		<section v-if="templates.length" class="gp-templates">
+			<h3>{{ t('gestionprojets', 'Modèles de projets') }}</h3>
+			<p class="gp-muted gp-small">
+				{{ t('gestionprojets', 'Proposés dans « Nouveau projet ». Pour en créer un : menu d\'un projet › Enregistrer comme modèle.') }}
+			</p>
+			<div class="gp-templates__list">
+				<component :is="tp.canEdit ? 'router-link' : 'div'"
+					v-for="tp in templates"
+					:key="tp.id"
+					:to="tp.canEdit ? { name: 'project', params: { id: tp.id } } : null"
+					class="gp-card gp-templates__item"
+					:style="{ '--pc': tp.color }">
+					<strong>{{ tp.name }}</strong>
+					<span class="gp-muted gp-small">
+						{{ n('gestionprojets', '%n tâche', '%n tâches', tp.taskCount) }}<template v-if="tp.durationDays"> · {{ n('gestionprojets', '%n jour', '%n jours', tp.durationDays) }}</template> · {{ tp.ownerDisplayName }}
+					</span>
+				</component>
+			</div>
+		</section>
+
 		<DeckImportModal v-if="showDeckImport" @close="showDeckImport = false" @done="(id) => { showDeckImport = false; $router.push({ name: 'project', params: { id } }) }" />
 		<ProjectFormModal v-if="showNew" @close="showNew = false" @saved="created" />
 	</div>
@@ -138,6 +158,7 @@ import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import ChartBoxIcon from 'vue-material-design-icons/ChartBox.vue'
 import { generateUrl } from '@nextcloud/router'
 import { store } from '../store/index.js'
+import { api } from '../services/api.js'
 import { PROJECT_STATUSES, ROLES } from '../utils/constants.js'
 import { formatDate, todayISO } from '../utils/dates.js'
 
@@ -149,6 +170,7 @@ export default {
 			store,
 			showNew: false,
 			showDeckImport: false,
+			templates: [],
 			today: todayISO(),
 			statusFilter: 'open',
 			statusOptions: [
@@ -179,6 +201,9 @@ export default {
 			}), { tasks: 0, done: 0, overdue: 0 })
 		},
 	},
+	created() {
+		api.templates().then((list) => { this.templates = list }).catch(() => {})
+	},
 	methods: {
 		weatherIcon(id) {
 			return weatherOf(id)?.icon || ''
@@ -203,6 +228,23 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.gp-templates {
+	margin-top: 24px;
+	h3 { margin-bottom: 2px; }
+}
+.gp-templates__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 8px;
+}
+.gp-templates__item {
+	display: flex;
+	flex-direction: column;
+	min-width: 220px;
+	border-left: 4px solid var(--pc);
+	color: inherit;
+}
 .gp-center {
 	display: flex;
 	justify-content: center;

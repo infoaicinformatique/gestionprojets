@@ -330,6 +330,9 @@ class TaskService {
 		if ($changes !== []) {
 			$this->events->log($project, $task, $userId, 'task_updated', ['fields' => $changes], !($changes === ['progress']));
 		}
+		if (in_array('priority', $changes, true) && $task->getSlaContractId()) {
+			\OCP\Server::get(ContractService::class)->priorityChanged($this->taskMapper->find((int)$task->getId()));
+		}
 		// Règles d'automatisation
 		$rules = \OCP\Server::get(RuleService::class);
 		if ($task->getStatus() !== $before['status']) {
@@ -433,6 +436,16 @@ class TaskService {
 		if (array_key_exists('budget', $input)) {
 			$v = $input['budget'] === null || $input['budget'] === '' ? null : max(0.0, round((float)$input['budget'], 2));
 			$set('budget', $v);
+		}
+		if (array_key_exists('clientApproval', $input)) {
+			$set('clientApproval', (bool)$input['clientApproval']);
+		}
+		if (array_key_exists('requesterEmail', $input)) {
+			$email = trim((string)$input['requesterEmail']);
+			$set('requesterEmail', $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) ? mb_substr($email, 0, 255) : null);
+		}
+		if (array_key_exists('requesterName', $input)) {
+			$set('requesterName', trim((string)$input['requesterName']) !== '' ? mb_substr(trim((string)$input['requesterName']), 0, 255) : null);
 		}
 		if (array_key_exists('approver', $input)) {
 			$approver = $input['approver'] ? (string)$input['approver'] : null;

@@ -94,6 +94,34 @@ class TaskMapper extends BaseMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * Demandes sous contrat non résolues (alertes de délais).
+	 *
+	 * @return Task[]
+	 */
+	public function findSlaOpen(): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->isNotNull('sla_contract_id'))
+			->andWhere($qb->expr()->isNull('sla_resolved_at'));
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Demandes sous contrat d'un projet créées depuis un instant.
+	 *
+	 * @return Task[]
+	 */
+	public function findSlaSince(int $projectId, int $since): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNotNull('sla_contract_id'))
+			->andWhere($qb->expr()->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
+			->orderBy('created_at', 'DESC');
+		return $this->findEntities($qb);
+	}
+
 	public function maxSortOrder(int $projectId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->max('sort_order'))->from($this->getTableName())

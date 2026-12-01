@@ -90,6 +90,25 @@ class Client:
         return '/files/%s%s' % (urllib.parse.quote(self.user), urllib.parse.quote(rel))
 
 
+class Anon(Client):
+    """Visiteur sans compte (portail client) : cookies de session et jeton CSRF de Nextcloud."""
+    def __init__(self, base):
+        import http.cookiejar
+        self.base = base.rstrip('/')
+        self.user, self.auth, self.token = None, None, None
+        self.ctx = ssl.create_default_context()
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=self.ctx),
+                                                  urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def call(self, method, path, body=None, headers=None, **kw):
+        h = dict(headers or {})
+        if method != 'GET':
+            if not self.token:
+                self.token = json.loads(Client.call(self, 'GET', '/index.php/csrftoken', raw=True)[1])['token']
+            h['requesttoken'] = self.token
+        return Client.call(self, method, path, body, headers=h, **kw)
+
+
 def make_png(w, h):
     """PNG uni (trait de signature factice) de w × h pixels."""
     import struct
@@ -1041,6 +1060,225 @@ class Verifier:
             if me:
                 self.a.app('PUT', '/resources/%d' % me[0]['id'], {'costRate': old_rate}, ok=None)
 
+    def c_stock(self):
+        item = self.a.app('POST', '/stock', {'name': '%s Filtre' % self.tag, 'reference': 'F-%s' % self.tag[7:11], 'quantity': 10, 'minQuantity': 3, 'unitCost': 12.5})
+        before = self.a.app('GET', '/projects/%d/finance' % self.pid)
+        try:
+            t = self.new_task('Intervention stock')
+            sig = 'data:image/png;base64,' + base64.b64encode(make_png(240, 90)).decode()
+            self.b.app('POST', '/tasks/%d/reports' % t['id'], {
+                'workDone': 'Filtres changés', 'parts': [{'label': 'Filtre', 'qty': '8', 'itemId': item['id']}],
+                'hours': 0, 'clientName': 'M. Client', 'signature': sig})
+            it = next(x for x in self.a.app('GET', '/stock')['items'] if x['id'] == item['id'])
+            assert it['quantity'] == 2 and it['low'], 'stock après rapport : %s' % it
+            alert = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if n.get('object_type') == 'stock' and str(n.get('object_id')) == str(item['id'])])
+            assert alert, 'pas d\'alerte de stock bas'
+            f = self.a.app('GET', '/projects/%d/finance' % self.pid)
+            assert abs(f['parts'] - before['parts'] - 100) < 0.01, 'coût des pièces : %s → %s' % (before['parts'], f['parts'])
+            order = [x for x in as_list(self.a.app('GET', '/stock/to-order'), 'items') if x['id'] == item['id']]
+            assert order and order[0]['suggested'] == 4, 'liste à commander : %s' % order
+            self.a.app('POST', '/stock/%d/moves' % item['id'], {'kind': 'in', 'quantity': 10, 'unitCost': 15})
+            it = next(x for x in self.a.app('GET', '/stock')['items'] if x['id'] == item['id'])
+            assert it['quantity'] == 12 and not it['low'] and abs(it['unitCost'] - 14.58) < 0.01, 'réception : %s' % it
+            hist = self.a.app('GET', '/stock/%d/moves' % item['id'])
+            assert len(as_list(hist, 'moves')) >= 3, 'historique incomplet'
+            return 'pièces du rapport déduites (10 → 2), alerte, 100 € imputés au projet, 4 à commander, réception au coût moyen'
+        finally:
+            self.a.app('PUT', '/stock/%d' % item['id'], {'active': False}, ok=None)
+
+    def run_job(self, occ, name):
+        """Exécute tout de suite une tâche de fond de l'application (OCA\\GestionProjets\\BackgroundJob\\<name>)."""
+        jobs = subprocess.run(occ + ['background-job:list', '--class', 'OCA\\GestionProjets\\BackgroundJob\\' + name], capture_output=True, text=True).stdout
+        job = re.search(r'\|\s*(\d+)\s*\|\s*OCA.{1,2}GestionProjets.{1,2}BackgroundJob.{1,2}' + name, jobs)
+        assert job, 'tâche de fond %s introuvable' % name
+        subprocess.run(occ + ['background-job:execute', job.group(1), '--force-execute'], capture_output=True, text=True)
+
+    def c_sla(self):
+        occ = shlex.split(self.args.occ) if self.args.occ else None
+        saved = subprocess.run(occ + ['config:app:get', 'gestionprojets', 'settings'], capture_output=True, text=True).stdout.strip() if occ else None
+        if occ:
+            conf = json.loads(saved) if saved else {}
+            conf['working_days'] = [0, 1, 2, 3, 4, 5, 6]
+            subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', json.dumps(conf)], capture_output=True, check=True)
+        delays = {'3': {'response': 0.005, 'resolution': 2}, '2': {'response': 2, 'resolution': 8}, '1': {'response': 4, 'resolution': 16}, '0': {'response': 8, 'resolution': 40}}
+        st, _ = self.b.call('POST', APP + '/projects/%d/contracts' % self.pid, {'name': 'x'}, raw=True, ok=None)
+        assert st == 403, 'contrat créé par un simple membre (HTTP %s)' % st
+        c = self.a.app('POST', '/projects/%d/contracts' % self.pid, {'name': '%s Contrat' % self.tag, 'clientName': 'Client SLA',
+                                                                     'hoursStart': 0, 'hoursEnd': 24, 'allTasks': True, 'delays': delays})
+        try:
+            t = self.new_task('Panne urgente', priority=3)
+            self.cleanup.append(('task', t['id']))
+            t = self.get_task(t['id'])
+            assert t['slaContractId'] == c['id'] and t['slaResponseDue'] and t['slaResolutionDue'] > t['slaResponseDue'], 'échéances absentes : %s' % t
+            t2 = self.new_task('Demande normale', priority=1)
+            self.cleanup.append(('task', t2['id']))
+            self.b.app('POST', '/tasks/%d/comments' % t2['id'], {'message': 'Je regarde'})
+            t2 = self.get_task(t2['id'])
+            assert t2['slaRespondedAt'], 'premier commentaire de l\'équipe non compté comme prise en charge'
+            self.a.app('PUT', '/tasks/%d' % t2['id'], {'priority': 0})
+            t2b = self.get_task(t2['id'])
+            assert t2b['slaResolutionDue'] > t2['slaResolutionDue'], 'échéance non recalculée au changement de priorité'
+            breach = ''
+            if occ:
+                time.sleep(max(0, t['slaResponseDue'] - time.time()) + 2)
+                self.run_job(occ, 'SlaJob')
+                notes = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                           if n.get('object_type') == 'task' and str(n.get('object_id')) == str(t['id']) and 'dépassé' in n.get('subject', '')])
+                assert notes, 'pas d\'alerte de dépassement'
+                breach = ', alerte de dépassement'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'done'})
+            t = self.get_task(t['id'])
+            assert t['slaResolvedAt'] and t['slaRespondedAt'], 'résolution non enregistrée'
+            rep = self.a.app('GET', '/projects/%d/contracts/compliance' % self.pid)
+            row = next((r for r in rep['tasks'] if r['id'] == t['id']), None)
+            assert row and row['resolution']['state'] == 'met', 'tableau mensuel : %s' % row
+            if occ:
+                assert row['response']['state'] == 'missed', 'prise en charge tardive non comptée : %s' % row['response']
+            assert rep['summary']['total'] >= 2, 'synthèse : %s' % rep['summary']
+            st, csv = self.a.call('GET', APP + '/projects/%d/contracts/export' % self.pid, raw=True)
+            assert 'Panne urgente' in csv, 'export CSV incomplet'
+            return 'échéances en heures ouvrées, prise en charge au premier commentaire, recalcul à la priorité%s, résolution, tableau mensuel %s %% / %s %%, CSV' % (
+                breach, rep['summary']['responseRate'], rep['summary']['resolutionRate'])
+        finally:
+            self.a.app('DELETE', '/projects/%d/contracts/%d' % (self.pid, c['id']), ok=None)
+            if occ and saved:
+                subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
+
+    def c_templates(self):
+        src_tasks = [t for t in self.tasks()]
+        rule = self.a.app('POST', '/projects/%d/rules' % self.pid, {'name': '%s Règle modèle' % self.tag, 'enabled': False, 'trigger': 'task_created',
+                                                                   'actions': [{'type': 'set_priority', 'value': 2}]})
+        tpl = self.a.app('POST', '/projects/%d/template' % self.pid, {'name': '%s Modèle' % self.tag})
+        created = None
+        try:
+            listed = [x for x in self.b.app('GET', '/templates') if x['id'] == tpl['id']]
+            assert listed and listed[0]['taskCount'] == len(src_tasks), 'modèle non proposé : %s' % listed
+            assert not any(p['id'] == tpl['id'] for p in as_list(self.a.app('GET', '/projects'), 'projects')), 'modèle affiché dans le portefeuille'
+            start = str(date.today() + timedelta(days=30))
+            created = self.b.app('POST', '/templates/%d/projects' % tpl['id'], {'name': '%s Depuis modèle' % self.tag, 'startDate': start})
+            created = created.get('project', created)
+            tasks = as_list(self.b.app('GET', '/projects/%d/tasks' % created['id']), 'tasks')
+            assert len(tasks) == len(src_tasks), 'tâches copiées : %d / %d' % (len(tasks), len(src_tasks))
+            starts = [t['startDate'] for t in tasks if t.get('startDate')]
+            assert not starts or min(starts) == start, 'dates non recalées : %s' % min(starts)
+            assert all(t['status'] == 'todo' for t in tasks), 'statuts non remis à zéro'
+            if rule:
+                rules = as_list(self.b.app('GET', '/projects/%d/rules' % created['id']), 'rules')
+                assert any(r['name'] == rule['name'] for r in rules), 'automatisations non reprises'
+            return '%d tâches reprises, dates recalées au %s, automatisations, modèle hors portefeuille' % (len(tasks), start)
+        finally:
+            if created:
+                self.b.app('DELETE', '/projects/%d' % created['id'], ok=None)
+            self.a.app('DELETE', '/projects/%d' % tpl['id'], ok=None)
+            if rule:
+                self.a.app('DELETE', '/projects/%d/rules/%d' % (self.pid, rule['id']), ok=None)
+
+    def c_portal(self):
+        link = self.a.app('POST', '/projects/%d/portal/links' % self.pid, {'label': '%s Client' % self.tag, 'options': {'tasks': True}})
+        st, _ = self.b.call('POST', APP + '/projects/%d/portal/links' % self.pid, {'label': 'x'}, raw=True, ok=None)
+        assert st == 403, 'lien créé par un simple membre (HTTP %s)' % st
+        anon = Anon(self.a.base)
+        token = link['url'].rstrip('/').split('/')[-1]
+        base = '/index.php/apps/gestionprojets/portal/' + token
+        t = self.new_task('Livrable maquette', clientApproval=True)
+        try:
+            st, html = anon.call('GET', link['url'], raw=True)
+            assert st == 200 and 'gestionprojets-portal' in html, 'page du portail : HTTP %s' % st
+            view = anon.call('GET', base + '/data')
+            assert view['project']['name'] and 'progress' in view and any(x['title'] == t['title'] for x in view['tasks']), 'contenu du portail incomplet'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+            view = anon.call('GET', base + '/data')
+            assert any(x['id'] == t['id'] for x in view['approvals']), 'livrable absent des validations'
+            st, _ = anon.call('POST', base + '/tasks/%d/decision' % t['id'], {'decision': 'reject'}, raw=True, ok=None)
+            assert st == 400, 'refus accepté sans commentaire (HTTP %s)' % st
+            anon.call('POST', base + '/tasks/%d/decision' % t['id'], {'decision': 'reject', 'comment': 'Logo trop petit', 'name': 'Jean Client'})
+            assert self.get_task(t['id'])['status'] == 'in_progress', 'livrable refusé non repassé en cours'
+            self.a.app('PUT', '/tasks/%d' % t['id'], {'status': 'review'})
+            anon.call('POST', base + '/tasks/%d/decision' % t['id'], {'decision': 'approve', 'name': 'Jean Client'})
+            assert self.get_task(t['id'])['status'] == 'done', 'livrable validé non terminé'
+            anon.call('POST', base + '/messages', {'message': '%s Question du client' % self.tag, 'name': 'Jean Client'})
+            notes = self.wait(lambda: [n for n in self.a.call('GET', '/ocs/v2.php/apps/notifications/api/v2/notifications') or []
+                                       if 'Jean Client' in n.get('subject', '')])
+            assert notes, 'équipe non prévenue'
+            self.a.app('POST', '/projects/%d/portal/messages' % self.pid, {'message': 'Réponse de l\'équipe', 'linkId': link['id']})
+            msgs = anon.call('GET', base + '/data')['messages']
+            assert any(m['message'] == 'Réponse de l\'équipe' and not m['fromClient'] for m in msgs), 'réponse de l\'équipe absente du portail'
+            uploaded = ''
+            if self.project.get('folderId') or self.project.get('hasFolder'):
+                boundary = 'gp' + uuid.uuid4().hex
+                body = ('--%s\r\nContent-Disposition: form-data; name="file"; filename="%s plan.txt"\r\nContent-Type: text/plain\r\n\r\n' % (boundary, self.tag)).encode() + b'plan' + ('\r\n--%s--\r\n' % boundary).encode()
+                up = anon.call('POST', base + '/upload', body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+                assert up['name'].endswith('plan.txt'), 'dépôt : %s' % up
+                uploaded = ', dépôt de document'
+            self.a.app('PUT', '/projects/%d/portal/links/%d' % (self.pid, link['id']), {'revoked': True})
+            st, _ = anon.call('GET', base + '/data', raw=True, ok=None)
+            assert st == 404, 'lien révoqué encore utilisable (HTTP %s)' % st
+            return 'consultation sans compte, refus commenté puis validation du livrable, messages dans les deux sens%s, révocation' % uploaded
+        finally:
+            self.a.app('DELETE', '/projects/%d/portal/links/%d' % (self.pid, link['id']), ok=None)
+            self.cleanup.append(('task', t['id']))
+
+    def c_mail_inbox(self):
+        if not (self.args.maildir and self.args.imap_port and self.args.occ):
+            raise Skip('faux serveur IMAP non fourni (--maildir, --imap-port, --occ)')
+        occ = shlex.split(self.args.occ)
+        code = self.project.get('code')
+        if not code:
+            raise Skip('projet sans code')
+        saved = subprocess.run(occ + ['config:app:get', 'gestionprojets', 'settings'], capture_output=True, text=True).stdout.strip()
+        conf = json.loads(saved) if saved else {}
+        conf.update({'inbox_enabled': True, 'inbox_host': '127.0.0.1', 'inbox_port': self.args.imap_port, 'inbox_security': 'none',
+                     'inbox_user': 'boite', 'inbox_address': 'projets@exemple.test', 'inbox_ack': True, 'inbox_status_mail': True})
+        subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', json.dumps(conf)], capture_output=True, check=True)
+        subprocess.run(occ + ['config:app:set', 'gestionprojets', 'inbox_password', '--value', 'secret', '--sensitive'], capture_output=True, check=True)
+        tg = self.tag.strip('[]')  # les crochets de l'objet désignent un projet : étiquette sans crochets
+        sender = 'client.%s@exemple.test' % tg[6:12]
+        size = os.path.getsize(self.args.smtp_log) if self.args.smtp_log and os.path.exists(self.args.smtp_log) else 0
+
+        def drop(name, subject, body, attachment=None):
+            msg = ('From: "Client Test" <%s>\r\nTo: projets+%s@exemple.test\r\nSubject: %s\r\nMessage-ID: <%s@exemple.test>\r\nMIME-Version: 1.0\r\n'
+                   % (sender, code, subject, uuid.uuid4().hex))
+            if attachment:
+                msg += ('Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s\r\n'
+                        '--b\r\nContent-Type: text/plain; name="%s"\r\nContent-Disposition: attachment; filename="%s"\r\nContent-Transfer-Encoding: base64\r\n\r\n%s\r\n--b--\r\n'
+                        % (body, attachment, attachment, base64.b64encode(b'contenu joint').decode()))
+            else:
+                msg += 'Content-Type: text/plain; charset=utf-8\r\n\r\n%s\r\n' % body
+            with open(os.path.join(self.args.maildir, '%s-%s.eml' % (self.tag, name)), 'wb') as f:
+                f.write(msg.encode())
+
+        task = None
+        try:
+            drop('1', '%s Panne de chauffage' % tg, 'Bonjour,\r\nle chauffage ne marche plus.', '%s releve.txt' % tg)
+            self.run_job(occ, 'MailInboxJob')
+            found = [t for t in self.tasks() if tg in t['title'] and 'chauffage' in t['title']]
+            assert found, 'aucune tâche créée depuis l\'e-mail'
+            task = self.get_task(found[0]['id'])
+            assert task['requesterEmail'] == sender, 'demandeur non enregistré : %s' % task.get('requesterEmail')
+            assert 'chauffage ne marche plus' in (task.get('description') or ''), 'texte du message absent'
+            atts = as_list(self.a.app('GET', '/projects/%d/attachments?taskId=%d' % (self.pid, task['id'])), 'attachments')
+            has_folder = bool(self.project.get('folderId') or self.project.get('hasFolder'))
+            if has_folder:
+                assert any('releve.txt' in a['fileName'] for a in atts), 'pièce jointe non rangée avec la tâche'
+            ref = ('[#%d]' % task['id']).encode()
+            if self.args.smtp_log:
+                assert self.wait(lambda: ref in open(self.args.smtp_log, 'rb').read()[size:]), 'pas d\'accusé de réception'
+            drop('2', 'RE: [#%d] %s Panne de chauffage' % (task['id'], tg), 'Précision : radiateur du salon.\r\n> Bonjour,\r\n> ancien texte')
+            self.run_job(occ, 'MailInboxJob')
+            comments = as_list(self.a.app('GET', '/tasks/%d/comments' % task['id']), 'comments')
+            assert any('radiateur du salon' in c['message'] and 'ancien texte' not in c['message'] for c in comments), 'réponse non ajoutée en commentaire'
+            if self.args.smtp_log:
+                before = open(self.args.smtp_log, 'rb').read().count(ref)
+                self.a.app('PUT', '/tasks/%d' % task['id'], {'status': 'in_progress'})
+                assert self.wait(lambda: open(self.args.smtp_log, 'rb').read().count(ref) > before), 'demandeur non prévenu de la prise en charge'
+            return 'tâche créée (demandeur, texte%s), accusé de réception, réponse → commentaire, suivi par e-mail' % (', pièce jointe' if has_folder else '')
+        finally:
+            if task:
+                self.cleanup.append(('task', task['id']))
+            if saved:
+                subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1224,6 +1462,11 @@ class Verifier:
             ('Suivi financier', 'Valeur acquise, prévision, alertes, refacturation', self.c_finance),
             ('Dépendances entre projets', 'Report en cascade, notification', self.c_cross_dependencies),
             ('Nivellement de la charge', 'Surcharges, solutions appliquées', self.c_leveling),
+            ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
+            ('E-mail → tâche', 'Relève IMAP, tâche, pièces jointes, accusé, réponse en commentaire', self.c_mail_inbox),
+            ('Portail client', 'Lien sans compte, validation des livrables, messages, dépôt', self.c_portal),
+            ('Modèles de projets', 'Enregistrer comme modèle, créer avec dates recalées', self.c_templates),
+            ('Contrats et délais (SLA)', 'Échéances ouvrées, prise en charge, alertes, tableau mensuel', self.c_sla),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),
             ('Web-app mobile', 'Téléphone simulé, hors connexion, push', self.c_mobile),
         ]
@@ -1275,6 +1518,8 @@ def parse():
     p.add_argument('--user', required=True, help='gestionnaire du projet, « identifiant:mot de passe »')
     p.add_argument('--member', required=True, help='autre membre du projet, « identifiant:mot de passe »')
     p.add_argument('--smtp-log')
+    p.add_argument('--maildir', help='dossier des messages du faux serveur IMAP (tests/integration/fake_mail.py)')
+    p.add_argument('--imap-port', type=int, help='port du faux serveur IMAP')
     p.add_argument('--matrix-log')
     p.add_argument('--matrix-url', help='faux serveur Matrix (réponses simulées dans le fil de la réunion)')
     p.add_argument('--mattermost-log', help='journal du faux serveur Mattermost (tests/integration/fake_mattermost.py)')

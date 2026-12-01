@@ -78,6 +78,27 @@ class ProjectController extends BaseController {
 	}
 
 	#[NoAdminRequired]
+	public function templates(): JSONResponse {
+		return $this->handle(fn () => $this->projects->templates($this->uid()));
+	}
+
+	#[NoAdminRequired]
+	public function saveTemplate(int $id, string $name = ''): JSONResponse {
+		return $this->handle(function () use ($id, $name) {
+			$t = $this->projects->saveAsTemplate($id, $this->uid(), $name !== '' ? $name : 'Modèle');
+			return ['id' => (int)$t->getId(), 'name' => $t->getName()];
+		}, Http::STATUS_CREATED);
+	}
+
+	#[NoAdminRequired]
+	public function fromTemplate(int $id): JSONResponse {
+		return $this->handle(function () use ($id) {
+			$copy = $this->projects->fromTemplate($id, $this->uid(), $this->input());
+			return $this->projects->getDetail((int)$copy->getId(), $this->uid());
+		}, Http::STATUS_CREATED);
+	}
+
+	#[NoAdminRequired]
 	public function talk(int $id): JSONResponse {
 		return $this->handle(fn () => $this->projects->createTalkRoom($id, $this->uid()));
 	}

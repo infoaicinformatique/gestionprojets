@@ -48,7 +48,13 @@ rm -rf "$NC/custom_apps/gestionprojets" && mkdir -p "$NC/custom_apps/gestionproj
 echo "▶ Serveurs"
 # Un serveur déjà présent sur ce port fausserait tout le test
 if curl -fs -o /dev/null "$URL/status.php"; then echo "✘ le port $PORT est déjà utilisé" >&2; exit 1; fi
-: > "$DIR/mattermost.log"; : > "$DIR/rocketchat.log"; : > "$DIR/matrix.log"
+: > "$DIR/mattermost.log"; : > "$DIR/rocketchat.log"; : > "$DIR/matrix.log"; : > "$DIR/smtp.log"; rm -rf "$DIR/maildir"
+# Messagerie de test : boîte IMAP des demandes (e-mail → tâche) et SMTP qui journalise les envois
+python3 "$HERE/fake_mail.py" --imap-port 1143 --smtp-port 2525 --maildir "$DIR/maildir" --smtp-log "$DIR/smtp.log" > "$DIR/fake-mail.out" 2>&1 &
+for k in "mail_smtpmode smtp" "mail_smtphost 127.0.0.1" "mail_from_address noreply" "mail_domain exemple.test"; do
+	set -- $k; php "$NC/occ" config:system:set "$1" --value "$2" >/dev/null
+done
+php "$NC/occ" config:system:set mail_smtpport --value 2525 --type integer >/dev/null
 python3 "$HERE/fake_mattermost.py" --port 8065 --log "$DIR/mattermost.log" --token jeton-bot --team palmbeach --users alice,bob > "$DIR/fake-mm.out" 2>&1 &
 python3 "$HERE/fake_matrix.py" --port 8008 --log "$DIR/matrix.log" --token jeton-matrix > "$DIR/fake-matrix.out" 2>&1 &
 python3 "$HERE/fake_rocketchat.py" --port 3000 --log "$DIR/rocketchat.log" --user-id botid0000000000 --token jeton-rc --users alice,bob > "$DIR/fake-rc.out" 2>&1 &
@@ -65,4 +71,5 @@ echo "▶ Vérification"
 python3 "$HERE/verifier_integrations.py" --url "$URL" --project "$PROJET" --user 'alice:Alice-Pass-2026!' --member 'bob:Bob-Pass-2026!' \
 	--mattermost-log "$DIR/mattermost.log" --mattermost-url http://127.0.0.1:8065 --mattermost-token jeton-bot --mattermost-command-token jeton-commande \
 	--rocketchat-log "$DIR/rocketchat.log" --rocketchat-url http://127.0.0.1:3000 --rocketchat-user-id botid0000000000 --rocketchat-token jeton-rc \
-	--rocketchat-webhook-token jeton-webhook --matrix-log "$DIR/matrix.log" --matrix-url http://127.0.0.1:8008 --occ "php $NC/occ" --ui --json "$DIR/rapport.json"
+	--rocketchat-webhook-token jeton-webhook --matrix-log "$DIR/matrix.log" --matrix-url http://127.0.0.1:8008 --occ "php $NC/occ" \
+	--smtp-log "$DIR/smtp.log" --maildir "$DIR/maildir" --imap-port 1143 --ui --json "$DIR/rapport.json"
