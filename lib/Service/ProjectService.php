@@ -325,6 +325,10 @@ class ProjectService {
 	 */
 	public function deleteProjectData(Project $project): void {
 		$id = (int)$project->getId();
+		try {
+			\OCP\Server::get(SharedFolderService::class)->forgetProject($id);
+		} catch (\Throwable) {
+		}
 		foreach ($this->memberMapper->findByProject($id) as $m) {
 			$this->folders->unshare($m);
 		}

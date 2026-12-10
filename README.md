@@ -32,6 +32,10 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
   menu « … » d'un projet › *Ranger dans un dossier*), dossiers repliables, renommables et supprimables.
 - **Monter / Descendre** les projets et les dossiers (menu « … »). Le classement est propre à chaque utilisateur et le
   portefeuille suit le même ordre, regroupé par dossier.
+- **Dossiers d'équipe** (icône dossier avec une personne) : communs à tous, chacun y voit les projets auxquels il a
+  accès. Ceux qui peuvent créer des projets les créent (« Nouveau dossier d'équipe »), les renomment, les suppriment,
+  y rangent les projets dont ils sont responsables (menu « … » › *Nom (équipe)*) et y fixent l'ordre ; chacun choisit
+  leur place dans sa propre liste.
 
 ### Tâches
 - **Tâches sans date de fin** quand la durée n'est pas connue (« À définir », barre ouverte dans le Gantt) ; la fin se

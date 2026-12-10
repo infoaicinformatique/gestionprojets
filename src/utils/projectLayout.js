@@ -1,27 +1,36 @@
 /**
  * Classement personnel des projets dans la barre latérale : dossiers (un niveau) et ordre.
  *
- * L'arbre est une liste ordonnée d'éléments : { type: 'project', id } ou
- * { type: 'folder', id, name, open, projects: [id…] }. Les fonctions renvoient un nouvel arbre.
+ * L'arbre est une liste ordonnée d'éléments : { type: 'project', id },
+ * { type: 'folder', id, name, open, projects: [id…] } (dossier personnel) ou { type: 'shared', id, open }
+ * (place d'un dossier d'équipe, dont le contenu est commun). Les fonctions renvoient un nouvel arbre.
  */
 
 const clone = (items) => items.map((i) => (i.type === 'folder' ? { ...i, projects: [...i.projects] } : { ...i }))
 
 /** Projets connus de l'arbre (à la racine ou dans un dossier). */
-export const placedIds = (items) => new Set(items.flatMap((i) => (i.type === 'folder' ? i.projects : [i.id])))
+export const placedIds = (items) => new Set(items.flatMap((i) => (i.type === 'folder' ? i.projects : i.type === 'project' ? [i.id] : [])))
 
 /**
  * Complète l'arbre avec les projets qui n'y sont pas encore (nouveaux projets, à la suite, dans l'ordre reçu)
- * et retire les projets qui n'existent plus.
+ * et les dossiers d'équipe absents (en tête), retire les projets qui n'existent plus et les dossiers d'équipe
+ * supprimés. Un projet rangé dans un dossier d'équipe n'apparaît plus dans le classement personnel.
+ *
+ * shared : dossiers d'équipe [{ id, name, projects: [id…] }].
  */
-export const normalize = (items, projects) => {
-	const exists = new Set(projects.map((p) => p.id))
+export const normalize = (items, projects, shared = []) => {
+	const inShared = new Set(shared.flatMap((f) => f.projects))
+	const exists = new Set(projects.map((p) => p.id).filter((id) => !inShared.has(id)))
+	const sharedIds = new Set(shared.map((f) => f.id))
 	const out = clone(items || [])
 		.map((i) => (i.type === 'folder' ? { ...i, projects: i.projects.filter((id) => exists.has(id)) } : i))
-		.filter((i) => i.type === 'folder' || exists.has(i.id))
+		.filter((i) => i.type === 'folder' || (i.type === 'shared' ? sharedIds.has(i.id) : exists.has(i.id)))
+	const placedShared = new Set(out.filter((i) => i.type === 'shared').map((i) => i.id))
+	const missing = shared.filter((f) => !placedShared.has(f.id)).map((f) => ({ type: 'shared', id: f.id, open: true }))
+	out.unshift(...missing)
 	const placed = placedIds(out)
 	for (const p of projects) {
-		if (!placed.has(p.id)) out.push({ type: 'project', id: p.id })
+		if (!placed.has(p.id) && exists.has(p.id)) out.push({ type: 'project', id: p.id })
 	}
 	return out
 }
@@ -107,8 +116,8 @@ export const addFolder = (items, name, id = 'f' + Date.now().toString(36) + Math
 export const renameFolder = (items, folderId, name) =>
 	clone(items).map((i) => (i.type === 'folder' && i.id === folderId ? { ...i, name: name.trim() || i.name } : i))
 
-export const setFolderOpen = (items, folderId, open) =>
-	clone(items).map((i) => (i.type === 'folder' && i.id === folderId ? { ...i, open } : i))
+export const setFolderOpen = (items, folderId, open, type = 'folder') =>
+	clone(items).map((i) => (i.type === type && i.id === folderId ? { ...i, open } : i))
 
 /** Supprime un dossier : ses projets reviennent à la racine, à sa place. */
 export const removeFolder = (items, folderId) => {

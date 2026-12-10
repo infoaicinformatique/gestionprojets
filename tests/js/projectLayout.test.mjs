@@ -36,3 +36,19 @@ test('les éléments masqués (filtre, archives) restent en place', () => {
 	assert.deepStrictEqual(ids(t), [3, 1, 2])
 	assert.ok(!L.canMove(t, { type: 'project', id: 3 }, -1))
 })
+
+test('dossiers d\'équipe : ajoutés en tête, leurs projets sortent du classement personnel', () => {
+	const shared = [{ id: 's1', name: 'Équipe', projects: [2, 3] }]
+	let t = L.normalize([{ type: 'folder', id: 'fa', name: 'Perso', projects: [3, 4] }, { type: 'project', id: 2 }, { type: 'shared', id: 'old' }], projects, shared)
+	assert.deepStrictEqual(t, [
+		{ type: 'shared', id: 's1', open: true },
+		{ type: 'folder', id: 'fa', name: 'Perso', projects: [4] },
+		{ type: 'project', id: 1 },
+	])
+	t = L.move(t, { type: 'shared', id: 's1' }, 1)
+	assert.deepStrictEqual(ids(t), ['fa', 's1', 1])
+	t = L.setFolderOpen(t, 's1', false, 'shared')
+	assert.strictEqual(t[1].open, false)
+	// projet sorti du dossier d'équipe : revient dans le classement personnel
+	assert.deepStrictEqual(ids(L.normalize(t, projects, [{ id: 's1', name: 'Équipe', projects: [2] }])), ['fa', 's1', 1, 3])
+})

@@ -236,6 +236,13 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	const savedLayout = await call('GET', '/project-layout')
 	const folderName = 'Dossier test ' + Date.now()
 	const navNames = () => page.locator('.app-navigation__list > .app-navigation-entry-wrapper > .app-navigation-entry .app-navigation-entry__name').allTextContents()
+	// Actions à côté de « Projets » : un bouton seul, ou un menu quand il y en a plusieurs
+	const captionAction = async (name) => {
+		const inline = page.locator('.app-navigation-caption button[aria-label="' + name + '"]')
+		if (await inline.count()) return inline.click()
+		await page.locator('.app-navigation-caption .app-navigation-caption__actions button').first().click()
+		await page.getByRole('menuitem', { name, exact: true }).click()
+	}
 	const entryActions = async (wrapper) => {
 		await wrapper.locator('> .app-navigation-entry').hover()
 		await wrapper.locator('> .app-navigation-entry .app-navigation-entry__actions button').first().click()
@@ -251,7 +258,7 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		await page.waitForTimeout(1000)
 		step = 'création du dossier'
 		page.once('dialog', (d) => d.accept(folderName))
-		await page.locator('.app-navigation-caption button[aria-label="Nouveau dossier"]').click()
+		await captionAction('Nouveau dossier')
 		const folder = page.locator('.gp-nav-folder', { hasText: folderName })
 		await folder.waitFor({ timeout: 5000 })
 		step = 'rangement du projet'
@@ -276,6 +283,21 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 		const reloaded = (await navNames()).map((x) => x.trim())
 		if (reloaded.join('|') !== afterNames.join('|')) errors.push('classement perdu au rechargement')
 		if (!(await page.locator('.gp-nav-folder', { hasText: folderName }).locator('.app-navigation-entry__name', { hasText: project.name }).count())) errors.push('projet sorti du dossier au rechargement')
+		// Dossier d'équipe : créé depuis la barre latérale, le projet y est rangé pour tout le monde
+		step = 'dossier d\'équipe'
+		const teamName = 'Équipe ' + Date.now()
+		page.once('dialog', (d) => d.accept(teamName))
+		await captionAction('Nouveau dossier d\'équipe')
+		const team = page.locator('.gp-nav-folder--shared', { hasText: teamName })
+		await team.waitFor({ timeout: 5000 })
+		await entryActions(page.locator('.app-navigation-entry-wrapper', { hasText: project.name }).last())
+		await page.getByRole('menuitem', { name: teamName + ' (équipe)' }).click()
+		await page.waitForTimeout(800)
+		if (!(await team.locator('.app-navigation-entry__name', { hasText: project.name }).count())) errors.push('projet absent du dossier d\'équipe')
+		const sharedNow = await call('GET', '/shared-folders')
+		const created = sharedNow.folders.find((f) => f.name === teamName)
+		if (!created || !created.projects.includes(Number(projectId))) errors.push('dossier d\'équipe non enregistré sur le serveur')
+		if (created) await call('DELETE', '/shared-folders/' + created.id)
 	} catch (e) {
 		errors.push(step + ' : ' + String(e.message || e).split('\n')[0])
 		await page.screenshot({ path: (process.env.GP_SHOTS || '/tmp') + '/echec-dossiers.png' }).catch(() => {})

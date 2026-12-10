@@ -2151,6 +2151,12 @@ OC.L10N.register(
      "Autres projets": "Other projects",
      "Donnez un nom au dossier": "Give the folder a name",
      "Dossier invalide": "Invalid folder",
-     "Trop de dossiers": "Too many folders"
+     "Trop de dossiers": "Too many folders",
+     "Dossier d'équipe : le même pour tous": "Team folder: the same for everyone",
+     "Nom du dossier d'équipe (visible par tous)": "Team folder name (visible to everyone)",
+     "Nouveau dossier d'équipe": "New team folder",
+     "Supprimer le dossier d'équipe": "Delete team folder",
+     "Supprimer le dossier d'équipe « {name} » pour tout le monde ? Ses projets restent dans les listes, hors dossier.": "Delete the team folder “{name}” for everyone? Its projects stay in the lists, outside any folder.",
+     "{name} (équipe)": "{name} (team)"
     },
 "nplurals=2; plural=(n != 1);");
