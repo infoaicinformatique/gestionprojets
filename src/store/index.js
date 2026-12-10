@@ -19,6 +19,8 @@ export const store = Vue.observable({
 	config,
 	projects: [],
 	projectsLoaded: false,
+	/** Classement personnel des projets (dossiers, ordre), voir utils/projectLayout.js */
+	layout: [],
 	project: null,
 	tasks: [],
 	dependencies: [],

@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.47.0 — 2026-12-10
+
+- **Dossiers de projets** : bouton « Nouveau dossier » à côté de « Projets » dans la barre latérale ; menu « … »
+  d'un projet › *Ranger dans un dossier* ou *Sortir du dossier* ; dossiers repliables, renommables, supprimables
+  (leurs projets reviennent dans la liste).
+- **Ordre des projets et des dossiers** : *Monter* / *Descendre* dans le menu « … » de chaque projet et de chaque
+  dossier. Le classement est personnel (chacun range ses projets à sa façon) et conservé ; le portefeuille suit le
+  même ordre, regroupé par dossier.
+
 ## 1.46.0 — 2026-12-01
 
 - **Portail client** : lien secret par projet, sans compte. Le client suit l'avancement, les jalons et les tâches en

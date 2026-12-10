@@ -26,6 +26,13 @@ Directory, SAML, etc. sont pris en charge nativement**, sans configuration suppl
 - Archivage (lecture seule), duplication d'un projet comme modèle (avec décalage des dates), transfert de propriété
 - Portefeuille multi-projets et planning global
 
+### Classement des projets
+
+- Dans la barre latérale, **dossiers** pour ranger les projets (bouton « Nouveau dossier » à côté de « Projets »,
+  menu « … » d'un projet › *Ranger dans un dossier*), dossiers repliables, renommables et supprimables.
+- **Monter / Descendre** les projets et les dossiers (menu « … »). Le classement est propre à chaque utilisateur et le
+  portefeuille suit le même ordre, regroupé par dossier.
+
 ### Tâches
 - **Tâches sans date de fin** quand la durée n'est pas connue (« À définir », barre ouverte dans le Gantt) ; la fin se
   fixe plus tard depuis le panneau de la tâche, la fiche mobile ou en tirant la barre du Gantt

@@ -64,22 +64,81 @@
 					</template>
 				</NcAppNavigationItem>
 
-				<NcAppNavigationCaption :name="t('gestionprojets', 'Projets')" />
-				<NcAppNavigationItem v-if="store.projectsLoaded && activeProjects.length === 0"
+				<NcAppNavigationCaption :name="t('gestionprojets', 'Projets')">
+					<template #actions>
+						<NcActionButton :close-after-click="true" @click="newFolder">
+							<template #icon>
+								<FolderPlusIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Nouveau dossier') }}
+						</NcActionButton>
+					</template>
+				</NcAppNavigationCaption>
+				<NcAppNavigationItem v-if="store.projectsLoaded && activeProjects.length === 0 && !folders.length"
 					:name="t('gestionprojets', 'Aucun projet')"
 					class="gp-muted" />
-				<NcAppNavigationItem v-for="project in activeProjects"
-					:key="project.id"
-					:name="project.name"
-					:to="{ name: 'project', params: { id: project.id } }"
-					:class="{ active: isCurrent(project) }">
-					<template #icon>
-						<NcAppNavigationIconBullet :color="project.color.replace('#', '')" />
-					</template>
-					<template #counter>
-						<NcCounterBubble v-if="project.stats && project.stats.overdue" type="highlighted" :count="project.stats.overdue" />
-					</template>
-				</NcAppNavigationItem>
+				<template v-for="entry in navEntries">
+					<NcAppNavigationItem v-if="entry.type === 'folder'"
+						:key="'f-' + entry.id"
+						class="gp-nav-folder"
+						:name="entry.name"
+						:allow-collapse="true"
+						:open="entry.open || !!filter.trim()"
+						:editable="true"
+						:edit-label="t('gestionprojets', 'Renommer le dossier')"
+						@update:open="setOpen(entry.id, $event)"
+						@update:name="rename(entry.id, $event)">
+						<template #icon>
+							<FolderOpenIcon v-if="entry.open || filter.trim()" :size="20" />
+							<FolderIcon v-else :size="20" />
+						</template>
+						<template #counter>
+							<NcCounterBubble v-if="!entry.open && entry.projects.length" :count="entry.projects.length" />
+						</template>
+						<template #actions>
+							<NcActionButton :disabled="!canMoveKey({ type: 'folder', id: entry.id }, -1)" :close-after-click="true" @click="moveKey({ type: 'folder', id: entry.id }, -1)">
+								<template #icon>
+									<ArrowUpIcon :size="20" />
+								</template>
+								{{ t('gestionprojets', 'Monter') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!canMoveKey({ type: 'folder', id: entry.id }, 1)" :close-after-click="true" @click="moveKey({ type: 'folder', id: entry.id }, 1)">
+								<template #icon>
+									<ArrowDownIcon :size="20" />
+								</template>
+								{{ t('gestionprojets', 'Descendre') }}
+							</NcActionButton>
+							<NcActionButton :close-after-click="true" @click="deleteFolder(entry)">
+								<template #icon>
+									<DeleteIcon :size="20" />
+								</template>
+								{{ t('gestionprojets', 'Supprimer le dossier') }}
+							</NcActionButton>
+						</template>
+						<ProjectNavItem v-for="project in entry.projects"
+							:key="project.id"
+							:project="project"
+							:current="isCurrent(project)"
+							:folders="folders"
+							:folder-id="entry.id"
+							:can-up="canMoveKey({ type: 'project', id: project.id }, -1)"
+							:can-down="canMoveKey({ type: 'project', id: project.id }, 1)"
+							@move="moveKey({ type: 'project', id: project.id }, $event)"
+							@folder="toFolder(project.id, $event)" />
+						<NcAppNavigationItem v-if="!entry.projects.length"
+							:name="t('gestionprojets', 'Dossier vide : menu « … » d\'un projet › Ranger dans un dossier')"
+							class="gp-muted gp-nav-empty" />
+					</NcAppNavigationItem>
+					<ProjectNavItem v-else
+						:key="'p-' + entry.project.id"
+						:project="entry.project"
+						:current="isCurrent(entry.project)"
+						:folders="folders"
+						:can-up="canMoveKey({ type: 'project', id: entry.project.id }, -1)"
+						:can-down="canMoveKey({ type: 'project', id: entry.project.id }, 1)"
+						@move="moveKey({ type: 'project', id: entry.project.id }, $event)"
+						@folder="toFolder(entry.project.id, $event)" />
+				</template>
 
 				<NcAppNavigationItem v-if="archivedProjects.length"
 					:name="t('gestionprojets', 'Projets archivés')"
@@ -120,8 +179,18 @@
 <script>
 import {
 	NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
-	NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal,
+	NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal, NcActionButton,
 } from '@nextcloud/vue'
+import { showError } from '@nextcloud/dialogs'
+import FolderIcon from 'vue-material-design-icons/Folder.vue'
+import FolderOpenIcon from 'vue-material-design-icons/FolderOpen.vue'
+import FolderPlusIcon from 'vue-material-design-icons/FolderPlus.vue'
+import ArrowUpIcon from 'vue-material-design-icons/ArrowUp.vue'
+import ArrowDownIcon from 'vue-material-design-icons/ArrowDown.vue'
+import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import ProjectNavItem from './components/ProjectNavItem.vue'
+import { api, errorMessage } from './services/api.js'
+import * as layoutOps from './utils/projectLayout.js'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ViewDashboardIcon from 'vue-material-design-icons/ViewDashboard.vue'
 import CheckboxMarkedCircleOutlineIcon from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
@@ -145,7 +214,8 @@ export default {
 	name: 'App',
 	components: {
 		NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
-		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal,
+		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal, NcActionButton,
+		FolderIcon, FolderOpenIcon, FolderPlusIcon, ArrowUpIcon, ArrowDownIcon, DeleteIcon, ProjectNavItem,
 		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon, CellphoneIcon, ClipboardClockIcon, PackageVariantIcon,
 		TaskSidebar, MobileAppCard, ProjectFormModal, TimerWidget,
 	},
@@ -169,6 +239,31 @@ export default {
 		archivedProjects() {
 			return this.filtered.filter((p) => p.archived)
 		},
+		/** Arbre complet : classement de l'utilisateur complété par les nouveaux projets */
+		tree() {
+			return layoutOps.normalize(store.layout, store.projects.filter((p) => !p.archived))
+		},
+		folders() {
+			return this.tree.filter((i) => i.type === 'folder').map((f) => ({ id: f.id, name: f.name }))
+		},
+		visibleIds() {
+			return new Set(this.activeProjects.map((p) => p.id))
+		},
+		/** Éléments affichés : dossiers (avec leurs projets visibles) et projets hors dossier */
+		navEntries() {
+			const byId = new Map(store.projects.map((p) => [p.id, p]))
+			const filtering = !!this.filter.trim()
+			const out = []
+			for (const i of this.tree) {
+				if (i.type === 'folder') {
+					const projects = i.projects.filter((id) => this.visibleIds.has(id)).map((id) => byId.get(id))
+					if (!filtering || projects.length) out.push({ ...i, projects })
+				} else if (this.visibleIds.has(i.id)) {
+					out.push({ type: 'project', project: byId.get(i.id) })
+				}
+			}
+			return out
+		},
 	},
 	watch: {
 		'$route'(to) {
@@ -184,8 +279,45 @@ export default {
 	},
 	created() {
 		actions.loadProjects().catch(() => {})
+		api.projectLayout().then((r) => { store.layout = r.items || [] }).catch(() => {})
 	},
 	methods: {
+		visible(i) {
+			if (i.type === 'project') return this.visibleIds.has(i.id)
+			return !this.filter.trim() || i.projects.some((id) => this.visibleIds.has(id))
+		},
+		canMoveKey(key, dir) {
+			return layoutOps.canMove(this.tree, key, dir, this.visible)
+		},
+		moveKey(key, dir) {
+			this.update(layoutOps.move(this.tree, key, dir, this.visible))
+		},
+		toFolder(projectId, folderId) {
+			this.update(layoutOps.moveToFolder(this.tree, projectId, folderId))
+		},
+		setOpen(folderId, open) {
+			if (this.filter.trim()) return
+			this.update(layoutOps.setFolderOpen(this.tree, folderId, open))
+		},
+		rename(folderId, name) {
+			if (name.trim()) this.update(layoutOps.renameFolder(this.tree, folderId, name))
+		},
+		newFolder() {
+			const name = window.prompt(this.t('gestionprojets', 'Nom du dossier'), '')
+			if (name && name.trim()) this.update(layoutOps.addFolder(this.tree, name.slice(0, 100)))
+		},
+		deleteFolder(folder) {
+			if (folder.projects.length && !window.confirm(this.t('gestionprojets', 'Supprimer le dossier « {name} » ? Ses projets restent dans la liste, hors dossier.', { name: folder.name }))) return
+			this.update(layoutOps.removeFolder(this.tree, folder.id))
+		},
+		/** Classement enregistré pour l'utilisateur (regroupé si plusieurs changements rapprochés) */
+		update(items) {
+			store.layout = items
+			clearTimeout(this.saveTimer)
+			this.saveTimer = setTimeout(() => {
+				api.saveProjectLayout(store.layout).catch((e) => showError(errorMessage(e)))
+			}, 400)
+		},
 		isCurrent(project) {
 			return store.project?.id === project.id && ['project', 'task'].includes(this.$route.name)
 		},
@@ -198,6 +330,11 @@ export default {
 </script>
 
 <style scoped>
+.gp-nav-empty :deep(.app-navigation-entry__name) {
+	white-space: normal;
+	font-size: 0.85em;
+}
+
 .gp-mobile-modal {
 	padding: 20px 24px 24px;
 }

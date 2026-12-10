@@ -78,46 +78,55 @@
 				</NcButton>
 			</template>
 		</NcEmptyContent>
-		<div v-else class="gp-grid">
-			<router-link v-for="p in filtered"
-				:key="p.id"
-				:to="{ name: 'project', params: { id: p.id } }"
-				class="gp-card gp-pcard"
-				:style="{ '--pc': p.color }">
-				<div class="gp-pcard__top">
-					<span class="gp-pcard__code">{{ p.code }}</span>
-					<span v-if="p.weather"
-						class="gp-pcard__weather"
-						:class="{ stale: !p.weather.current }"
-						:title="weatherTitle(p.weather)">
-						{{ weatherIcon(p.weather.weather) }}<span v-if="p.weather.trend > 0" class="up">↗</span><span v-else-if="p.weather.trend < 0" class="down">↘</span>
-					</span>
-					<StatusBadge :status="p.status" kind="project" />
+		<div v-else class="gp-sections">
+			<section v-for="sec in sections" :key="sec.key">
+				<h3 v-if="sec.name" class="gp-section-title">
+					<FolderIcon v-if="!sec.loose" :size="20" />
+					{{ sec.name }}
+					<span class="gp-muted">({{ sec.projects.length }})</span>
+				</h3>
+				<div class="gp-grid">
+					<router-link v-for="p in sec.projects"
+						:key="p.id"
+						:to="{ name: 'project', params: { id: p.id } }"
+						class="gp-card gp-pcard"
+						:style="{ '--pc': p.color }">
+						<div class="gp-pcard__top">
+							<span class="gp-pcard__code">{{ p.code }}</span>
+							<span v-if="p.weather"
+								class="gp-pcard__weather"
+								:class="{ stale: !p.weather.current }"
+								:title="weatherTitle(p.weather)">
+								{{ weatherIcon(p.weather.weather) }}<span v-if="p.weather.trend > 0" class="up">↗</span><span v-else-if="p.weather.trend < 0" class="down">↘</span>
+							</span>
+							<StatusBadge :status="p.status" kind="project" />
+						</div>
+						<h3>{{ p.name }}</h3>
+						<p class="gp-pcard__desc gp-muted">
+							{{ excerpt(p.description) }}
+						</p>
+						<ProgressBar :value="p.progress || 0" :color="p.color" />
+						<div class="gp-pcard__meta">
+							<span>{{ t('gestionprojets', '{done}/{total} tâches', { done: p.stats.done, total: p.stats.total }) }}</span>
+							<span v-if="p.stats.overdue" class="gp-overdue">{{ n('gestionprojets', '{n} en retard', '{n} en retard', p.stats.overdue, { n: p.stats.overdue }) }}</span>
+							<span v-if="p.baselineSlip"
+								:class="{ 'gp-overdue': p.baselineSlip > 0 }"
+								:title="t('gestionprojets', 'Écart de fin par rapport au planning de référence')">
+								📌 {{ (p.baselineSlip > 0 ? '+' : '−') + Math.abs(p.baselineSlip) }} j
+							</span>
+							<span v-if="p.endDate" :class="{ 'gp-overdue': p.endDate < today && p.status !== 'completed' }">
+								{{ t('gestionprojets', 'Fin : {d}', { d: formatDate(p.endDate) }) }}
+							</span>
+						</div>
+						<div class="gp-pcard__foot">
+							<NcAvatar :user="p.ownerId" :display-name="p.ownerDisplayName" :size="22" :show-user-status="false" />
+							<span class="gp-muted">{{ p.ownerDisplayName }}</span>
+							<span class="spacer" />
+							<span class="gp-muted">{{ roleLabel(p.role) }}</span>
+						</div>
+					</router-link>
 				</div>
-				<h3>{{ p.name }}</h3>
-				<p class="gp-pcard__desc gp-muted">
-					{{ excerpt(p.description) }}
-				</p>
-				<ProgressBar :value="p.progress || 0" :color="p.color" />
-				<div class="gp-pcard__meta">
-					<span>{{ t('gestionprojets', '{done}/{total} tâches', { done: p.stats.done, total: p.stats.total }) }}</span>
-					<span v-if="p.stats.overdue" class="gp-overdue">{{ n('gestionprojets', '{n} en retard', '{n} en retard', p.stats.overdue, { n: p.stats.overdue }) }}</span>
-					<span v-if="p.baselineSlip"
-						:class="{ 'gp-overdue': p.baselineSlip > 0 }"
-						:title="t('gestionprojets', 'Écart de fin par rapport au planning de référence')">
-						📌 {{ (p.baselineSlip > 0 ? '+' : '−') + Math.abs(p.baselineSlip) }} j
-					</span>
-					<span v-if="p.endDate" :class="{ 'gp-overdue': p.endDate < today && p.status !== 'completed' }">
-						{{ t('gestionprojets', 'Fin : {d}', { d: formatDate(p.endDate) }) }}
-					</span>
-				</div>
-				<div class="gp-pcard__foot">
-					<NcAvatar :user="p.ownerId" :display-name="p.ownerDisplayName" :size="22" :show-user-status="false" />
-					<span class="gp-muted">{{ p.ownerDisplayName }}</span>
-					<span class="spacer" />
-					<span class="gp-muted">{{ roleLabel(p.role) }}</span>
-				</div>
-			</router-link>
+			</section>
 		</div>
 
 		<section v-if="templates.length" class="gp-templates">
@@ -156,6 +165,8 @@ import ProjectFormModal from '../components/ProjectFormModal.vue'
 import DeckImportModal from '../components/DeckImportModal.vue'
 import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import ChartBoxIcon from 'vue-material-design-icons/ChartBox.vue'
+import FolderIcon from 'vue-material-design-icons/Folder.vue'
+import { normalize } from '../utils/projectLayout.js'
 import { generateUrl } from '@nextcloud/router'
 import { store } from '../store/index.js'
 import { api } from '../services/api.js'
@@ -164,7 +175,7 @@ import { formatDate, todayISO } from '../utils/dates.js'
 
 export default {
 	name: 'Portfolio',
-	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon, ChartBoxIcon },
+	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon, ChartBoxIcon, FolderIcon },
 	data() {
 		return {
 			store,
@@ -192,6 +203,35 @@ export default {
 			if (this.statusFilter === 'all') return list
 			if (this.statusFilter === 'open') return this.active
 			return list.filter((p) => p.status === this.statusFilter)
+		},
+		/** Cartes dans l'ordre de la barre latérale, regroupées par dossier */
+		sections() {
+			const shown = new Map(this.filtered.map((p) => [p.id, p]))
+			const out = []
+			let loose = null
+			for (const i of normalize(store.layout, store.projects.filter((p) => !p.archived))) {
+				if (i.type === 'folder') {
+					loose = null
+					const projects = i.projects.filter((id) => shown.has(id)).map((id) => shown.get(id))
+					if (projects.length) out.push({ key: 'f-' + i.id, name: i.name, projects })
+				} else if (shown.has(i.id)) {
+					if (!loose) {
+						loose = { key: 'p-' + i.id, name: null, projects: [] }
+						out.push(loose)
+					}
+					loose.projects.push(shown.get(i.id))
+				}
+			}
+			// Projets hors dossier : intitulé seulement s'il y a des dossiers (sinon la page reste comme avant)
+			if (out.some((x) => x.name)) {
+				for (const x of out) {
+					if (!x.name) {
+						x.name = this.t('gestionprojets', 'Autres projets')
+						x.loose = true
+					}
+				}
+			}
+			return out
 		},
 		totals() {
 			return this.active.reduce((acc, p) => ({
@@ -228,6 +268,13 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.gp-section-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 18px 0 8px;
+	font-size: 1.1em;
+}
 .gp-templates {
 	margin-top: 24px;
 	h3 { margin-bottom: 2px; }
