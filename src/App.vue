@@ -72,58 +72,68 @@
 							</template>
 							{{ t('gestionprojets', 'Nouveau dossier') }}
 						</NcActionButton>
+						<NcActionButton v-if="store.sharedFolders.canManage" :close-after-click="true" @click="newSharedFolder">
+							<template #icon>
+								<FolderAccountIcon :size="20" />
+							</template>
+							{{ t('gestionprojets', 'Nouveau dossier d\'équipe') }}
+						</NcActionButton>
 					</template>
 				</NcAppNavigationCaption>
-				<NcAppNavigationItem v-if="store.projectsLoaded && activeProjects.length === 0 && !folders.length"
+				<NcAppNavigationItem v-if="store.projectsLoaded && activeProjects.length === 0 && !navEntries.length"
 					:name="t('gestionprojets', 'Aucun projet')"
 					class="gp-muted" />
 				<template v-for="entry in navEntries">
-					<NcAppNavigationItem v-if="entry.type === 'folder'"
-						:key="'f-' + entry.id"
+					<NcAppNavigationItem v-if="entry.type !== 'project'"
+						:key="entry.type + '-' + entry.id"
 						class="gp-nav-folder"
+						:class="{ 'gp-nav-folder--shared': entry.type === 'shared' }"
 						:name="entry.name"
+						:title="entry.type === 'shared' ? t('gestionprojets', 'Dossier d\'équipe : le même pour tous') : null"
 						:allow-collapse="true"
 						:open="entry.open || !!filter.trim()"
-						:editable="true"
+						:editable="entry.type === 'folder' || store.sharedFolders.canManage"
 						:edit-label="t('gestionprojets', 'Renommer le dossier')"
-						@update:open="setOpen(entry.id, $event)"
-						@update:name="rename(entry.id, $event)">
+						@update:open="setOpen(entry, $event)"
+						@update:name="rename(entry, $event)">
 						<template #icon>
-							<FolderOpenIcon v-if="entry.open || filter.trim()" :size="20" />
+							<FolderAccountIcon v-if="entry.type === 'shared'" :size="20" />
+							<FolderOpenIcon v-else-if="entry.open || filter.trim()" :size="20" />
 							<FolderIcon v-else :size="20" />
 						</template>
 						<template #counter>
 							<NcCounterBubble v-if="!entry.open && entry.projects.length" :count="entry.projects.length" />
 						</template>
 						<template #actions>
-							<NcActionButton :disabled="!canMoveKey({ type: 'folder', id: entry.id }, -1)" :close-after-click="true" @click="moveKey({ type: 'folder', id: entry.id }, -1)">
+							<NcActionButton :disabled="!canMoveKey(entry, -1)" :close-after-click="true" @click="moveKey(entry, -1)">
 								<template #icon>
 									<ArrowUpIcon :size="20" />
 								</template>
 								{{ t('gestionprojets', 'Monter') }}
 							</NcActionButton>
-							<NcActionButton :disabled="!canMoveKey({ type: 'folder', id: entry.id }, 1)" :close-after-click="true" @click="moveKey({ type: 'folder', id: entry.id }, 1)">
+							<NcActionButton :disabled="!canMoveKey(entry, 1)" :close-after-click="true" @click="moveKey(entry, 1)">
 								<template #icon>
 									<ArrowDownIcon :size="20" />
 								</template>
 								{{ t('gestionprojets', 'Descendre') }}
 							</NcActionButton>
-							<NcActionButton :close-after-click="true" @click="deleteFolder(entry)">
+							<NcActionButton v-if="entry.type === 'folder' || store.sharedFolders.canManage" :close-after-click="true" @click="deleteFolder(entry)">
 								<template #icon>
 									<DeleteIcon :size="20" />
 								</template>
-								{{ t('gestionprojets', 'Supprimer le dossier') }}
+								{{ entry.type === 'shared' ? t('gestionprojets', 'Supprimer le dossier d\'équipe') : t('gestionprojets', 'Supprimer le dossier') }}
 							</NcActionButton>
 						</template>
-						<ProjectNavItem v-for="project in entry.projects"
+						<ProjectNavItem v-for="(project, index) in entry.projects"
 							:key="project.id"
 							:project="project"
 							:current="isCurrent(project)"
-							:folders="folders"
-							:folder-id="entry.id"
-							:can-up="canMoveKey({ type: 'project', id: project.id }, -1)"
-							:can-down="canMoveKey({ type: 'project', id: project.id }, 1)"
-							@move="moveKey({ type: 'project', id: project.id }, $event)"
+							:folders="folderTargets"
+							:folder-key="entry.type + ':' + entry.id"
+							:locked="entry.type === 'shared' && !store.sharedFolders.canManage"
+							:can-up="entry.type === 'shared' ? index > 0 : canMoveKey({ type: 'project', id: project.id }, -1)"
+							:can-down="entry.type === 'shared' ? index < entry.projects.length - 1 : canMoveKey({ type: 'project', id: project.id }, 1)"
+							@move="moveProject(project.id, $event)"
 							@folder="toFolder(project.id, $event)" />
 						<NcAppNavigationItem v-if="!entry.projects.length"
 							:name="t('gestionprojets', 'Dossier vide : menu « … » d\'un projet › Ranger dans un dossier')"
@@ -133,10 +143,10 @@
 						:key="'p-' + entry.project.id"
 						:project="entry.project"
 						:current="isCurrent(entry.project)"
-						:folders="folders"
+						:folders="folderTargets"
 						:can-up="canMoveKey({ type: 'project', id: entry.project.id }, -1)"
 						:can-down="canMoveKey({ type: 'project', id: entry.project.id }, 1)"
-						@move="moveKey({ type: 'project', id: entry.project.id }, $event)"
+						@move="moveProject(entry.project.id, $event)"
 						@folder="toFolder(entry.project.id, $event)" />
 				</template>
 
@@ -185,6 +195,7 @@ import { showError } from '@nextcloud/dialogs'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
 import FolderOpenIcon from 'vue-material-design-icons/FolderOpen.vue'
 import FolderPlusIcon from 'vue-material-design-icons/FolderPlus.vue'
+import FolderAccountIcon from 'vue-material-design-icons/FolderAccount.vue'
 import ArrowUpIcon from 'vue-material-design-icons/ArrowUp.vue'
 import ArrowDownIcon from 'vue-material-design-icons/ArrowDown.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
@@ -215,7 +226,7 @@ export default {
 	components: {
 		NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationIconBullet, NcAppNavigationItem,
 		NcAppNavigationNew, NcAppNavigationSearch, NcContent, NcCounterBubble, NcModal, NcActionButton,
-		FolderIcon, FolderOpenIcon, FolderPlusIcon, ArrowUpIcon, ArrowDownIcon, DeleteIcon, ProjectNavItem,
+		FolderIcon, FolderOpenIcon, FolderPlusIcon, FolderAccountIcon, ArrowUpIcon, ArrowDownIcon, DeleteIcon, ProjectNavItem,
 		PlusIcon, ViewDashboardIcon, CheckboxMarkedCircleOutlineIcon, ChartTimelineIcon, AccountGroupIcon, ChartBarIcon, BeachIcon, WeatherPartlyCloudyIcon, ArchiveIcon, CellphoneIcon, ClipboardClockIcon, PackageVariantIcon,
 		TaskSidebar, MobileAppCard, ProjectFormModal, TimerWidget,
 	},
@@ -239,12 +250,21 @@ export default {
 		archivedProjects() {
 			return this.filtered.filter((p) => p.archived)
 		},
-		/** Arbre complet : classement de l'utilisateur complété par les nouveaux projets */
+		/** Arbre complet : classement de l'utilisateur complété par les nouveaux projets et les dossiers d'équipe */
 		tree() {
-			return layoutOps.normalize(store.layout, store.projects.filter((p) => !p.archived))
+			return layoutOps.normalize(store.layout, store.projects.filter((p) => !p.archived), store.sharedFolders.folders)
 		},
-		folders() {
-			return this.tree.filter((i) => i.type === 'folder').map((f) => ({ id: f.id, name: f.name }))
+		sharedById() {
+			return new Map(store.sharedFolders.folders.map((f) => [f.id, f]))
+		},
+		/** Dossiers où ranger un projet : personnels, et d'équipe pour ceux qui peuvent les gérer */
+		folderTargets() {
+			const out = []
+			for (const i of this.tree) {
+				if (i.type === 'folder') out.push({ key: 'folder:' + i.id, name: i.name, shared: false })
+				else if (i.type === 'shared' && store.sharedFolders.canManage) out.push({ key: 'shared:' + i.id, name: this.sharedById.get(i.id)?.name || '', shared: true })
+			}
+			return out
 		},
 		visibleIds() {
 			return new Set(this.activeProjects.map((p) => p.id))
@@ -255,9 +275,12 @@ export default {
 			const filtering = !!this.filter.trim()
 			const out = []
 			for (const i of this.tree) {
-				if (i.type === 'folder') {
-					const projects = i.projects.filter((id) => this.visibleIds.has(id)).map((id) => byId.get(id))
-					if (!filtering || projects.length) out.push({ ...i, projects })
+				if (i.type === 'folder' || i.type === 'shared') {
+					const folder = i.type === 'shared' ? { ...i, ...this.sharedById.get(i.id), open: i.open } : i
+					const projects = folder.projects.filter((id) => this.visibleIds.has(id)).map((id) => byId.get(id))
+					// Dossier d'équipe sans projet visible : seulement pour ceux qui le gèrent
+					if (i.type === 'shared' && !projects.length && !store.sharedFolders.canManage) continue
+					if (!filtering || projects.length) out.push({ ...folder, type: i.type, projects })
 				} else if (this.visibleIds.has(i.id)) {
 					out.push({ type: 'project', project: byId.get(i.id) })
 				}
@@ -280,33 +303,73 @@ export default {
 	created() {
 		actions.loadProjects().catch(() => {})
 		api.projectLayout().then((r) => { store.layout = r.items || [] }).catch(() => {})
+		this.loadShared()
 	},
 	methods: {
+		loadShared() {
+			return api.sharedFolders().then((r) => { store.sharedFolders = r }).catch(() => {})
+		},
+		/** Appel au serveur pour un dossier d'équipe : la réponse est l'état à jour */
+		async shared(promise) {
+			try {
+				store.sharedFolders = await promise
+			} catch (e) {
+				showError(errorMessage(e))
+			}
+		},
+		inShared(projectId) {
+			return store.sharedFolders.folders.find((f) => f.projects.includes(projectId)) || null
+		},
 		visible(i) {
 			if (i.type === 'project') return this.visibleIds.has(i.id)
+			if (i.type === 'shared') {
+				const f = this.sharedById.get(i.id)
+				const n = f ? f.projects.filter((id) => this.visibleIds.has(id)).length : 0
+				return this.filter.trim() ? n > 0 : (n > 0 || store.sharedFolders.canManage)
+			}
 			return !this.filter.trim() || i.projects.some((id) => this.visibleIds.has(id))
 		},
 		canMoveKey(key, dir) {
-			return layoutOps.canMove(this.tree, key, dir, this.visible)
+			return layoutOps.canMove(this.tree, { type: key.type, id: key.id }, dir, this.visible)
 		},
 		moveKey(key, dir) {
-			this.update(layoutOps.move(this.tree, key, dir, this.visible))
+			this.update(layoutOps.move(this.tree, { type: key.type, id: key.id }, dir, this.visible))
 		},
-		toFolder(projectId, folderId) {
-			this.update(layoutOps.moveToFolder(this.tree, projectId, folderId))
+		moveProject(projectId, dir) {
+			if (this.inShared(projectId)) return this.shared(api.moveInSharedFolder(projectId, dir))
+			this.moveKey({ type: 'project', id: projectId }, dir)
 		},
-		setOpen(folderId, open) {
+		/** target : « folder:id », « shared:id » ou null (hors dossier) */
+		async toFolder(projectId, target) {
+			const [kind, id] = target ? target.split(/:(.*)/s) : [null, null]
+			if (kind === 'shared') return this.shared(api.placeInSharedFolder(projectId, id))
+			if (this.inShared(projectId)) {
+				await this.shared(api.placeInSharedFolder(projectId, null))
+			}
+			this.update(layoutOps.moveToFolder(this.tree, projectId, kind === 'folder' ? id : null))
+		},
+		setOpen(entry, open) {
 			if (this.filter.trim()) return
-			this.update(layoutOps.setFolderOpen(this.tree, folderId, open))
+			this.update(layoutOps.setFolderOpen(this.tree, entry.id, open, entry.type))
 		},
-		rename(folderId, name) {
-			if (name.trim()) this.update(layoutOps.renameFolder(this.tree, folderId, name))
+		rename(entry, name) {
+			if (!name.trim()) return
+			if (entry.type === 'shared') return this.shared(api.renameSharedFolder(entry.id, name.trim()))
+			this.update(layoutOps.renameFolder(this.tree, entry.id, name))
 		},
 		newFolder() {
 			const name = window.prompt(this.t('gestionprojets', 'Nom du dossier'), '')
 			if (name && name.trim()) this.update(layoutOps.addFolder(this.tree, name.slice(0, 100)))
 		},
+		newSharedFolder() {
+			const name = window.prompt(this.t('gestionprojets', 'Nom du dossier d\'équipe (visible par tous)'), '')
+			if (name && name.trim()) this.shared(api.createSharedFolder(name.trim().slice(0, 100)))
+		},
 		deleteFolder(folder) {
+			if (folder.type === 'shared') {
+				if (!window.confirm(this.t('gestionprojets', 'Supprimer le dossier d\'équipe « {name} » pour tout le monde ? Ses projets restent dans les listes, hors dossier.', { name: folder.name }))) return
+				return this.shared(api.deleteSharedFolder(folder.id))
+			}
 			if (folder.projects.length && !window.confirm(this.t('gestionprojets', 'Supprimer le dossier « {name} » ? Ses projets restent dans la liste, hors dossier.', { name: folder.name }))) return
 			this.update(layoutOps.removeFolder(this.tree, folder.id))
 		},

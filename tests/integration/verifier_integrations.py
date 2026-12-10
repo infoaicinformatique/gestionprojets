@@ -1279,6 +1279,37 @@ class Verifier:
             if saved:
                 subprocess.run(occ + ['config:app:set', 'gestionprojets', 'settings', '--value', saved], capture_output=True)
 
+    def c_shared_folders(self):
+        tg = self.tag.strip('[]')
+        data = self.a.app('POST', '/shared-folders', {'name': '%s Équipe' % tg})
+        folder = next(f for f in data['folders'] if f['name'] == '%s Équipe' % tg)
+        other = None
+        try:
+            self.a.app('PUT', '/shared-folders/projects/%d' % self.pid, {'folderId': folder['id']})
+            seen = next((f for f in self.b.app('GET', '/shared-folders')['folders'] if f['id'] == folder['id']), None)
+            assert seen and self.pid in seen['projects'], 'dossier d\'équipe non visible du membre : %s' % seen
+            st, _ = self.b.call('PUT', APP + '/shared-folders/projects/%d' % self.pid, {'folderId': 'none'}, raw=True, ok=None)
+            assert st == 403, 'projet sorti du dossier par un simple membre (HTTP %s)' % st
+            other = self.a.app('POST', '/projects', {'name': '%s Second projet' % tg})
+            other = other.get('project', other)
+            self.a.app('PUT', '/shared-folders/projects/%d' % other['id'], {'folderId': folder['id']})
+            r = self.a.app('POST', '/shared-folders/projects/%d/move' % other['id'], {'dir': -1})
+            order = next(f for f in r['folders'] if f['id'] == folder['id'])['projects']
+            assert order == [other['id'], self.pid], 'ordre dans le dossier : %s' % order
+            seen = next(f for f in self.b.app('GET', '/shared-folders')['folders'] if f['id'] == folder['id'])
+            assert other['id'] not in seen['projects'], 'projet inaccessible montré au membre'
+            r = self.a.app('PUT', '/shared-folders/%s' % folder['id'], {'name': '%s Clients' % tg})
+            assert any(f['name'] == '%s Clients' % tg for f in r['folders']), 'dossier non renommé'
+            self.a.app('DELETE', '/projects/%d' % other['id'])
+            seen = next(f for f in self.a.app('GET', '/shared-folders')['folders'] if f['id'] == folder['id'])
+            assert seen['projects'] == [self.pid], 'projet supprimé resté dans le dossier : %s' % seen['projects']
+            other = None
+            return 'dossier commun visible des membres (projets accessibles seulement), rangement réservé au responsable, ordre, renommage'
+        finally:
+            if other:
+                self.a.app('DELETE', '/projects/%d' % other['id'], ok=None)
+            self.a.app('DELETE', '/shared-folders/%s' % folder['id'], ok=None)
+
     def c_cross_dependencies(self):
         other = self.a.app('POST', '/projects', {'name': '%s Projet aval' % self.tag, 'code': 'AV%s' % self.tag[7:10]})
         try:
@@ -1465,6 +1496,7 @@ class Verifier:
             ('Stock de pièces', 'Rapport → sortie de stock, alerte, coût projet, réapprovisionnement', self.c_stock),
             ('E-mail → tâche', 'Relève IMAP, tâche, pièces jointes, accusé, réponse en commentaire', self.c_mail_inbox),
             ('Portail client', 'Lien sans compte, validation des livrables, messages, dépôt', self.c_portal),
+            ('Dossiers d\'équipe', 'Dossiers communs, droits, ordre, renommage', self.c_shared_folders),
             ('Modèles de projets', 'Enregistrer comme modèle, créer avec dates recalées', self.c_templates),
             ('Contrats et délais (SLA)', 'Échéances ouvrées, prise en charge, alertes, tableau mensuel', self.c_sla),
             ('Interface', 'Toutes les vues (Playwright)', self.c_ui),

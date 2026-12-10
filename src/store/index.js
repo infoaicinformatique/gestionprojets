@@ -21,6 +21,8 @@ export const store = Vue.observable({
 	projectsLoaded: false,
 	/** Classement personnel des projets (dossiers, ordre), voir utils/projectLayout.js */
 	layout: [],
+	/** Dossiers d'équipe : { folders: [{ id, name, projects }], canManage } */
+	sharedFolders: { folders: [], canManage: false },
 	project: null,
 	tasks: [],
 	dependencies: [],

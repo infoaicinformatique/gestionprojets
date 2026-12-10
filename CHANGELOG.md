@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.48.0 — 2026-12-10
+
+- **Dossiers d'équipe** : en plus des dossiers personnels, des dossiers communs à toute l'équipe (« Nouveau dossier
+  d'équipe » à côté de « Projets »). Chacun y voit les projets auxquels il a accès ; ceux qui peuvent créer des
+  projets créent, renomment et suppriment ces dossiers, y rangent les projets dont ils sont responsables et y règlent
+  l'ordre. Chacun place les dossiers d'équipe où il veut dans sa liste et les replie à sa guise. Le portefeuille les
+  affiche aussi.
+
 ## 1.47.0 — 2026-12-10
 
 - **Dossiers de projets** : bouton « Nouveau dossier » à côté de « Projets » dans la barre latérale ; menu « … »

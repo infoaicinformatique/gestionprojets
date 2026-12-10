@@ -81,7 +81,8 @@
 		<div v-else class="gp-sections">
 			<section v-for="sec in sections" :key="sec.key">
 				<h3 v-if="sec.name" class="gp-section-title">
-					<FolderIcon v-if="!sec.loose" :size="20" />
+					<FolderAccountIcon v-if="sec.shared" :size="20" />
+					<FolderIcon v-else-if="!sec.loose" :size="20" />
 					{{ sec.name }}
 					<span class="gp-muted">({{ sec.projects.length }})</span>
 				</h3>
@@ -166,6 +167,7 @@ import DeckImportModal from '../components/DeckImportModal.vue'
 import CardsIcon from 'vue-material-design-icons/Cards.vue'
 import ChartBoxIcon from 'vue-material-design-icons/ChartBox.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
+import FolderAccountIcon from 'vue-material-design-icons/FolderAccount.vue'
 import { normalize } from '../utils/projectLayout.js'
 import { generateUrl } from '@nextcloud/router'
 import { store } from '../store/index.js'
@@ -175,7 +177,7 @@ import { formatDate, todayISO } from '../utils/dates.js'
 
 export default {
 	name: 'Portfolio',
-	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon, ChartBoxIcon, FolderIcon },
+	components: { NcAvatar, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, PlusIcon, ChartGanttIcon, StatusBadge, ProgressBar, ProjectFormModal, DeckImportModal, CardsIcon, ChartBoxIcon, FolderIcon, FolderAccountIcon },
 	data() {
 		return {
 			store,
@@ -209,11 +211,13 @@ export default {
 			const shown = new Map(this.filtered.map((p) => [p.id, p]))
 			const out = []
 			let loose = null
-			for (const i of normalize(store.layout, store.projects.filter((p) => !p.archived))) {
-				if (i.type === 'folder') {
+			const shared = new Map(store.sharedFolders.folders.map((f) => [f.id, f]))
+			for (const i of normalize(store.layout, store.projects.filter((p) => !p.archived), store.sharedFolders.folders)) {
+				if (i.type === 'folder' || i.type === 'shared') {
 					loose = null
-					const projects = i.projects.filter((id) => shown.has(id)).map((id) => shown.get(id))
-					if (projects.length) out.push({ key: 'f-' + i.id, name: i.name, projects })
+					const folder = i.type === 'shared' ? shared.get(i.id) : i
+					const projects = (folder?.projects || []).filter((id) => shown.has(id)).map((id) => shown.get(id))
+					if (projects.length) out.push({ key: i.type + '-' + i.id, name: folder.name, shared: i.type === 'shared', projects })
 				} else if (shown.has(i.id)) {
 					if (!loose) {
 						loose = { key: 'p-' + i.id, name: null, projects: [] }

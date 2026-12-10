@@ -37,4 +37,14 @@ class ProjectLayoutTest extends TestCase {
 		$tree = ProjectLayoutService::clean([['type' => 'folder', 'id' => 'bad id!', 'name' => 'A'], ['type' => 'folder', 'id' => 'ok', 'name' => '']], false);
 		$this->assertSame([['type' => 'folder', 'id' => 'ok', 'name' => 'Dossier', 'open' => true, 'projects' => []]], $tree);
 	}
+
+	public function testSharedFolderPlaceIsKept(): void {
+		$tree = ProjectLayoutService::clean([
+			['type' => 'shared', 'id' => 'sAbc', 'open' => false, 'name' => 'ignoré'],
+			['type' => 'shared', 'id' => 'sAbc'],
+			['type' => 'shared', 'id' => 'bad id'],
+			['type' => 'project', 'id' => 2],
+		], true);
+		$this->assertSame([['type' => 'shared', 'id' => 'sAbc', 'open' => false], ['type' => 'project', 'id' => 2]], $tree);
+	}
 }

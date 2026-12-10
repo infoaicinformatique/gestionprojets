@@ -12,7 +12,8 @@ use OCP\IConfig;
  * Classement personnel des projets dans la barre latérale : dossiers et ordre des projets et des dossiers.
  *
  * Arbre enregistré par utilisateur : liste ordonnée d'éléments, soit un projet {type: project, id},
- * soit un dossier {type: folder, id, name, open, projects: [id…]} (un seul niveau de dossiers).
+ * soit un dossier {type: folder, id, name, open, projects: [id…]} (un seul niveau de dossiers),
+ * soit la place d'un dossier d'équipe {type: shared, id, open} (voir SharedFolderService).
  * Les projets absents de l'arbre (nouveaux projets) s'affichent à la suite.
  */
 class ProjectLayoutService {
@@ -62,6 +63,13 @@ class ProjectLayoutService {
 				$id = $take($item['id'] ?? 0);
 				if ($id !== null) {
 					$out[] = ['type' => 'project', 'id' => $id];
+				}
+			} elseif (($item['type'] ?? '') === 'shared') {
+				// Dossier d'équipe : seule sa place et son état (ouvert / replié) sont personnels
+				$fid = (string)($item['id'] ?? '');
+				if (preg_match('/^[A-Za-z0-9_-]{1,40}$/', $fid) && !isset($folderIds['shared:' . $fid])) {
+					$folderIds['shared:' . $fid] = true;
+					$out[] = ['type' => 'shared', 'id' => $fid, 'open' => (bool)($item['open'] ?? true)];
 				}
 			} elseif (($item['type'] ?? '') === 'folder') {
 				$fid = (string)($item['id'] ?? '');
