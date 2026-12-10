@@ -41,6 +41,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Tests JavaScript
+        run: npm test
       - name: Traductions (avertissement si une chaîne n'est pas traduite)
         run: python3 scripts/l10n_verifier.py
       - name: Catalogue français à jour

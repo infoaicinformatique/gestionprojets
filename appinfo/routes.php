@@ -34,6 +34,8 @@ return [
 		['name' => 'project#destroy', 'url' => '/api/v1/projects/{id}', 'verb' => 'DELETE'],
 		['name' => 'project#stats', 'url' => '/api/v1/projects/{id}/stats', 'verb' => 'GET'],
 		['name' => 'project#duplicate', 'url' => '/api/v1/projects/{id}/duplicate', 'verb' => 'POST'],
+		['name' => 'project_layout#show', 'url' => '/api/v1/project-layout', 'verb' => 'GET'],
+		['name' => 'project_layout#update', 'url' => '/api/v1/project-layout', 'verb' => 'PUT'],
 		['name' => 'project#templates', 'url' => '/api/v1/templates', 'verb' => 'GET'],
 		['name' => 'project#saveTemplate', 'url' => '/api/v1/projects/{id}/template', 'verb' => 'POST'],
 		['name' => 'project#fromTemplate', 'url' => '/api/v1/templates/{id}/projects', 'verb' => 'POST'],

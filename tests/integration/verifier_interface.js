@@ -231,6 +231,62 @@ const IGNORED = [/user_status/, /\/avatar\//, /\/bookmarks\/bookmark\/\d+\/favic
 	if (openErrors.length) failed++
 	console.log((openErrors.length ? '✗ ' : '✓ ') + 'Tâche sans date de fin' + (openErrors.length ? ' — ' + openErrors.join(' ; ') : ''))
 
+	// Barre latérale : dossier de projets, ranger un projet, monter / descendre, classement conservé au rechargement
+	errors = []
+	const savedLayout = await call('GET', '/project-layout')
+	const folderName = 'Dossier test ' + Date.now()
+	const navNames = () => page.locator('.app-navigation__list > .app-navigation-entry-wrapper > .app-navigation-entry .app-navigation-entry__name').allTextContents()
+	const entryActions = async (wrapper) => {
+		await wrapper.locator('> .app-navigation-entry').hover()
+		await wrapper.locator('> .app-navigation-entry .app-navigation-entry__actions button').first().click()
+	}
+	let step = 'début'
+	// Second projet (temporaire) : le dossier doit avoir un élément sous lui pour pouvoir descendre
+	const createdExtra = await call('POST', '/projects', { name: 'Classement ' + Date.now() })
+	const extra = createdExtra && (createdExtra.project || createdExtra)
+	try {
+		await call('PUT', '/project-layout', { items: [] })
+		await page.goto(base + app + '/')
+		await page.waitForSelector('.app-navigation-caption')
+		await page.waitForTimeout(1000)
+		step = 'création du dossier'
+		page.once('dialog', (d) => d.accept(folderName))
+		await page.locator('.app-navigation-caption button[aria-label="Nouveau dossier"]').click()
+		const folder = page.locator('.gp-nav-folder', { hasText: folderName })
+		await folder.waitFor({ timeout: 5000 })
+		step = 'rangement du projet'
+		const project = await call('GET', '/projects/' + projectId)
+		const projectEntry = page.locator('.app-navigation__list > .app-navigation-entry-wrapper', { hasText: project.name }).first()
+		await entryActions(projectEntry)
+		await page.getByRole('menuitem', { name: folderName }).click()
+		await page.waitForTimeout(600)
+		if (!(await folder.locator('.app-navigation-entry__name', { hasText: project.name }).count())) errors.push('projet absent du dossier')
+		step = 'descente du dossier'
+		// Le dossier (en tête) descend d'un cran
+		const beforeNames = (await navNames()).map((x) => x.trim())
+		await entryActions(folder)
+		await page.getByRole('menuitem', { name: 'Descendre' }).click()
+		await page.waitForTimeout(1200)
+		const afterNames = (await navNames()).map((x) => x.trim())
+		if (afterNames.indexOf(folderName) !== beforeNames.indexOf(folderName) + 1) errors.push('dossier non descendu : ' + afterNames.join(', '))
+		step = 'rechargement'
+		await page.reload()
+		await page.waitForSelector('.gp-nav-folder')
+		await page.waitForTimeout(800)
+		const reloaded = (await navNames()).map((x) => x.trim())
+		if (reloaded.join('|') !== afterNames.join('|')) errors.push('classement perdu au rechargement')
+		if (!(await page.locator('.gp-nav-folder', { hasText: folderName }).locator('.app-navigation-entry__name', { hasText: project.name }).count())) errors.push('projet sorti du dossier au rechargement')
+	} catch (e) {
+		errors.push(step + ' : ' + String(e.message || e).split('\n')[0])
+		await page.screenshot({ path: (process.env.GP_SHOTS || '/tmp') + '/echec-dossiers.png' }).catch(() => {})
+	} finally {
+		await call('PUT', '/project-layout', { items: savedLayout.items || [] })
+		if (extra && extra.id) await call('DELETE', '/projects/' + extra.id)
+	}
+	const navErrors = [...new Set(errors)]
+	if (navErrors.length) failed++
+	console.log((navErrors.length ? '✗ ' : '✓ ') + 'Dossiers et ordre des projets dans la barre latérale' + (navErrors.length ? ' — ' + navErrors.join(' ; ') : ''))
+
 	await browser.close()
 	process.exit(failed ? 1 : 0)
 })().catch((e) => {

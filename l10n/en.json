@@ -2138,7 +2138,19 @@
   "_%n pièce jointe_::_%n pièces jointes_": [
    "%n attachment",
    "%n attachments"
-  ]
+  ],
+  "Nouveau dossier": "New folder",
+  "Renommer le dossier": "Rename folder",
+  "Supprimer le dossier": "Delete folder",
+  "Dossier vide : menu « … » d'un projet › Ranger dans un dossier": "Empty folder: project “…” menu › Put in a folder",
+  "Ranger dans un dossier": "Put in a folder",
+  "Sortir du dossier": "Remove from folder",
+  "Nom du dossier": "Folder name",
+  "Supprimer le dossier « {name} » ? Ses projets restent dans la liste, hors dossier.": "Delete the folder “{name}”? Its projects stay in the list, outside any folder.",
+  "Autres projets": "Other projects",
+  "Donnez un nom au dossier": "Give the folder a name",
+  "Dossier invalide": "Invalid folder",
+  "Trop de dossiers": "Too many folders"
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }
